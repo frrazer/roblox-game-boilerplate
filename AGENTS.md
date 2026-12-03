@@ -13,3 +13,17 @@
 - `docs/features.md` lists every shipped feature: files, config, Studio tests and live-only parts. Read it before touching or reusing one.
 - Copy the example features (docs/architecture.md, Example features) when adding a feature; delete the ones a game does not need, with every file listed. Use the Studio chat commands (`/cash`, `/reset`, `/unlock`, `/daily`, `/pass`) to set up test states instead of editing data or code.
 - PR titles/descriptions are English. User-facing replies are concise and follow the user's language.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `tickets/`, committed. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
