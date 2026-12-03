@@ -10,7 +10,7 @@
 - Save progress with Git. Keep secrets, LOCAL.md, generated work and machine paths out of commits. One agent writes to a Studio instance at a time; parallel agents produce files in disjoint areas.
 - Use a separate test universe for persistent-data and purchase validation (docs/release.md). Run `pnpm run publish`, uploads or paid asset generation only on the owner's explicit authorization for that target.
 - `docs/features.md` lists every shipped feature: files, config, Studio tests and live-only parts. Read it before touching or reusing one.
-- Copy the example features (docs/architecture.md, Example features) when adding a feature; delete the ones a game does not need, with every file listed. Use the Studio chat commands (`/cash`, `/reset`, `/unlock`, `/daily`, `/pass`) to set up test states instead of editing data or code.
+- Copy the example features (docs/architecture.md, Example features) when adding a feature; delete the ones a game does not need, with every file listed. Use the Studio chat commands (`/cash`, `/reset`, `/unlock`, `/daily`, `/pass`, `/pet`) to set up test states instead of editing data or code.
 - PR titles/descriptions are English. User-facing replies are concise and follow the user's language.
 
 ## Routing
@@ -42,8 +42,8 @@ Prove your tier, report the checks actually run, what stays pending and any live
 | --- | --- | --- |
 | T0 | Docs only, or `assets/source/**` | The brief's own check; nothing else |
 | T1 | Pure rules, config, scripts, Lune tests; nothing visible in the engine | `pnpm run check` green; a pure-rule change has a headless Lune test under `tests/`, not a Studio scenario |
-| T2 | UI, gameplay, anything visible in the engine; from ticket 03 every new feature has its scenario | T1 + an MCP playtest of the touched behaviour per `docs/testing.md`, captures inspected. From ticket 03: `pnpm run studio:test --only <id>,<id>`; from ticket 08: `--affected` (core scenarios plus the ids your diff touches). Seat unavailable: stop at T1, report "T2 pending: <ids or steps>" |
-| T3 | Integrating a batch (integrator only, once per batch) | Full Studio pass and gate green: today `pnpm run check` + the full `docs/testing.md` smoke test; full `pnpm run studio:test` from ticket 03, `pnpm run gate` from ticket 08 |
+| T2 | UI, gameplay, anything visible in the engine; every new feature has its scenario | T1 + `pnpm run studio:test --affected` (the core scenarios in `qa/core-scenarios.json` plus the ids your diff touches, mapped by `qa/affected.json`; `--only <id>,<id>` to choose by hand), captures inspected. Seat unavailable: stop at T1, report "T2 pending: <ids>" |
+| T3 | Integrating a batch (integrator only, once per batch) | Full `pnpm run studio:test` + `pnpm run gate` green (`docs/testing.md`, Gate) |
 
 ## Working rules
 
@@ -51,7 +51,7 @@ Prove your tier, report the checks actually run, what stays pending and any live
 - Workers never run the full scenario suite, the gate or a baseline update; workers never push. Branch from the tip of the integration branch named in the brief's BASE; the integrator pushes after each green batch.
 - Stop and report what you tried, the output and the smallest yes/no question for the owner after 2 failed attempts at the same check, on conflicting rules, or when a needed seat, login or owner action is missing. At most 2 capture→edit rounds per task unless the brief gives more.
 - Never relax a check, baseline or allowlist to finish. A visual diff from an intended change is reported as "baseline pending owner review: <capture path>", not a reason to iterate.
-- A Locked screen's references and the Theme change only on an owner Ticket that reopens them (enforced from ticket 06). The UI contract scan joins `pnpm run check` in ticket 08; fix the code or ask the integrator to extend the kit, never add an exception.
+- A Locked screen's references and the Theme change only on an owner Ticket that reopens them (`docs/testing.md`, Locked screens): a locked diff fails the run unless `--ticket` names a Ticket with `Reopens: <screen>`, `--update-baselines` refuses locked screens, and a Theme change reopens them all until the owner re-approves. The UI contract scan runs in `pnpm run check` (`pnpm run ui:check`, the kit and every screen built on it); fix the code or ask the integrator to extend the kit, never add an exception.
 - The Tester for a part is never the agent that built it, and gets only the Ticket and the game.
 - Every commit runs `check` through `.githooks/pre-commit` (enabled by `pnpm run setup`; it calls `node scripts/project.mjs check` directly, the one allowed exception to `pnpm run`).
 

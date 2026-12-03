@@ -5,10 +5,23 @@ local Packet = require(script.Parent.Packet)
 local Packets = {
 	Ping = Packet("Ping"):Response(Packet.NumberF64):RateLimit(5, 1),
 	BuyItem = Packet("BuyItem", Packet.String):Response(Packet.Boolean8, Packet.String):RateLimit(5, 1),
+	-- Asks the server to show the Roblox prompt for a Robux offer: (kind "Product" | "Pass", Monetization name).
+	-- Replies (ok, reason). ShopService validates the offer and rate-limits it again per player.
+	PromptOffer = Packet("PromptOffer", Packet.String, Packet.String)
+		:Response(Packet.Boolean8, Packet.String)
+		:RateLimit(3, 2),
 	ClaimDaily = Packet("ClaimDaily"):Response(Packet.Boolean8, Packet.NumberU16):RateLimit(2, 1),
+	-- Claims a completed daily quest by Config/Quests id; replies (ok, coins).
+	ClaimQuest = Packet("ClaimQuest", Packet.String)
+		:Response(Packet.Boolean8, Packet.NumberU16)
+		:RateLimit(3, 1),
 	SetSetting = Packet("SetSetting", Packet.String, Packet.NumberF32):RateLimit(10, 1),
 	-- "" unequips. Replies (ok, reason).
 	Equip = Packet("Equip", Packet.String):Response(Packet.Boolean8, Packet.String):RateLimit(5, 1),
+	-- (pet id, true equips / false unequips one copy). Replies (ok, Pets.Rules result).
+	EquipPet = Packet("EquipPet", Packet.String, Packet.Boolean8)
+		:Response(Packet.Boolean8, Packet.String)
+		:RateLimit(5, 1),
 	-- Replies (ok, message to show). Tight limit: codes must not be brute-forced.
 	RedeemCode = Packet("RedeemCode", Packet.String)
 		:Response(Packet.Boolean8, Packet.String)

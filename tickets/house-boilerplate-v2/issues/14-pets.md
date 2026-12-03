@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Locked screen rule)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] Collect and equip rules are headless-tested, including inventory limits
 - [ ] The inventory screen passes on all four devices

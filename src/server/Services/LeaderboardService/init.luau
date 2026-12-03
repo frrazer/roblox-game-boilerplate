@@ -2,7 +2,8 @@
 
 -- Global top list across servers. Every GameConfig.Leaderboard.RefreshSeconds it writes each
 -- player's stat to an OrderedDataStore, reads the top entries and publishes them as JSON in the
--- ReplicatedStorage attribute "Leaderboard" ({ { UserId, Name, Value } }). When DataStores are
+-- ReplicatedStorage attribute "Leaderboard" ({ { UserId, Name, Value, Rank } }, Ranking.luau rules) and each
+-- player's own rank in their "LeaderboardRank" attribute (0 when off the board). When DataStores are
 -- unavailable (Studio without API access) the list holds this server's players only.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -94,8 +95,11 @@ local function publish()
 			table.insert(live, { UserId = player.UserId, Name = player.Name, Value = value })
 		end
 	end
-	local top = Ranking.Merge(stored, live, GameConfig.Leaderboard.Size)
+	local top = Ranking.Rank(Ranking.Merge(stored, live, GameConfig.Leaderboard.Size))
 	ReplicatedStorage:SetAttribute("Leaderboard", HttpService:JSONEncode(top))
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("LeaderboardRank", Ranking.Find(top, player.UserId) or 0)
+	end
 end
 
 function LeaderboardService.Init(_self: any, registry: { [string]: any })

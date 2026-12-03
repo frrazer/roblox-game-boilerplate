@@ -1,5 +1,9 @@
-// Studio scenario runner: `pnpm run studio:test [--only a,b] [--studio <name>]`, and the seat CLI
-// `pnpm run studio:test seat <acquire|release|status> --owner <name>`.
+// Studio scenario runner: `pnpm run studio:test [--only a,b | --affected [ref] [--list]] [--ticket <tickets/...md>]
+// [--update-baselines] [--studio <name>]`, the seat CLI `pnpm run studio:test seat <acquire|release|status> --owner
+// <name>` and the Locked screen CLI `pnpm run studio:test lock --round <id> [--screen a,b]` (scripts/qa-locks.mjs).
+// Every capture is compared with its reference (qa/baselines/<screen>-<device>.png); every budgeted metric with
+// qa/perf-budget.json. Only a full run (no --only/--affected/--update-baselines) writes qa/last-run.json, the gate's
+// evidence.
 // Drives the owner's ALREADY OPEN, logged-in, Rojo-synced Roblox Studio through Studio's own MCP server
 // (StudioMCP, stdio). It never launches Studio, never runs the Studio CLI or RunScript: a second Studio process
 // logged the owner out and killed a session. It refuses when no Studio is running, when the target is not in Edit
@@ -10,8 +14,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { planAffected } from './affected.mjs';
+import { judgeCapture, loadLocks, LOCKED_REFUSAL, lockedCaptures, lockRound, lockState, readTicket, themeHash } from './qa-locks.mjs';
 import { compareManifests, diskManifest, services, studioManifestLuau } from './qa-sync.mjs';
-import { scenarioIds, treeHash } from './qa-tree.mjs';
+import { LAST_RUN, scenarioIds, treeHash } from './qa-tree.mjs';
 import * as seat from './studio-seat.mjs';
 
 export const MCP = '/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP';
@@ -356,7 +362,7 @@ const allowed = (entry, patterns) => patterns.some((pattern) => new RegExp(patte
 
 async function runScenario(client, scenario, context) {
   const started = Date.now();
-  const result = { id: scenario.id, status: 'pass', durationMs: 0, steps: [], errors: { Server: [], Client: [] }, captures: [] };
+  const result = { id: scenario.id, status: 'pass', durationMs: 0, steps: [], errors: { Server: [], Client: [] }, captures: [], visual: [], metrics: {} };
   const profile = context.device;
   let previous = null;
   const fail = (message) => {
@@ -393,6 +399,11 @@ async function runScenario(client, scenario, context) {
         const bytes = Buffer.from(image.data, 'base64');
         writeFileSync(path, bytes);
         result.captures.push(path);
+        if (context.judge) {
+          const visual = context.judge({ screen: item.name, device: profile?.key ?? 'studio', bytes, diffPath: `${path.slice(0, -4)}.diff.png` });
+          result.visual.push(visual);
+          if (visual.fail) fail(visual.fail);
+        }
         if (profile?.simulator) {
           // A device shot must be the device's own size (ActualResolution), not a thumbnail of it.
           const size = pngSize(bytes);
@@ -404,6 +415,7 @@ async function runScenario(client, scenario, context) {
       const stepStarted = Date.now();
       const outcome = await luau(client, item.dm, item.code.join('\n'), device);
       result.steps.push({ dm: item.dm, label: item.label, ok: outcome.ok, ms: Date.now() - stepStarted, value: outcome.value, error: outcome.error });
+      if (outcome.value && typeof outcome.value === 'object' && outcome.value.metrics) Object.assign(result.metrics, outcome.value.metrics);
       if (!outcome.ok) {
         fail(`${item.dm} ${item.label}: ${outcome.error}`);
         break;
@@ -421,6 +433,7 @@ async function runScenario(client, scenario, context) {
         if (entries.length) fail(`${entries.length} unexpected ${dm} console error/warning(s): ${entries[0].message}`);
       }
     }
+    for (const message of budgetFailures(result, context.budget?.[scenario.id])) fail(message);
   } catch (error) {
     fail(error.message);
   } finally {
@@ -437,6 +450,30 @@ async function runScenario(client, scenario, context) {
   return result;
 }
 
+// Budget failures (qa/perf-budget.json `scenarios.<id>`) for a scenario's merged step metrics. A missing optional
+// metric is listed in result.unmeasured.
+export function budgetFailures(result, budget = {}) {
+  const failures = [];
+  for (const [metric, limit] of Object.entries(budget)) {
+    const value = result.metrics?.[metric];
+    if (typeof value !== 'number') {
+      if (limit.optional) (result.unmeasured ??= []).push(metric);
+      else failures.push(`perf metric ${metric} missing`);
+    } else if (limit.max !== undefined && value > limit.max) failures.push(`perf ${metric} ${value} > budget ${limit.max}`);
+    else if (limit.min !== undefined && value < limit.min) failures.push(`perf ${metric} ${value} < budget ${limit.min}`);
+  }
+  return failures;
+}
+
+export function loadBudget(json, ids) {
+  const scenarios = json.scenarios ?? {};
+  for (const [id, metrics] of Object.entries(scenarios)) {
+    if (!ids.includes(id)) throw new Error(`qa/perf-budget.json budgets unknown scenario ${id}`);
+    for (const [metric, limit] of Object.entries(metrics)) if (limit.max === undefined && limit.min === undefined) throw new Error(`qa/perf-budget.json ${id}.${metric} needs max or min`);
+  }
+  return scenarios;
+}
+
 // Infra flake: Studio's asset delivery intermittently refuses a session's assets. True only when every failure
 // of the scenario is a console error and every console entry is that refusal.
 const ASSET_AUTH = /User is not authorized to access Asset|Requester does not have permission for Asset/;
@@ -450,7 +487,9 @@ export function isAssetAuthFlake(result) {
 // The run itself, on a connected MCP client. Nothing before the sync proof changes Studio: list (read), select
 // (refuses Play / ambiguity), sync proof (read-only Edit Luau). Play is started only after a passing proof, and
 // stopped at the end only because the target was in Edit when the run began.
-export async function run({ client, scenarios, studioName, dir, allow, sync = syncCheck, log = console.log, profiles = deviceProfiles() }) {
+// judge: optional capture judge ({ screen, device, bytes, diffPath } -> visual entry, see qa-locks judgeCapture);
+// budget: qa/perf-budget.json `scenarios`.
+export async function run({ client, scenarios, studioName, dir, allow, sync = syncCheck, log = console.log, profiles = deviceProfiles(), judge = null, budget = {} }) {
   const report = { status: 'pass', studio: null, sync: null, scenarios: [] };
   let started = false;
   try {
@@ -470,7 +509,7 @@ export async function run({ client, scenarios, studioName, dir, allow, sync = sy
     const runs = scenarios.flatMap((scenario) => (scenario.devices?.length ? scenario.devices.map((device) => ({ scenario, device })) : [{ scenario }]));
     for (const { scenario, device } of runs) {
       const attempt = async () => {
-        const outcome = await runScenario(client, scenario, { dir, allow, device });
+        const outcome = await runScenario(client, scenario, { dir, allow, device, judge, budget });
         // The player is gone: never hand a disconnected session to the next scenario or retry.
         if (scenario.leaves) await setPlay(client, false);
         return outcome;
@@ -529,17 +568,60 @@ function seatCli(args) {
   throw new Error('Usage: pnpm run studio:test seat <acquire|release|status> --owner <name>');
 }
 
+// Options of a scenario run. --affected takes an optional ref (default: qa/affected.json `base`).
+export function parseArgs(args) {
+  const known = new Set(['--only', '--studio', '--affected', '--list', '--ticket', '--update-baselines']);
+  for (const arg of args) if (arg.startsWith('--') && !known.has(arg)) throw new Error(`Unknown option ${arg} (--only a,b | --affected [ref] [--list] | --ticket <tickets/...md> | --update-baselines | --studio <name>)`);
+  const at = args.indexOf('--affected');
+  const next = at >= 0 ? args[at + 1] : undefined;
+  const parsed = {
+    only: option(args, '--only')?.split(','),
+    affected: at >= 0 ? { ref: next && !next.startsWith('--') ? next : undefined } : null,
+    list: args.includes('--list'),
+    ticket: option(args, '--ticket'),
+    updateBaselines: args.includes('--update-baselines'),
+    studio: option(args, '--studio'),
+  };
+  if (parsed.only && parsed.affected) throw new Error('--affected and --only are exclusive');
+  if (parsed.list && !parsed.affected) throw new Error('--list goes with --affected');
+  parsed.full = !parsed.only && !parsed.affected && !parsed.updateBaselines;
+  return parsed;
+}
+
+function lockCli(args) {
+  const round = option(args, '--round');
+  if (!round) throw new Error('Usage: pnpm run studio:test lock --round <id> [--screen a,b]');
+  const result = lockRound({ round, screens: option(args, '--screen')?.split(',') });
+  console.log(`locked from round ${result.round}: ${result.locked.join(', ')} (Theme ${result.themeHash.slice(0, 12)}); commit qa/locks.json and qa/baselines with the round`);
+}
+
 async function main(args) {
   process.chdir(fileURLToPath(new URL('../', import.meta.url)));
   process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
   if (args[0] === 'seat') return seatCli(args.slice(1));
-  const known = new Set(['--only', '--studio']);
-  for (const arg of args) if (arg.startsWith('--') && !known.has(arg)) throw new Error(`Unknown option ${arg} (--only a,b | --studio <name>; --affected arrives with ticket 08)`);
-  const only = option(args, '--only')?.split(',');
+  if (args[0] === 'lock') return lockCli(args.slice(1));
+  const opts = parseArgs(args);
   const ids = scenarioIds();
+  let only = opts.only;
+  if (opts.affected) {
+    const plan = planAffected(opts.affected.ref, ids);
+    console.log(plan.lines.join('\n'));
+    only = plan.ids;
+    if (opts.list) return; // selection only: never touches Studio
+  }
   const unknown = (only ?? []).filter((id) => !ids.includes(id));
   if (unknown.length) throw new Error(`Unknown scenario id(s): ${unknown.join(', ')} (have: ${ids.join(', ')})`);
   const scenarios = ids.filter((id) => !only || only.includes(id)).map((id) => parseScenario(id, readFileSync(`tests/e2e/${id}.luau`, 'utf8')));
+  const locks = loadLocks();
+  if (opts.updateBaselines) {
+    const hits = lockedCaptures(scenarios, locks);
+    if (hits.length) throw new Error(LOCKED_REFUSAL(hits, locks));
+  }
+  const ticket = opts.ticket ? readTicket(opts.ticket) : null;
+  const state = lockState(locks, themeHash(), ticket);
+  if (state.reapproval.length) console.log(`owner re-approval needed: the Theme changed since ${state.reapproval.join(', ')} ${state.reapproval.length === 1 ? 'was' : 'were'} locked; reported, not failed (the gate refuses until a new round is locked)`);
+  if (ticket) console.log(`ticket ${ticket.path} reopens: ${ticket.reopens.join(', ') || 'nothing'}`);
+  const budget = loadBudget(JSON.parse(readFileSync('qa/perf-budget.json', 'utf8')), ids);
   preflight();
   // STUDIO_SEAT_OWNER: run inside a seat the caller already holds; the caller releases it.
   const callerSeat = process.env.STUDIO_SEAT_OWNER;
@@ -559,17 +641,22 @@ async function main(args) {
   let report;
   try {
     await client.init();
-    report = await run({ client, scenarios, studioName: option(args, '--studio'), dir, allow: JSON.parse(readFileSync('qa/console-allow.json', 'utf8')).patterns });
+    const judge = (capture) => judgeCapture({ ...capture, locks, state, updateBaselines: opts.updateBaselines });
+    report = await run({ client, scenarios, studioName: opts.studio, dir, allow: JSON.parse(readFileSync('qa/console-allow.json', 'utf8')).patterns, judge, budget });
   } catch (error) {
     report = { status: 'fail', failure: error.message, scenarios: [] };
   } finally {
     client.close();
     if (!callerSeat) seat.release({ owner });
   }
-  Object.assign(report, { runId, treeHash: treeHash(), partial: Boolean(only), finishedAt: new Date().toISOString() });
+  Object.assign(report, { runId, treeHash: treeHash(), full: opts.full, partial: !opts.full, locks: state, finishedAt: new Date().toISOString() });
   writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));
+  // Only a full run is gate evidence: a partial run never replaces it.
+  if (opts.full) writeFileSync(LAST_RUN, JSON.stringify(report, null, 2));
   if (report.failure) console.error(report.failure);
-  console.log(`${report.status.toUpperCase()} run ${runId}: ${dir}/report.json`);
+  const reopened = (report.scenarios ?? []).flatMap((s) => s.visual ?? []).filter((v) => v.status === 'reopened');
+  if (reopened.length) console.log(`owner re-approval needed (reopened, changed): ${reopened.map((v) => `${v.screen}@${v.device}`).join(', ')}`);
+  console.log(`${report.status.toUpperCase()} run ${runId}: ${dir}/report.json${opts.full ? ` (gate evidence: ${LAST_RUN})` : ` (partial: ${LAST_RUN} left as is)`}`);
   process.exitCode = report.status === 'pass' ? 0 : 1;
 }
 

@@ -22,7 +22,7 @@ Ported from Steal the Speed's Keycap Pop kit with its game content removed; the 
 | Every tappable thing is a thumb target: hit box >= `Theme.Size.Tap` design px, >= 44 rendered px at the least kit scale | `tests/ui-kit.luau` (Theme floors, Button extents), `tests/e2e/boot-to-menu.luau` (rendered size per device) |
 | Essential text >= 14 rendered px (`Theme.Text.Floor`); no `TextScaled` | `tests/ui-kit.luau`, the contract scan |
 | Nothing under the notch or the Roblox top bar: kit screens use `ScreenInsets = CoreUISafeInsets` and `IgnoreGuiInset = false` | `Primitives.Screen`, boot-to-menu |
-| Nothing under the touch controls: HUD keys stay above the Jump button (`Theme.Touch.Jump`, its two PlayerModule sizes) and out of the thumbstick's input frame (`Theme.Touch.Thumb`, bottom-left); a menu panel keeps the Jump button's width free at both sides | `Layout.Keys`, `Layout.Top`, `Layout.Panel`, `tests/ui-kit.luau` (five profiles), boot-to-menu (real `TouchGui` rectangles) |
+| Nothing under the touch controls: HUD keys stay above the Jump button (`Theme.Touch.Jump`, its two PlayerModule sizes) and out of the thumbstick's input frame (`Theme.Touch.Thumb`, bottom-left); a menu panel keeps the Jump button's width free at both sides; toasts stay in the band between the thumbstick and the Jump button, under the HUD keys | `Layout.Keys`, `Layout.Top`, `Layout.Panel`, `Layout.Toasts`, `tests/ui-kit.luau` (five profiles), `tests/notifications.luau` (four profiles), boot-to-menu and the notifications scenario (real `TouchGui` rectangles) |
 
 One kit scale: `Layout.Scale` fits the screen's safe area against `Theme.Scale.Design` (1600 x 900) within
 `Theme.Scale.Range`; every size in Theme is design px at scale 1. A short screen reflows (more key columns)
@@ -52,9 +52,10 @@ A screen keeps its data, packets and busy logic and declares its content with th
 | `UI.Button.new{Name?, Text?, Icon?, Variant?, Size?, Enabled?, Badge?, LayoutOrder?, OnClick?}` | THE keycap. Variants `Primary` (mint), `Secondary` (cream), `Danger` (red), `Gold`, `Blue`, `Orange`, `Pink`; sizes `M`, `L` (icon and word on a pill), `Key` (HUD key: icon over its word), `Close` (round red key, full tap hit box). `Update(patch)` merges (`Badge = ""` clears it); a press scales the drawn key and darkens it, never the hit box |
 | `UI.Display.new{Name, Icon, Text}` | A value pill (coins). The value label is named `Name` (boot-to-menu finds `Cash`), the pill `<Name>Display`; `SetText`, `Bump` (pop when the value rises) |
 | `UI.Dock.new{Root, Top?}` | THE HUD layout: `Add(handle)` keys go down the right edge in order, above the Jump button, wrapping into columns on short screens; `Top` (a Display) sits top-centre, shifted clear of the keys |
-| `UI.Row.new{Name?, Icon?, Title, Text?, Action?, LayoutOrder?}` | A menu row: icon, title, a Small line, one trailing Button (`Action` is its props); `Update(patch)` |
+| `UI.Row.new{Name?, Icon?, Title, Text?, Action?, LayoutOrder?}` | A menu row: icon, title, a Small line, one trailing Button (`Action` is its props); `Update(patch)` merges only the fields given (`RowPatch`, every field optional) |
 | `UI.Shell.new{Gui, Title, Icon?, Colour?, OnClose}` | THE menu: scrim, cream panel (`Layout.Panel`), coloured title band with icon, title and the close key, scrolling body. `Add(handle)`, `Clear`, `SetTitle`, `Open`, `Close`, `Destroy`. A colour outside `Theme.Menu.Colours` is refused |
-| `UI.Layout` | Pure geometry (`Scale`, `Fit`, `JumpPx`, `Thumb`, `Keys`, `Top`, `Panel`, `Overlaps`), tested headlessly |
+| `UI.Toasts.new{Root, Max?}` | THE notification stack on a `Theme.Layer.Toast` screen: `Show(text)` adds a cream card (two Small lines, never takes taps) at the bottom of `Layout.Toasts` and returns its handle; destroying it reflows the rest; past the screen's capacity (or `Max`) the oldest goes. The screen owns the timing |
+| `UI.Layout` | Pure geometry (`Scale`, `Fit`, `JumpPx`, `Thumb`, `Keys`, `Top`, `Panel`, `Toasts`, `Overlaps`), tested headlessly |
 | `UI.Motion` | `SetReduced` (SettingsController only), `IsReduced`, `Tween`, `Press`, `Pop`; reduced motion lands every change at once |
 | `UI.Theme` | Read-only values for the rare screen decision (a layer, an icon name) |
 
@@ -82,8 +83,7 @@ authored models; each moves onto `UI.Shell` on its own ticket.
 
 `node scripts/ui-scan.mjs` checks the whole tree; `--kit` only the kit and the screens that require it.
 `scripts/ui-scan.test.mjs` (run by `pnpm run check`) holds a fixture per rule and requires the real kit scope to
-be clean. The whole-tree scan joins `pnpm run check` in ticket 08; until then the older authored screens and the
-loading screen still have findings. There is no allowlist: fix the code or extend the kit.
+be clean. There is no allowlist: fix the code or extend the kit.
 
 | Rule | Fails on |
 | --- | --- |
@@ -94,3 +94,11 @@ loading screen still have findings. There is no allowlist: fix the code or exten
 | ui-metrics | `TextScaled = true` anywhere; a nonzero pixel literal in a `UDim`/`UDim2` in `Components/` or `Shell/` |
 | ui-theme | Theme selection (`Themes`, `ThemeOrder`, `DefaultTheme`, `SetTheme`); a Theme without its `Name` |
 | ui-motion | `TweenService:Create` in the kit outside `UI/Motion` |
+
+## Contract scan in check
+
+`pnpm run check` runs the scan on the kit scope (`pnpm run ui:check`, `node scripts/ui-scan.mjs --kit`) and fails on
+any finding there. The kit scope is `src/client/UI/**` plus every file that requires the facade `UI`: a screen
+enters the scan the moment it adopts the kit, and from then on every rule in the table above applies to it. The
+older authored screens and the loading screen are out of scope until they are rebuilt on the kit, not
+allowlisted. `node scripts/ui-scan.mjs` (whole tree) lists what they still have to fix.

@@ -78,10 +78,30 @@ export type RowProps = {
 	LayoutOrder: number?,
 }
 
+-- Row:Update merges only the fields given; a field left out keeps its current value.
+export type RowPatch = {
+	Name: string?,
+	Icon: string?,
+	Title: string?,
+	Text: string?,
+	Action: ButtonProps?,
+	LayoutOrder: number?,
+}
+
 export type Row = {
 	Instance: Frame,
-	Update: (self: Row, patch: RowProps) -> (),
+	Update: (self: Row, patch: RowPatch) -> (),
 	Destroy: (self: Row) -> (),
+}
+
+export type ToastsProps = {
+	Root: Root, -- the mounted screen (Theme.Layer.Toast) it stacks on
+	Max: number?, -- the most toasts shown at once (fewer when the screen fits fewer, Layout.Toasts)
+}
+
+export type Toasts = {
+	Show: (self: Toasts, text: string) -> Handle, -- a new toast at the bottom; Destroy it to remove it
+	Destroy: (self: Toasts) -> (),
 }
 
 export type ShellProps = {

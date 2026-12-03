@@ -1,12 +1,15 @@
 // Scenario discovery and the content hash of everything a Studio run proves: every Rojo-mapped path plus the
-// runner, scenarios and console policy. `pnpm run studio:test` writes it into each report; the gate (ticket 08)
-// will compare it with the current tree.
+// runner, scenarios, console policy, references, Locked screens and perf budget. `pnpm run studio:test` writes it
+// into each report; `pnpm run gate` compares it with the current tree.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+// The gate's evidence: the report of the last full studio:test run (partial runs never write it).
+export const LAST_RUN = 'qa/last-run.json';
+
 // Include the policy and every runner: changing the judge invalidates evidence.
-export const QA_PATHS = ['scripts', 'package.json', 'default.project.json', 'tests/e2e', 'qa/console-allow.json', 'qa/devices.json'];
+export const QA_PATHS = ['scripts', 'package.json', 'default.project.json', 'tests/e2e', 'qa/console-allow.json', 'qa/devices.json', 'qa/baselines', 'qa/locks.json', 'qa/perf-budget.json'];
 
 export function mappedPaths(project = JSON.parse(readFileSync('default.project.json', 'utf8'))) {
   const paths = [];

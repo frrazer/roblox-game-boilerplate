@@ -98,6 +98,33 @@ function H.touchJump()
 	return jump and touchGui.Enabled and H.shown(jump) and jump or nil
 end
 
+-- Client: the touch controls shown on screen now (Jump button and thumbstick), for overlap checks; empty
+-- without touch.
+function H.touchControls()
+	local controls = {}
+	local touchGui = H.player().PlayerGui:FindFirstChild("TouchGui")
+	if touchGui and touchGui.Enabled then
+		for _, name in { "JumpButton", "DynamicThumbstickFrame", "ThumbstickFrame" } do
+			local control = touchGui:FindFirstChild(name, true)
+			if control and control:IsA("GuiObject") and H.shown(control) then
+				table.insert(controls, control)
+			end
+		end
+	end
+	return controls
+end
+
+-- Client: a tap where a player's finger or mouse would land: the centre of the GuiObject, in screen pixels.
+function H.tap(button)
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	local at, size = button.AbsolutePosition, button.AbsoluteSize
+	local x, y = at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y
+	local input = game:GetService("VirtualInputManager")
+	input:SendMouseButtonEvent(x, y, 0, true, game, 0)
+	task.wait(0.05)
+	input:SendMouseButtonEvent(x, y, 0, false, game, 0)
+end
+
 -- Client: the device safe-area insets in pixels (left, top, right, bottom), from a full-screen ScreenGui and a
 -- DeviceSafeInsets one. All zero on a screen without a notch or home indicator.
 function H.safeInsets()

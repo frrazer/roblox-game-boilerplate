@@ -1,13 +1,14 @@
 --!strict
 
--- Applies the saved display settings on this client: LowGraphics turns off global shadows and
--- Lighting post-effects; ReduceMotion makes UI motion instant (UIController/Effects).
+-- Applies the saved display settings on this client: LowGraphics (Settings "Graphics: Low") turns off global
+-- shadows and Lighting post-effects; ReduceMotion makes UI motion instant (the kit's UI.Motion and the older
+-- screens' UIController/Effects).
 -- Volumes are applied by SoundController.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Effects = require(script.Parent.UIController.Effects)
-local Motion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Motion"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local SettingsController = { Name = "SettingsController", Dependencies = { "DataController" } }
 local registry: { [string]: any } = {}
@@ -40,7 +41,7 @@ function SettingsController.Start(_self: any)
 	end))
 	trove:Add(data:Observe({ "Settings", "ReduceMotion" }, function(value: any)
 		Effects.Reduced = value == 1
-		Motion.SetReduced(value == 1)
+		UI.Motion.SetReduced(value == 1)
 	end))
 end
 
@@ -48,7 +49,7 @@ function SettingsController.Destroy(_self: any)
 	trove:Clean()
 	setLowGraphics(false)
 	Effects.Reduced = false
-	Motion.SetReduced(false)
+	UI.Motion.SetReduced(false)
 end
 
 return SettingsController

@@ -93,6 +93,32 @@ function Layout.Panel(fit: Fit): (Vector2, Vector2)
 	return Vector2.new(math.floor((fit.Area.X - width) / 2), menu.Top), Vector2.new(width, height)
 end
 
+-- The toast stack (notifications): toasts low on the screen, newest at the bottom, centred and kept inside the
+-- free band: right of the thumbstick's input frame and left of the Jump button on touch, left of the HUD key
+-- column, and under the Jump zone's top on touch (the HUD keys stay above it) or in the lower half without
+-- touch. A toast is Theme.Menu.Width wide at most (narrower in a narrower band) and Theme.Size.Display tall: two
+-- Small lines on its face. Returns the top-left of the last min(count, capacity) toasts (oldest first), the
+-- toast size and the capacity (how many fit, at least one).
+function Layout.Toasts(fit: Fit, count: number): ({ Vector2 }, Vector2, number)
+	local margin, gap = Theme.Hud.Margin, Theme.Hud.Gap
+	local thumbAt, thumbSize = Layout.Thumb(fit)
+	local left = margin + (if thumbAt and thumbSize then thumbAt.X + thumbSize.X else 0)
+	local right = fit.Area.X - margin - math.max(fit.Jump.X, Theme.Size.Key.X + gap)
+	local width = math.floor(math.min(Theme.Menu.Width, right - left))
+	local height = Theme.Size.Display
+	local x = math.floor(math.clamp((fit.Area.X - width) / 2, left, right - width))
+	local bottom = fit.Area.Y - margin
+	local ceiling = if fit.Touch then bottom - fit.Jump.Y else fit.Area.Y / 2
+	local capacity = math.max(1, math.floor((bottom - ceiling + gap) / (height + gap)))
+	local shown = math.clamp(count, 0, capacity)
+	local positions = {}
+	for index = 1, shown do
+		local fromBottom = shown - index + 1
+		positions[index] = Vector2.new(x, math.floor(bottom - fromBottom * height - (fromBottom - 1) * gap))
+	end
+	return positions, Vector2.new(width, height), capacity
+end
+
 -- True when two rectangles (top-left, size) overlap.
 function Layout.Overlaps(a: Vector2, aSize: Vector2, b: Vector2, bSize: Vector2): boolean
 	return a.X < b.X + bSize.X and b.X < a.X + aSize.X and a.Y < b.Y + bSize.Y and b.Y < a.Y + aSize.Y

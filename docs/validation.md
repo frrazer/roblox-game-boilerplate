@@ -14,7 +14,9 @@ From a `pnpm run studio:test` run (a device scenario's captures take its profile
 pnpm run validation:round page --report qa/runs/<run>/report.json --round <round-id> --out <scratchpad>/validation-<round-id>.html
 ```
 
-Or from captures listed by hand: `--capture <screen>:<device>:<png>` (repeatable) with `--round`.
+Or from captures listed by hand: `--capture <screen>:<device>:<png|jpg|svg>` (repeatable) with `--round`. An SVG (a level Plan from `pnpm run level:prove`) is embedded as is, never downscaled.
+
+Or a spot test with no image: `--ask <screen>:<device>:<question>` (repeatable, may be mixed with captures) makes a text card the owner answers after trying the test game; a literal `\n` in the question is a line break, and the card's sha256 is its text's. A page made only of text cards is headed "Test à faire". The release checklist is a fixed set of text cards built by `release-page` ([release.md](release.md)); round ids starting with `release-` are refused by `page`.
 
 - The screen is the capture name from the file `<scenario>-<profile>-<name>.png` (or a capture object's `screen`/`name`).
 - Device order is the `qa/devices.json` profile order (phone first), else phone-like ids first.
@@ -53,6 +55,6 @@ pnpm run validation:round read --round <round-id> --answers <scratchpad>/<round-
 
 It prints each screen as `approved`, `rejected` or `pending` with each device's answer and the comments, writes `qa/rounds/<round-id>/answers.json` (normalized answers plus the decision) and ends with `approved: [...]`. Records of other rounds are skipped; documents of this round that the manifest did not show are listed as ignored.
 
-`pnpm run validation:round approved --round <round-id>` prints the approved screens as a JSON array, read from `answers.json`. This is the input the Locked screen rule takes (`approvedScreens(round)` in `tools/validation/cli.mjs` for code).
+`pnpm run validation:round approved --round <round-id>` prints the approved screens as a JSON array, read from `answers.json`. This is the input the Locked screen rule takes: `pnpm run studio:test lock --round <round-id> [--screen a,b]` (integrator) freezes the approved screens' captures as their references, recomputing the decision from `answers.json` and refusing anything else ([testing.md](testing.md#visual-references-and-locked-screens)). `round.json` records `themeHash`, the Theme the captures were made under; a round from another Theme cannot be locked.
 
 Rejected screens go back to their worker with the owner's comments verbatim. A new capture of a screen needs a new round: approval is tied to the sha256 recorded in `round.json`.

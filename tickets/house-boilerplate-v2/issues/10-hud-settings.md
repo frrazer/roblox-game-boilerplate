@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Locked screen rule)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] HUD and settings captures pass on all four devices
 - [ ] Settings persist across a rejoin (headless and in-engine)

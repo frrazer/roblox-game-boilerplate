@@ -1,95 +1,125 @@
 --!strict
 
--- Settings saved in the player's profile. Volume rows have Minus, Value and Plus; toggle rows
--- have one Toggle button (stored as 0 or 1, applied by SettingsController).
+-- The Settings menu on the kit Shell (docs/design-system.md): one Row per setting saved in PlayerData.Settings,
+-- each with one thumb-size key named "Change". A volume key steps Off, 25%, 50%, 75%, 100% and wraps; a toggle key
+-- flips its 0/1 value. Every change goes to the server through SetSetting (cleaned and rate-limited there) and the
+-- row redraws from the replicated value, so what shows is what is saved. assets/ui/Settings.model.json is an empty
+-- ScreenGui; SettingsController and SoundController apply the values.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local Packets = require(ReplicatedStorage.Packets)
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local UiImages = require(ReplicatedStorage.Config.UiImages)
-local Find = require(script.Parent.Parent.Find)
+local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
 
--- Row name in assets/ui/Settings.model.json -> key in PlayerData.Settings.
-local ROWS: { [string]: string } = { Music = "MusicVolume", Effects = "SfxVolume" }
-local TOGGLES: { [string]: string } = { Graphics = "LowGraphics", Motion = "ReduceMotion" }
+-- Volume levels a tap steps through; a saved value between levels steps to the next one up.
+local LEVELS = { 0, 0.25, 0.5, 0.75, 1 }
+
+type Setting = {
+	Name: string, -- the Row's instance name (scenarios find it)
+	Key: string, -- the key in PlayerData.Settings
+	Title: string,
+	Text: string,
+	Toggle: { Off: string, On: string }?, -- a 0/1 setting and its key words; nil for a volume
+}
+
+local SETTINGS: { Setting } = {
+	{ Name = "Music", Key = "MusicVolume", Title = "Music", Text = "Tap to change the volume" },
+	{ Name = "Effects", Key = "SfxVolume", Title = "Sound effects", Text = "Tap to change the volume" },
+	{
+		Name = "Graphics",
+		Key = "LowGraphics",
+		Title = "Graphics",
+		Text = "Low: no shadows or effects",
+		Toggle = { Off = "High", On = "Low" },
+	},
+	{
+		Name = "Motion",
+		Key = "ReduceMotion",
+		Title = "Reduce motion",
+		Text = "Menus change at once",
+		Toggle = { Off = "Off", On = "On" },
+	},
+}
+
+local function nextLevel(current: number): number
+	for _, level in LEVELS do
+		if level > current + 1e-6 then
+			return level
+		end
+	end
+	return LEVELS[1]
+end
+
+local function volumeWord(value: number): string
+	return if value <= 0 then "Off" else `{math.round(value * 100)}%`
+end
 
 local Settings = {}
 
 function Settings.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	local trove = Trove.new()
-	local data = context.Controllers.DataController
-	local close: GuiButton? = Find(gui, "Close", "GuiButton")
-	if close then
-		trove:Connect(close.Activated, function()
+	local controllers = context.Controllers
+	local data = controllers.DataController
+	local shell = trove:Add(UI.Shell.new({
+		Gui = gui,
+		Title = "Settings",
+		Icon = "Settings",
+		Colour = "Blue",
+		OnClose = function()
 			context.Close("Settings")
-		end)
-	end
+		end,
+	}))
 
-	for rowName, key in ROWS do
-		local row: GuiObject? = Find(gui, rowName, "GuiObject")
-		if not row then
-			continue
-		end
-		local value: TextLabel? = Find(row, "Value", "TextLabel")
-		local minus: GuiButton? = Find(row, "Minus", "GuiButton")
-		local plus: GuiButton? = Find(row, "Plus", "GuiButton")
-		trove:Add(data:Observe({ "Settings", key }, function(volume: any)
-			if value then
-				value.Text = if type(volume) == "number" then `{math.round(volume * 100)}%` else "..."
-			end
-		end))
-		local function change(direction: number)
-			local current = data:Get({ "Settings", key })
+	for order, setting in SETTINGS do
+		local function change()
+			local current = data:Get({ "Settings", setting.Key })
 			if type(current) ~= "number" then
 				return
 			end
-			local nextValue =
-				math.clamp(math.round((current + direction * GameConfig.SettingsStep) * 10) / 10, 0, 1)
-			if nextValue ~= current then
-				Packets.SetSetting:Fire(key, nextValue)
-				context.Controllers.SoundController:PlaySfx("Click")
+			local nextValue = if setting.Toggle then (if current == 1 then 0 else 1) else nextLevel(current)
+			controllers.SoundController:PlaySfx("Click")
+			Packets.SetSetting:Fire(setting.Key, nextValue)
+		end
+		-- The row's key for a saved value; `...` and disabled until the data arrives.
+		local function key(value: any): UI.ButtonProps
+			if type(value) ~= "number" then
+				return {
+					Name = "Change",
+					Text = "...",
+					Variant = "Secondary",
+					Enabled = false,
+					OnClick = change,
+				}
 			end
+			local toggle = setting.Toggle
+			local word = if toggle then (if value == 1 then toggle.On else toggle.Off) else volumeWord(value)
+			local variant: UI.Variant = if toggle
+				then (if value == 1 then "Primary" else "Secondary")
+				elseif value > 0 then "Blue"
+				else "Secondary"
+			return { Name = "Change", Text = word, Variant = variant, Enabled = true, OnClick = change }
 		end
-		if minus then
-			trove:Connect(minus.Activated, function()
-				change(-1)
-			end)
-		end
-		if plus then
-			trove:Connect(plus.Activated, function()
-				change(1)
-			end)
-		end
-	end
-
-	for rowName, key in TOGGLES do
-		local row: GuiObject? = Find(gui, rowName, "GuiObject")
-		local toggle: ImageButton? = if row then Find(row, "Toggle", "ImageButton") else nil
-		if not toggle then
-			continue
-		end
-		local button: ImageButton = toggle
-		trove:Add(data:Observe({ "Settings", key }, function(value: any)
-			button.Image = if value == 1 then UiImages.ToggleOn else UiImages.ToggleOff
+		local row = UI.Row.new({
+			Name = setting.Name,
+			Title = setting.Title,
+			Text = setting.Text,
+			LayoutOrder = order,
+			Action = key(nil),
+		})
+		shell:Add(row)
+		trove:Add(data:Observe({ "Settings", setting.Key }, function(value: any)
+			row:Update({ Action = key(value) })
 		end))
-		trove:Connect(button.Activated, function()
-			local current = data:Get({ "Settings", key })
-			if type(current) == "number" then
-				Packets.SetSetting:Fire(key, if current == 1 then 0 else 1)
-				context.Controllers.SoundController:PlaySfx("Click")
-			end
-		end)
 	end
 
 	return {
 		Modal = true,
 		StartsOpen = false,
 		Open = function(_self: Types.Screen)
-			gui.Enabled = true
+			shell:Open()
 		end,
 		Close = function(_self: Types.Screen)
-			gui.Enabled = false
+			shell:Close()
 		end,
 		Destroy = function(_self: Types.Screen)
 			trove:Destroy()

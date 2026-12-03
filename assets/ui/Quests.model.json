@@ -1,0 +1,9 @@
+{
+  "ClassName": "ScreenGui",
+  "Properties": {
+    "ResetOnSpawn": false,
+    "Enabled": false,
+    "IgnoreGuiInset": false,
+    "ZIndexBehavior": "Sibling"
+  }
+}

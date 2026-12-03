@@ -6,7 +6,7 @@ Local tests cover pure modules, plus real server services loaded through `tests/
 
 ## Automated Studio scenarios
 
-`pnpm run studio:test` runs the `tests/e2e` scenarios in the owner's already open, logged-in Studio through Studio's MCP server. It never launches Studio or runs the Studio CLI: that logged the owner out before. Before any Play it proves Studio runs the files on disk (sync proof) and refuses otherwise; it takes the machine-wide Studio seat so two agents never drive Studio at once. Workers run `--only <id>,<id>` (T2); the full run is the integrator's (T3). How to write and read scenarios: [roblox-qa](../.agents/skills/roblox-qa/SKILL.md).
+`pnpm run studio:test` runs the `tests/e2e` scenarios in the owner's already open, logged-in Studio through Studio's MCP server. It never launches Studio or runs the Studio CLI: that logged the owner out before. Before any Play it proves Studio runs the files on disk (sync proof) and refuses otherwise; it takes the machine-wide Studio seat so two agents never drive Studio at once. Workers run `--affected` (or `--only <id>,<id>`) for T2; the full run and the gate are the integrator's (T3). How to write and read scenarios: [roblox-qa](../.agents/skills/roblox-qa/SKILL.md).
 
 Live run (owner or integrator; macOS):
 
@@ -19,6 +19,42 @@ Live run (owner or integrator; macOS):
 Devices are defined once in `qa/devices.json`; a scenario opts in with `--@ devices all` or `--@ device phone,pc` ([roblox-qa](../.agents/skills/roblox-qa/SKILL.md)). Studio's Device Simulator emulates screen size, safe area and touch UI only: performance, real GPUs and the OS keyboard need a real phone (docs/release.md).
 
 A refusal names its cause: `No Roblox Studio is running`, `in Play mode` (stop Play yourself; the runner never stops a Play it did not start), `connected Studio places` (pick one with `--studio`), `auto-recovery copy`, `not running the files on disk` (reconnect Rojo to this checkout), `Studio seat held by` (wait; never steal or delete the lease). Never kill a running `studio:test`: let it finish, its seat frees itself when the process ends. Without a seat or a synced Studio, stop at T1 and report "T2 pending: <ids>".
+
+## Affected scenarios
+
+`pnpm run studio:test --affected [ref]` runs the core scenarios (`qa/core-scenarios.json`) plus those the diff since the merge-base with `ref` touches (default: `base` in `qa/affected.json`, the integration branch); committed, staged, unstaged and untracked files all count. `--affected --list` prints the selection with a reason per id and never touches Studio. Mapping (`scripts/affected.mjs`, `qa/affected.json`):
+
+- A changed `tests/e2e/<id>.luau` selects that id; a reference `qa/baselines/<screen>-<device>.png` selects the scenarios that capture `<screen>`.
+- A file matched by a `qa/affected.json` entry (`paths` globs, `**` any depth) selects that entry's `scenarios`.
+- The kit and Theme (`src/client/UI/**`), the harness (`tests/e2e/_*`), the runner (`scripts/studio-test.mjs`, `studio-seat`, `qa-*`), the QA policy (`qa/console-allow`, `devices`, `locks`, `perf-budget`), the build mapping and vendored packages select every scenario.
+- Docs, tickets, tools, Lune tests, `assets/source/**`, other scripts and `qa/rounds` select nothing beyond the core.
+- Anything else no entry maps (a new service, a new screen), or whose entry names only scenarios that do not exist yet, selects every scenario: fail safe, more never less. A new screen or feature adds its entry with its scenario id (integrator, from the worker's report).
+
+## Visual references and Locked screens
+
+Every capture is compared with its reference `qa/baselines/<screen>-<device>.png`, where `<screen>` is the `--@ capture` name and `<device>` the profile key (`studio` without devices). `scripts/qa-visual.mjs` (plain Node, no dependency) reduces both to 480 px wide; a pixel changed when a channel moves by more than 24; more than 3% changed pixels is a diff, written next to the capture as `<capture>.diff.png` (changed pixels in magenta). A capture with no reference is reported `no-baseline` and passes; a reference that differs fails the run ("baseline pending owner review"). `--update-baselines` (integrator, after inspected diffs and an owner yes) records the run's captures as references; such a run is partial.
+
+A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references are frozen. `qa/locks.json` records each one with its approval round, the sha256 of every approved capture and the Theme hash it was approved under; `scripts/qa-locks.mjs` holds the rule.
+
+- **Locking.** Only `pnpm run studio:test lock --round <id> [--screen a,b]` writes a locked reference. It recomputes the round's decision from `qa/rounds/<id>/answers.json` ([validation.md](validation.md)) and refuses a screen not approved on every device, a round captured under another Theme (`themeHash` in `round.json`), and a capture whose bytes are not the file the owner judged (sha256). Commit `qa/locks.json`, `qa/baselines/` and the round together.
+- **Re-recording.** `--update-baselines` on scenarios that capture a locked screen is refused before Studio is touched, naming what is needed: an owner Ticket that reopens the screen, a validation round with an owner yes, then `lock --round`.
+- **Reopening.** A locked screen's diff fails the run unless the run's Ticket reopens it: `pnpm run studio:test --affected --ticket tickets/<...>.md`, where the Ticket (a file under `tickets/`, owner-written) has a line `Reopens: <screen>[, <screen>]`. A reopened screen that changed is reported `reopened`, the run passes for it, and the gate still asks for owner re-approval. A device the screen was not approved on fails the same way.
+- **Theme.** A Theme (`src/client/UI/Theme.luau`) whose hash differs from a locked screen's reopens it: the run reports "owner re-approval needed" and does not fail on it; the gate refuses until a new round under the new Theme is approved and locked.
+- **The main menu** (`boot-to-menu`, capture `menu`, four devices) is not locked yet: no owner approval round exists. `qa/locks.json` lists it under `pending`; lock it with `lock --round <id>` once a round approves it.
+
+## Perf budget
+
+`qa/perf-budget.json` budgets metrics per scenario: `scenarios.<id>.<metric>` with `max` and/or `min`, `optional: true` for a metric that may be unavailable (reported under `unmeasured`). A scenario step returns `{ metrics = { name = number } }`; the steps' metrics are merged and checked after the scenario, and a busted or missing budgeted metric fails that scenario run (`perf ...` in `failures`). Budgets come from measured runs only (highest of several runs plus about 15%, run ids in `measuredRuns`). Empty in the starter: no perf scenario has been measured on a live Studio yet.
+
+## Gate
+
+`pnpm run gate` is the integrator's T3 check, once per batch; workers run `pnpm run check` and `pnpm run studio:test --affected` only. It runs `check`, then reads `qa/last-run.json`, which only a full `pnpm run studio:test` (no `--only`, `--affected` or `--update-baselines`) writes (local evidence, gitignored: the integrator's full run regenerates it for each batch), and fails on any of:
+
+- the last full run failed, was partial, has no sync proof, or tested another tree (the tree hash covers every Rojo-mapped path, the runner, scenarios, references, `qa/locks.json` and the perf budget);
+- a scenario not green on every device it ran on;
+- a Locked screen diff, or a Locked screen no scenario captured;
+- a busted perf budget;
+- a Locked screen waiting for owner re-approval (reopened and changed, or approved under another Theme).
 
 ## First Studio smoke test
 
@@ -39,17 +75,17 @@ A refusal names its cause: `No Roblox Studio is running`, `in Play mode` (stop P
    - The loading screen fades out, then the daily reward window opens by itself. Claim it: a notification shows the coins and the counter rises.
    - Walk into a gold coin with `character_navigation`: the counter rises by one and the coin reappears after ten seconds.
    - Open the player list: `Coins` matches the counter.
-   - The Hud Shop button shows a SALE badge until the shop is opened once. Deals shows today's discounted item with a live countdown, the two biggest coin packs and the pass.
-   - Items: an item you cannot afford shows `Need 💰 N` in red; clicking it notifies and switches to the Coins tab. Type `/cash 20`, buy the Red Hat: `Owned ✓`, counter minus three, a notification. Buying again says `You already own this.` The deal item is charged at the discounted price.
-   - Robux buttons show `Soon` while ids are 0 and clicking them notifies; with real ids they show the Roblox price.
+   - The Hud Shop key shows a SALE badge until the shop is opened once. The Shop menu shows today's deal with the real time left in the UTC day, then the coin items, the Robux coin packs and the passes (docs/features/shop.md).
+   - Items: an item you cannot afford shows `Need N` (red key); tapping it notifies. Type `/cash 20`, buy the Red Hat: its key reads `Owned`, the counter drops by its price, a notification. The deal item is charged at the discounted price.
+   - Robux keys show `Soon` while ids are 0 and tapping them notifies; with real ids they show the Roblox price and open the Roblox prompt.
    - `/pass DoubleCoins`, then pick up a coin: plus two.
-   - Settings: press minus on Music; the value drops by 10%. Stop and replay: with mock data it resets, which is expected.
+   - Settings: tap Music's key; it steps to the next level (50% to 75%, 100% wraps to Off) and the music volume follows. Stop and replay: with mock data it resets, which is expected.
    - Starter quests (top-left): claiming the daily reward and opening the shop tick their rows, notify `Quest complete` and pay; the counter reads 2/5.
-   - `/unlock`, Inventory: equip Speed Boots; the button reads Equipped and `Humanoid.WalkSpeed` is 24.
+   - Inventory: the starter Pup is listed and equipped and follows you. `/pet <id>` adds another; equip it and it follows too. `/unlock`, equip Speed Boots; its key reads Equipped and `Humanoid.WalkSpeed` is 24.
    - Rewards: redeem `welcome` (+50), then again (`You already used that code.`).
-   - The board beside the spawn lists you with a gold medal (refreshes every minute).
-   - `/daily`, reopen Daily: day 2 is claimable.
-   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `shop 1 Opened`, `onboarding 3 OpenedShop`, `economy Sink 3 Shop RedHat`, `shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
+   - The board beside the spawn lists you with a gold medal (refreshes every minute); its `View all` prompt opens the Leaderboard menu with your rank first.
+   - `/daily`, reopen Daily: day 2 is claimable. Its Quests key opens Daily quests: the `Daily` quest is done after the claim; claim it and the counter rises.
+   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `daily claimed 1`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `shop 1 Opened`, `onboarding 3 OpenedShop`, `economy Sink <price> Shop RedHat`, `purchase Item RedHat <price> Coins`, `shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
    Take a `screen_capture` of the Hud, Shop and Settings, including a narrow (mobile) viewport.
 4. Verify spawn, camera, reset and server/client startup. Stop Play afterwards.
 5. Use Studio's multi-client server test for replication, independent player data and disconnect cleanup. A solo test cannot certify multiplayer behavior.

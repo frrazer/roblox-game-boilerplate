@@ -42,7 +42,7 @@ function DailyRewardService.Claim(_self: any, player: Player): (boolean, number)
 		Enum.AnalyticsEconomyTransactionType.TimedReward,
 		`DailyDay{streak}`
 	)
-	services.TelemetryService:Custom(player, "DailyStreak", streak)
+	services.TelemetryService:DailyClaimed(player, streak)
 	services.TutorialService:Reached(player, "ClaimedDaily")
 	if streak >= 7 then
 		services.AchievementService:Award(player, "Streak7")

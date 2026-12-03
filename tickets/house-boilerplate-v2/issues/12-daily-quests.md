@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Locked screen rule)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] Daily and quest rules are headless-tested (claim, reset, progress)
 - [ ] Both screens pass on all four devices

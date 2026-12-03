@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Locked screen rule), 09 (Analytics reporting module)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] Purchase granting is idempotent and headless-tested
 - [ ] The shop screen passes on all four devices

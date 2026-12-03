@@ -19,6 +19,9 @@ Calls are server-only, never yield and never throw (failures are warned). In Stu
 | `:Onboarding(player, step)` | onboarding funnel | Funnels | `onboarding <n> <step>` |
 | `:ShopStep(player, step, itemId?)` | funnel `Shop` | Funnels | `shop <n> <step>` |
 | `:Economy(player, flow, amount, type, sku)` | economy, currency `Coins` | Economy | `economy ...` |
+| `:Purchase(player, kind, sku, price)` (ShopService for coin items, PurchaseService per granted receipt, GamePassService per pass bought) | custom `Purchase`, value = price paid, fields 01 kind (`Item`, `Product`, `GamePass`), 02 sku, 03 currency (`Coins` or `Robux`) | Custom events | `purchase <kind> <sku> <price> <currency>` |
+| `:DailyClaimed(player, streak)` (DailyRewardService) | custom `DailyClaimed`, value = streak day | Custom events | `daily claimed <streak>` |
+| `:QuestCompleted(player, id)` / `:QuestClaimed(player, id)` (QuestService) | custom `QuestCompleted` / `QuestClaimed`, field 01 = `Config/Quests` id | Custom events | `quest completed <id>` / `quest claimed <id>` |
 | `:Custom(player, name, value?)` / `:Error(...)` | custom event | Custom events | `custom ...` / `error ...` |
 
 Departure point: the session keeps the last screen (`Loading` until one opens), the last stage and the last onboarding step reached (`None` until then); `SessionEnd` sends them. Retention (day 1, day 7) is computed by Roblox from joins and needs no event.
@@ -34,4 +37,5 @@ Departure point: the session keeps the last screen (`Loading` until one opens), 
 ## Tests
 
 - Headless: `tests/telemetry.luau` (event shaping, session duration and departure point, unknown screens dropped, Studio printing, failures contained, single-module scan).
+- Headless, per feature: `tests/purchases.luau` and `tests/shop.luau` (`Purchase` once per grant), `tests/daily-reward-service.luau` and `tests/quests-telemetry.luau` (daily and quest events).
 - Studio: `tests/e2e/analytics-session.luau` observes session start, `screen Hud` (the Hud opens on every boot) and session end, by kicking the player last; its `--@ leaves` directive makes the runner stop Play afterwards. Not yet run live.

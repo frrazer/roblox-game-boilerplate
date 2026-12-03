@@ -1,0 +1,5 @@
+{
+  "why": "Per-scenario performance budgets, checked by `pnpm run studio:test` and so by the gate. A scenario step returns `{ metrics = { name = number } }` (merged across its steps); each budgeted metric needs `max` and/or `min`, `optional: true` reports a missing metric as unmeasured instead of failing. Set a budget from measured runs only: the highest of several runs plus about 15%, with the run ids in `measuredRuns`. Empty until a perf scenario has been measured on a live Studio (none yet in the starter).",
+  "measuredRuns": [],
+  "scenarios": {}
+}

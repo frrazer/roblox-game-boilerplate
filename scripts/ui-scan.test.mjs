@@ -1,6 +1,6 @@
 // The UI kit contract (scripts/ui-scan.mjs): each rule on a small fixture, then the real kit, its Theme and the
-// screens built on it must be clean (every colour, font and size from Theme). The whole-tree scan joins
-// `pnpm run check` in ticket 08.
+// screens built on it must be clean (every colour, font and size from Theme). `pnpm run check` also runs the
+// kit-scope scan itself (`pnpm run ui:check`).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { scanSources, scanTree } from './ui-scan.mjs';

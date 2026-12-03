@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (UI kit, Theme and menu shell in the house candy look)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] Agents cannot re-record a locked reference; trying fails with a clear message
 - [ ] A diff on a locked screen fails the run unless the Ticket names that screen as reopened

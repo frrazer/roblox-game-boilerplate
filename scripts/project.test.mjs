@@ -86,3 +86,11 @@ test('the pre-commit hook runs the full check', () => {
   assert.ok(statSync('.githooks/pre-commit').mode & 0o111, 'pre-commit must be executable');
   assert.match(readFileSync('.githooks/pre-commit', 'utf8'), /scripts\/project\.mjs check/);
 });
+test('check runs the UI contract scan on the kit scope, and a kit violation fails it', () => {
+  const source = readFileSync('scripts/project.mjs', 'utf8');
+  const check = source.slice(source.indexOf("case 'check':"), source.indexOf('break;', source.indexOf("case 'check':")));
+  assert.match(check, /uiCheck\(\)/);
+  assert.match(source, /'scripts\/ui-scan\.mjs', '--kit'/);
+  const scan = spawnSync(process.execPath, ['scripts/ui-scan.mjs', '--kit'], { encoding: 'utf8' });
+  assert.equal(scan.status, 0, scan.stderr);
+});

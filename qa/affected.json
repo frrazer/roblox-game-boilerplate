@@ -1,0 +1,153 @@
+{
+  "why": "`pnpm run studio:test --affected [ref]` maps each changed file to the scenarios below (globs: `**` any depth, `*` one segment), then adds qa/core-scenarios.json. `base` is the default ref (the integration branch). A changed tests/e2e/<id>.luau selects itself; the kit, Theme, harness, runner, QA policy and build mapping select everything; docs, tickets, tools, assets/source and Lune tests select nothing. A src or asset file no entry names, or whose only scenarios do not exist yet, selects everything (fail safe): give a new screen or feature its entry with its scenario. Ids that do not exist yet are dropped.",
+  "base": "boilerplate-v2",
+  "map": [
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Hud.luau",
+        "src/server/Services/PlaytimeService.luau",
+        "src/server/Components/Coin.luau",
+        "assets/world/Coins.model.json",
+        "assets/ui/Hud.model.json"
+      ],
+      "scenarios": [
+        "boot-to-menu",
+        "hud"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Settings.luau",
+        "src/client/Controllers/SettingsController.luau",
+        "src/client/Controllers/SoundController.luau",
+        "src/server/Services/SettingsService.luau",
+        "src/shared/Config/Sounds.luau",
+        "assets/ui/Settings.model.json"
+      ],
+      "scenarios": [
+        "settings"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Shop.luau",
+        "src/server/Services/ShopService/**",
+        "src/server/Services/PurchaseService/**",
+        "src/server/Services/GamePassService.luau",
+        "src/server/Services/ComplianceService.luau",
+        "src/shared/Config/ShopCatalog.luau",
+        "src/shared/Config/Monetization.luau",
+        "src/shared/Utils/DailyDeal.luau",
+        "assets/ui/Shop.model.json"
+      ],
+      "scenarios": [
+        "shop"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Inventory.luau",
+        "src/server/Services/InventoryService/**",
+        "assets/ui/Inventory.model.json",
+        "src/server/Services/PetService/**",
+        "src/client/Controllers/PetController.luau",
+        "src/shared/Pets/**"
+      ],
+      "scenarios": [
+        "inventory",
+        "pet-follow"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/DailyReward.luau",
+        "src/server/Services/DailyRewardService.luau",
+        "src/shared/Utils/DailyReward.luau",
+        "assets/ui/DailyReward.model.json"
+      ],
+      "scenarios": [
+        "daily"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Quests.luau",
+        "src/server/Services/QuestService.luau",
+        "src/shared/Config/Quests.luau",
+        "src/shared/Utils/DailyQuests.luau",
+        "assets/ui/Quests.model.json"
+      ],
+      "scenarios": [
+        "quests"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Tutorial.luau",
+        "src/server/Services/TutorialService.luau",
+        "src/shared/Config/Tutorial.luau",
+        "assets/ui/Tutorial.model.json"
+      ],
+      "scenarios": [
+        "tutorial"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Rewards.luau",
+        "src/server/Services/CodesService/**",
+        "src/server/Services/CommunityService.luau",
+        "src/server/Config/Codes.luau",
+        "assets/ui/Rewards.model.json"
+      ],
+      "scenarios": [
+        "rewards"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Notifications.luau",
+        "src/server/Services/NotificationService.luau",
+        "assets/ui/Notifications.model.json"
+      ],
+      "scenarios": [
+        "notifications"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Leaderboard.luau",
+        "src/server/Services/LeaderboardService/**",
+        "src/client/Components/Leaderboard.luau",
+        "src/server/Services/LeaderstatsService.luau",
+        "assets/world/Leaderboard.model.json",
+        "assets/ui/Leaderboard.model.json"
+      ],
+      "scenarios": [
+        "leaderboard"
+      ]
+    },
+    {
+      "paths": [
+        "src/server/Services/TelemetryService.luau"
+      ],
+      "scenarios": [
+        "analytics-session"
+      ]
+    },
+    {
+      "paths": [
+        "src/shared/Platformer/**",
+        "src/server/Services/PlatformerService/**",
+        "src/client/Controllers/PlatformerController.luau"
+      ],
+      "scenarios": [
+        "stage-play-fast",
+        "stage-play-slow",
+        "stage-play-frozen-mover",
+        "stage-play-no-effect-pickup",
+        "stage-play-out-of-reach"
+      ]
+    }
+  ]
+}

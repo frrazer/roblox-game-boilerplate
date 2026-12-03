@@ -11,9 +11,11 @@
     "format": "node scripts/project.mjs format",
     "test": "node scripts/project.mjs test",
     "check": "node scripts/project.mjs check",
+    "ui:check": "node scripts/project.mjs ui:check",
     "doctor": "node scripts/project.mjs doctor",
     "setup:art": "node scripts/project.mjs setup:art",
     "studio:test": "node scripts/studio-test.mjs",
+    "gate": "node scripts/gate.mjs",
     "validation:round": "node tools/validation/cli.mjs",
     "level:prove": "node tools/platformer/cli.mjs prove",
     "platformer:removable": "node tools/platformer/cli.mjs removable"

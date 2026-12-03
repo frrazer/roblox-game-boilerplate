@@ -11,8 +11,6 @@ return table.freeze({
 	DailyRewards = table.freeze({ 5, 10, 15, 20, 25, 30, 50 }),
 	-- Share of the price taken off the shop's daily deal (Utils/DailyDeal).
 	ShopDealDiscount = 0.3,
-	-- Volume change per Settings button press. Defaults live in PlayerData.Template.Settings.
-	SettingsStep = 0.1,
 	-- Global top list (LeaderboardService): the PlayerData number ranked and how often it refreshes.
 	Leaderboard = table.freeze({
 		Stat = "Cash",

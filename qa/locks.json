@@ -1,0 +1,7 @@
+{
+  "why": "Locked screens (GLOSSARY.md): owner-approved screens whose references (qa/baselines/<screen>-<device>.png) are frozen. Written only by `pnpm run studio:test lock --round <id>` from a validation round's approved screens; never by hand. Each screen keeps the Theme hash it was approved under: a different src/client/UI/Theme.luau reopens it and needs owner re-approval.",
+  "screens": {},
+  "pending": {
+    "menu": "The main menu (boot-to-menu capture `menu`, four devices) has no owner approval yet: lock it with `lock --round <id>` once a validation round approves it."
+  }
+}

@@ -32,6 +32,10 @@ function nodeTests() {
     .filter((path) => path.endsWith('.test.mjs'))
     .sort();
 }
+// The UI kit contract (docs/design-system.md, "Contract scan"): the kit and every screen that requires it.
+function uiCheck() {
+  run(process.execPath, ['scripts/ui-scan.mjs', '--kit']);
+}
 function test() {
   run(process.execPath, ['--test', ...nodeTests()]);
   run('lune', ['run', 'tests/run.luau']);
@@ -85,8 +89,10 @@ try {
     case 'typecheck': typecheck(); break;
     case 'format': run('stylua', ['src', 'tests']); break;
     case 'test': test(); break;
+    case 'ui:check': uiCheck(); break;
     case 'check':
       run('stylua', ['--check', 'src', 'tests']);
+      uiCheck();
       typecheck();
       test();
       build();

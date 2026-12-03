@@ -1,87 +1,118 @@
 --!strict
 
--- Daily login reward. Opens by itself once per session when a reward is waiting.
--- The server decides the claim; this screen only previews it with the shared rules.
+-- Daily login reward on the kit menu shell (docs/design-system.md): a streak row, then the streak calendar (one
+-- row per day of GameConfig.DailyRewards: claimed with a check, today with the Claim key, later days locked) and
+-- a row that opens the daily quests. Opens by itself once per session when a reward is waiting. The server decides
+-- the claim; this screen only previews it with the shared rules (Utils/DailyReward).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DailyQuests = require(ReplicatedStorage.Utils.DailyQuests)
 local DailyReward = require(ReplicatedStorage.Utils.DailyReward)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local Locale = require(ReplicatedStorage.Utils.Locale)
 local Packets = require(ReplicatedStorage.Packets)
+local Quests = require(ReplicatedStorage.Config.Quests)
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local UiImages = require(ReplicatedStorage.Config.UiImages)
-local Find = require(script.Parent.Parent.Find)
+local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
 
 local Screen = {}
 
 function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	local trove = Trove.new()
-	local info: TextLabel? = Find(gui, "Info", "TextLabel")
-	local claim: GuiButton? = Find(gui, "Claim", "GuiButton")
-	local close: GuiButton? = Find(gui, "Close", "GuiButton")
-	local days: GuiObject? = Find(gui, "Days", "GuiObject")
-	local dayTemplate: GuiObject? = Find(gui, "DayTemplate", "GuiObject")
-	-- One tile per reward in the cycle, cloned from the authored template.
-	local tiles: { GuiObject } = {}
-	if days and dayTemplate then
-		for day, amount in GameConfig.DailyRewards do
-			local tile = dayTemplate:Clone()
-			tile.Name = `Day{day}`
-			tile.LayoutOrder = day
-			tile.Visible = true
-			local fields: { [string]: string } =
-				{ Day = Locale.Format(nil, "DayLabel", { day }, "Day {1}"), Amount = tostring(amount) }
-			for field, value in fields do
-				local label = tile:FindFirstChild(field)
-				if label and label:IsA("TextLabel") then
-					label.Text = value
-				end
-			end
-			tile.Parent = days
-			tiles[day] = tile
-		end
-	end
+	local controllers = context.Controllers
+	local shell = trove:Add(UI.Shell.new({
+		Gui = gui,
+		Title = "Daily Reward",
+		Icon = "Calendar",
+		Colour = "Pink",
+		OnClose = function()
+			context.Close("DailyReward")
+		end,
+	}))
 	local autoOpened = false
 	local busy = false
+	local shown = false
 
-	local function preview(): (boolean, number, number)
-		local state = context.Controllers.DataController:Get({ "Daily" })
-		if type(state) ~= "table" then
-			return false, 0, 0
+	local function claim()
+		if busy then
+			return
 		end
-		return DailyReward.Evaluate(
-			state,
-			DailyReward.Today(workspace:GetServerTimeNow()),
-			GameConfig.DailyRewards
-		)
+		busy = true
+		controllers.SoundController:PlaySfx("Click")
+		task.spawn(function()
+			local ok = Packets.ClaimDaily:Fire()
+			busy = false
+			if ok == true then
+				controllers.SoundController:PlaySfx("Reward")
+				context.Close("DailyReward")
+			elseif ok == nil then
+				context.Notify("No answer, try again.")
+			end
+		end)
 	end
 
-	local function refresh()
-		local claimable, streak, reward = preview()
-		-- Position in the cycle: tiles before it are claimed; it is today's tile when claimable.
-		local current = if streak > 0 then (streak - 1) % #tiles + 1 else 0
-		for day, tile in tiles do
-			local claimed = day < current or (day == current and not claimable)
-			local art = tile:FindFirstChild("Tile")
-			if art and art:IsA("ImageLabel") then
-				art.Image = if claimed
-					then UiImages.DayTileClaimed
-					elseif day == current then UiImages.DayTileToday
-					else UiImages.DayTile
-			end
-			local check = tile:FindFirstChild("Check", true)
-			if check and check:IsA("GuiObject") then
-				check.Visible = claimed
-			end
+	local function render()
+		local state = controllers.DataController:Get({ "Daily" })
+		if type(state) ~= "table" then
+			return
 		end
-		if info then
-			info.Text = if claimable
+		local now = workspace:GetServerTimeNow()
+		local claimable, streak, reward =
+			DailyReward.Evaluate(state, DailyReward.Today(now), GameConfig.DailyRewards)
+		local days = #GameConfig.DailyRewards
+		-- Position in the cycle: days before it are claimed; it is today's day when claimable.
+		local current = (streak - 1) % days + 1
+		shell:Clear()
+		shell:Add(UI.Row.new({
+			Name = "Streak",
+			Icon = "Star",
+			Title = if claimable
 				then Locale.Format(nil, "DailyPreview", { streak, reward }, "Day {1}: {2} coins")
-				else "Come back tomorrow for your next reward."
+				else `Streak: {state.Streak} days`,
+			Text = if claimable then "Claim today's reward!" else "Come back tomorrow for your next reward.",
+			LayoutOrder = 0,
+		}))
+		for day, amount in GameConfig.DailyRewards do
+			local claimed = streak > 0 and (day < current or (day == current and not claimable))
+			local today = claimable and day == current
+			shell:Add(UI.Row.new({
+				Name = `Day{day}`,
+				Icon = if claimed then "Check" elseif today then "Gift" else "Lock",
+				Title = Locale.Format(nil, "DayLabel", { day }, "Day {1}"),
+				Text = `{amount} coins` .. if claimed then " - claimed" else "",
+				Action = if today
+					then {
+						Name = "Claim",
+						Text = "Claim",
+						Icon = "Coin",
+						Variant = "Primary",
+						OnClick = claim,
+					}
+					else nil,
+				LayoutOrder = day,
+			}))
 		end
-		if claim then
-			claim.Visible = claimable
+		local quests = controllers.DataController:Get({ "Quests" })
+		local done = 0
+		for _, entry in DailyQuests.View(quests, DailyQuests.Today(now), Quests.Daily) do
+			done += if entry.Done then 1 else 0
 		end
+		shell:Add(UI.Row.new({
+			Name = "QuestsRow",
+			Icon = "Star",
+			Title = "Daily quests",
+			Text = `{done}/{#Quests.Daily} done today`,
+			Action = {
+				Name = "QuestsButton",
+				Text = "Quests",
+				Variant = "Blue",
+				OnClick = function()
+					controllers.SoundController:PlaySfx("Click")
+					context.Open("Quests")
+				end,
+			},
+			LayoutOrder = days + 1,
+		}))
 		if claimable and not autoOpened then
 			autoOpened = true
 			-- Deferred: UIController registers this screen only after new() returns.
@@ -89,44 +120,29 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		end
 	end
 
-	trove:Add(context.Controllers.DataController:Observe({ "Daily" }, function(state: any)
+	trove:Add(controllers.DataController:Observe({ "Daily" }, function(state: any)
 		if type(state) == "table" then
-			refresh()
+			render()
 		end
 	end))
-	if close then
-		trove:Connect(close.Activated, function()
-			context.Close("DailyReward")
-		end)
-	end
-	if claim then
-		trove:Connect(claim.Activated, function()
-			if busy then
-				return
-			end
-			busy = true
-			task.spawn(function()
-				local ok = Packets.ClaimDaily:Fire()
-				busy = false
-				if ok == true then
-					context.Controllers.SoundController:PlaySfx("Reward")
-					context.Close("DailyReward")
-				elseif ok == nil then
-					context.Notify("No answer, try again.")
-				end
-			end)
-		end)
-	end
+	-- The quests row's count follows quest progress while the window is open.
+	trove:Add(controllers.DataController:Observe({ "Quests" }, function()
+		if shown then
+			render()
+		end
+	end))
 
 	return {
 		Modal = true,
 		StartsOpen = false,
 		Open = function(_self: Types.Screen)
-			refresh()
-			gui.Enabled = true
+			shown = true
+			render()
+			shell:Open()
 		end,
 		Close = function(_self: Types.Screen)
-			gui.Enabled = false
+			shown = false
+			shell:Close()
 		end,
 		Destroy = function(_self: Types.Screen)
 			trove:Destroy()

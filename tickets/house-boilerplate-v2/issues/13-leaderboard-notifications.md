@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Locked screen rule)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs and owner approval pending
 
 - [ ] Ranking rules are headless-tested
 - [ ] Leaderboard and a notification pass on all four devices

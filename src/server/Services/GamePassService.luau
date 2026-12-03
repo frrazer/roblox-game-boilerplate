@@ -1,44 +1,82 @@
 --!strict
 
--- Caches game pass ownership as player attributes (Pass_<Name>) so servers and clients
--- can read it without yielding. Ids live in Config/Monetization; 0 means not created.
+-- Caches game pass ownership as player attributes (Pass_<Name>) so servers and clients can read it without
+-- yielding. Ownership always comes from Roblox on the server: UserOwnsGamePassAsync on join and the server-side
+-- PromptGamePassPurchaseFinished event, re-checked before the pass is granted and reported. Ids live in
+-- Config/Monetization; 0 is a placeholder (not created yet) and is never checked.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Monetization = require(ReplicatedStorage.Config.Monetization)
 
-local GamePassService = { Name = "GamePassService", Dependencies = {} }
+local GamePassService = { Name = "GamePassService", Dependencies = { "TelemetryService" } }
+local services: { [string]: any } = {}
 local connections: { RBXScriptConnection } = {}
 
 local function attribute(name: string): string
 	return `Pass_{name}`
 end
 
+-- Asks Roblox, retrying with backoff: a throttled check must not cost a paying player their pass.
+-- Returns nil when every attempt failed.
+local function ownsOnRoblox(player: Player, name: string, id: number): boolean?
+	for attempt = 1, 4 do
+		local ok, owns =
+			pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
+		if ok then
+			return owns == true
+		end
+		if attempt == 4 or player.Parent ~= Players then
+			warn(`[GamePassService] Ownership check failed for {name}: {owns}`)
+			return nil
+		end
+		task.wait(2 ^ attempt)
+	end
+	return nil
+end
+
 local function refresh(player: Player)
 	for name, pass in Monetization.GamePasses do
-		local id = pass.Id
-		if id ~= 0 then
-			-- Retry with backoff: a throttled check must not cost a paying player their pass.
-			for attempt = 1, 4 do
-				local ok, owns =
-					pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
-				if ok then
-					if owns and player.Parent == Players then
-						player:SetAttribute(attribute(name), true)
-					end
-					break
-				end
-				if attempt == 4 or player.Parent ~= Players then
-					warn(`[GamePassService] Ownership check failed for {name}: {owns}`)
-					break
-				end
-				task.wait(2 ^ attempt)
-			end
+		if pass.Id ~= 0 and ownsOnRoblox(player, name, pass.Id) == true and player.Parent == Players then
+			player:SetAttribute(attribute(name), true)
 		end
 	end
 end
 
-function GamePassService.Init(_self: any, _registry: { [string]: any }) end
+local function purchaseFinished(player: Player, passId: number, purchased: boolean)
+	if not purchased or passId == 0 then
+		return
+	end
+	for name, pass in Monetization.GamePasses do
+		if pass.Id == passId and player:GetAttribute(attribute(name)) ~= true then
+			-- A failed check trusts the server-side event; only an explicit "not owned" refuses.
+			if ownsOnRoblox(player, name, passId) == false then
+				warn(`[GamePassService] {name} reported purchased but not owned; not granted`)
+				return
+			end
+			if player:GetAttribute(attribute(name)) == true then
+				return -- granted by a concurrent event while the check yielded
+			end
+			player:SetAttribute(attribute(name), true)
+			local ok, info = pcall(
+				MarketplaceService.GetProductInfoAsync,
+				MarketplaceService,
+				passId,
+				Enum.InfoType.GamePass
+			)
+			local price = if ok
+					and type(info) == "table"
+					and type(info.PriceInRobux) == "number"
+				then info.PriceInRobux
+				else 0
+			services.TelemetryService:Purchase(player, "GamePass", name, price)
+		end
+	end
+end
+
+function GamePassService.Init(_self: any, registry: { [string]: any })
+	services = registry
+end
 
 function GamePassService.Owns(_self: any, player: Player, name: string): boolean
 	return player:GetAttribute(attribute(name)) == true
@@ -55,14 +93,7 @@ function GamePassService.Start(_self: any)
 		connections,
 		MarketplaceService.PromptGamePassPurchaseFinished:Connect(
 			function(player: Player, passId: number, purchased: boolean)
-				if not purchased then
-					return
-				end
-				for name, pass in Monetization.GamePasses do
-					if pass.Id == passId then
-						player:SetAttribute(attribute(name), true)
-					end
-				end
+				task.spawn(purchaseFinished, player, passId, purchased)
 			end
 		)
 	)

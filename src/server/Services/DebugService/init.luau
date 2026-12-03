@@ -11,12 +11,14 @@ local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Commands = require(script.Parent.Parent.Utils.ChatCommands)
 
-local DebugService =
-	{ Name = "DebugService", Dependencies = { "DataService", "NotificationService", "GamePassService" } }
+local DebugService = {
+	Name = "DebugService",
+	Dependencies = { "DataService", "NotificationService", "GamePassService", "PetService" },
+}
 local services: { [string]: any } = {}
 local trove = Trove.new()
 
-local HELP = "/cash <n>, /reset, /unlock, /daily, /pass <Name>, /notify <text>"
+local HELP = "/cash <n>, /reset, /unlock, /daily, /pass <Name>, /pet <id>, /notify <text>"
 
 local handlers: { [string]: (player: Player, args: { string }) -> string } = {
 	cash = function(player, args)
@@ -36,7 +38,9 @@ local handlers: { [string]: (player: Player, args: { string }) -> string } = {
 		dataService:Set(player, { "Equipped" }, "")
 		dataService:Set(player, { "Redeemed" }, {})
 		dataService:Set(player, { "Tutorial" }, {})
-		return "Cash, inventory, equipped item, codes, daily streak and starter quests reset"
+		-- Redeemed (above) also clears Pet_Starter, so the starter pet comes back on the next join.
+		services.PetService:Reset(player)
+		return "Cash, inventory, equipped item, codes, daily streak, starter quests and pets reset"
 	end,
 	unlock = function(player)
 		for _, item in ShopCatalog.Items do
@@ -61,6 +65,14 @@ local handlers: { [string]: (player: Player, args: { string }) -> string } = {
 		local owned = not services.GamePassService:Owns(player, name)
 		services.GamePassService:SetOwnedForTesting(player, name, owned)
 		return `Pass {name} {if owned then "granted" else "removed"} (testing only)`
+	end,
+	pet = function(player, args)
+		local id = args[1]
+		if not id then
+			return "Usage: /pet <id from Pets/Config>"
+		end
+		local ok, reason = services.PetService:Grant(player, id)
+		return if ok then `Pet {id} collected` else `Pet {id} refused: {reason}`
 	end,
 	notify = function(_player, args)
 		return table.concat(args, " ")

@@ -11,6 +11,7 @@ local Row = require(script.Components.Row)
 local Scale = require(script.Scale)
 local Shell = require(script.Shell)
 local Theme = require(script.Theme)
+local Toasts = require(script.Components.Toasts)
 local Types = require(script.Types)
 
 export type Button = Types.Button
@@ -20,7 +21,9 @@ export type Dock = Types.Dock
 export type Fit = Types.Fit
 export type Root = Types.Root
 export type Row = Types.Row
+export type RowPatch = Types.RowPatch
 export type Shell = Types.Shell
+export type Toasts = Types.Toasts
 export type Variant = Types.Variant
 
 return table.freeze({
@@ -34,4 +37,5 @@ return table.freeze({
 	Dock = Dock,
 	Row = Row,
 	Shell = Shell,
+	Toasts = Toasts,
 })

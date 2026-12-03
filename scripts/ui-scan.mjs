@@ -1,7 +1,8 @@
 // UI kit contract scanner (docs/design-system.md, "Contract scan"), ported from Steal the Speed's ui-scan.
 // Token based, deliberately no evaluator: dynamic requires and computed GUI construction fail closed.
-// `node scripts/ui-scan.mjs` scans the whole tree; `--kit` scans only the kit and the screens built on it.
-// Not part of `pnpm run check` yet (ticket 08): scripts/ui-scan.test.mjs keeps the kit itself clean.
+// `node scripts/ui-scan.mjs` scans the whole tree; `--kit` scans only the kit and the screens built on it (files that
+// require the facade). `pnpm run check` runs `--kit` (`pnpm run ui:check`): a screen enters the scan when it adopts
+// the kit; there is no allowlist. The whole-tree output lists what the older screens still have to fix.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

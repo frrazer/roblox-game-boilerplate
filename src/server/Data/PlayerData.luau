@@ -14,6 +14,10 @@ export type Data = {
 	Redeemed: { [string]: boolean },
 	-- Starter quests completed (Config/Tutorial id -> true); each paid its reward once.
 	Tutorial: { [string]: boolean },
+	-- Pets (src/shared/Pets): owned copies per pet id, equipped ids in slot order (one entry per copy).
+	Pets: { Owned: { [string]: number }, Equipped: { string } },
+	-- Daily quests of one UTC day (Utils/DailyQuests): progress and claims per Config/Quests id.
+	Quests: { Day: number, Progress: { [string]: number }, Claimed: { [string]: boolean } },
 }
 
 local PlayerData = {}
@@ -30,6 +34,8 @@ PlayerData.Template = {
 	Equipped = "",
 	Redeemed = {},
 	Tutorial = {},
+	Pets = { Owned = {}, Equipped = {} },
+	Quests = { Day = 0, Progress = {}, Claimed = {} },
 } :: Data
 
 local function natural(value: any): boolean
@@ -109,6 +115,27 @@ function PlayerData.Validate(data: any): boolean
 	if data.Equipped ~= nil and type(data.Equipped) ~= "string" then
 		return false
 	end
+	-- Pets: PetService cleans unknown or over-equipped entries on load; only the shape is checked here.
+	if data.Pets ~= nil then
+		local pets = data.Pets
+		if
+			type(pets) ~= "table"
+			or type(pets.Owned or {}) ~= "table"
+			or type(pets.Equipped or {}) ~= "table"
+		then
+			return false
+		end
+		for id, count in pets.Owned or {} do
+			if type(id) ~= "string" or not natural(count) then
+				return false
+			end
+		end
+		for _, id in pets.Equipped or {} do
+			if type(id) ~= "string" then
+				return false
+			end
+		end
+	end
 	for _, key in { "Redeemed", "Tutorial" } do
 		local set = data[key]
 		if set ~= nil then
@@ -140,6 +167,26 @@ function PlayerData.Validate(data: any): boolean
 		for _, key in { "LastClaimDay", "Streak" } do
 			if data.Daily[key] ~= nil and not natural(data.Daily[key]) then
 				return false
+			end
+		end
+	end
+	if data.Quests ~= nil then
+		local quests = data.Quests
+		if type(quests) ~= "table" or (quests.Day ~= nil and not natural(quests.Day)) then
+			return false
+		end
+		for _, key in { "Progress", "Claimed" } do
+			local set = quests[key]
+			if set ~= nil then
+				if type(set) ~= "table" then
+					return false
+				end
+				for id, value in set do
+					local valid = if key == "Progress" then natural(value) else value == true
+					if type(id) ~= "string" or not valid then
+						return false
+					end
+				end
 			end
 		end
 	end

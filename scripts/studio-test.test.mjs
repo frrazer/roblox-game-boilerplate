@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { compareManifests, diskManifest, fnv } from './qa-sync.mjs';
 import { scenarioIds } from './qa-tree.mjs';
 import { acquire, release, status } from './studio-seat.mjs';
-import { deviceProfiles, deviceSummary, isAssetAuthFlake, loadProfiles, parseDevices, parseScenario, pickDevice, pngSize, preflight, run, selectStudio } from './studio-test.mjs';
+import { budgetFailures, deviceProfiles, deviceSummary, isAssetAuthFlake, loadBudget, loadProfiles, parseArgs, parseDevices, parseScenario, pickDevice, pngSize, preflight, run, selectStudio } from './studio-test.mjs';
 
 const MUTATING = ['start_stop_play', 'execute_luau', 'screen_capture', 'multi_edit', 'save_place', 'user_keyboard_input', 'user_mouse_input', 'character_navigation'];
 
@@ -366,4 +366,49 @@ test('device summary keeps profile order whatever order results arrive in, and r
   assert.deepEqual(deviceSummary(results).map((d) => [d.profile, d.captures]), [['phone', ['a-phone.png', 'b-phone.png']], ['pc', ['b-pc.png']]]);
   assert.deepEqual(pngSize(png(874, 402)), { width: 874, height: 402 });
   assert.deepEqual(pngSize(Buffer.from([0x89, 0x50, 0x4e, 0x47])), { width: 0, height: 0 });
+});
+
+test('run options: --affected [ref] [--list], --ticket, --update-baselines; only a plain run is full (gate evidence)', () => {
+  assert.equal(parseArgs([]).full, true);
+  assert.deepEqual(parseArgs(['--affected']).affected, { ref: undefined });
+  assert.deepEqual(parseArgs(['--affected', 'main', '--list']).affected, { ref: 'main' });
+  assert.equal(parseArgs(['--affected', '--list']).list, true);
+  assert.equal(parseArgs(['--affected']).full, false);
+  assert.equal(parseArgs(['--only', 'a']).full, false);
+  assert.equal(parseArgs(['--update-baselines']).full, false);
+  assert.equal(parseArgs(['--ticket', 'tickets/x.md']).ticket, 'tickets/x.md');
+  assert.throws(() => parseArgs(['--only', 'a', '--affected']), /exclusive/);
+  assert.throws(() => parseArgs(['--list']), /--list goes with --affected/);
+  assert.throws(() => parseArgs(['--bogus']), /Unknown option --bogus/);
+});
+
+test('perf budgets: max, min and optional metrics per scenario; the budget file names real scenarios', () => {
+  const result = { metrics: { clientInstances: 40000, fps: 30 } };
+  const budget = { clientInstances: { max: 31000 }, fps: { min: 12 }, triangles: { max: 1, optional: true }, drawCalls: { max: 5 } };
+  assert.deepEqual(budgetFailures(result, budget), ['perf clientInstances 40000 > budget 31000', 'perf metric drawCalls missing']);
+  assert.deepEqual(result.unmeasured, ['triangles']);
+  assert.throws(() => loadBudget({ scenarios: { ghost: {} } }, ['boot-to-menu']), /unknown scenario ghost/);
+  assert.throws(() => loadBudget({ scenarios: { 'boot-to-menu': { x: {} } } }, ['boot-to-menu']), /needs max or min/);
+  assert.doesNotThrow(() => loadBudget(JSON.parse(readFileSync('qa/perf-budget.json', 'utf8')), scenarioIds()));
+});
+
+test('every capture goes through the judge: a Locked screen diff fails that device, metrics meet their budget', async () => {
+  const fake = fakeStudio([starter]);
+  const dir = mkdtempSync(resolve(tmpdir(), 'qa-run-'));
+  try {
+    const judged = [];
+    const judge = (capture) => {
+      judged.push(`${capture.screen}@${capture.device}`);
+      return capture.device === 'android' ? { screen: capture.screen, device: capture.device, locked: true, status: 'fail', fail: 'Locked screen menu@android differs' } : { screen: capture.screen, device: capture.device, status: 'pass' };
+    };
+    const report = await run({ client: fake, scenarios: boot(), dir, allow: [], sync: syncOk, log: quiet, judge, budget: { 'boot-to-menu': { clientInstances: { max: 10 } } } });
+    assert.deepEqual(judged, ['menu@phone', 'menu@android', 'menu@tablet', 'menu@pc']);
+    assert.equal(report.status, 'fail');
+    const byDevice = Object.fromEntries(report.scenarios.map((s) => [s.device.profile, s]));
+    assert.match(byDevice.android.failures.join('\n'), /Locked screen menu@android differs/);
+    // The fake's steps return no metrics: a non-optional budgeted metric is missing on every device.
+    for (const s of report.scenarios) assert.ok(s.failures.includes('perf metric clientInstances missing'), s.device.profile);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -31,6 +31,7 @@ const options = (args, name) => args.flatMap((arg, i) => (arg === name ? [args[i
 const sanitize = (id) => id.replace(/[^A-Za-z0-9_.-]+/g, '-');
 const fromRoot = (path) => (path.startsWith('/') ? path : join(root, path));
 
+const THEME = 'src/client/UI/Theme.luau';
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
 function embed(path) {
@@ -80,6 +81,8 @@ export function buildRound({ captures, round, source, out, heading, hint }) {
     collection: COLLECTION,
     capabilities: CAPABILITIES,
     artifactUrl: null,
+    // The Theme the captures were made under: `studio:test lock` refuses a round from another Theme.
+    themeHash: existsSync(join(root, THEME)) ? createHash('sha256').update(readFileSync(join(root, THEME))).digest('hex') : null,
     screens: groups.map((g) => ({
       screen: g.screen,
       captures: g.captures.map(({ device, path, text, scenario, docId: id, sha256, bytes, embeddedBytes, resized }) => ({ device, path: path ?? null, ...(typeof text === 'string' ? { text } : {}), scenario, docId: id, sha256, bytes, embeddedBytes, resized })),

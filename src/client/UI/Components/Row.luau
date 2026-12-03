@@ -84,7 +84,7 @@ function Row.new(props: Types.RowProps): Types.Row
 
 	local handle = {} :: Types.Row
 	handle.Instance = root
-	function handle.Update(_self: Types.Row, patch: Types.RowProps)
+	function handle.Update(_self: Types.Row, patch: Types.RowPatch)
 		for key, value in patch :: any do
 			(current :: any)[key] = value
 		end

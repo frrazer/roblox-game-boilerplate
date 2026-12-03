@@ -6,8 +6,20 @@ local Products = require(script.Products)
 
 local PurchaseService = { Name = "PurchaseService", Dependencies = { "DataService", "TelemetryService" } }
 local registry: { [string]: any } = {}
+-- Roblox may deliver a receipt more than once, on any server, concurrently: the grant runs only for a PurchaseId
+-- the profile has not recorded, the id is recorded right after the grant (no yield between), and PurchaseGranted
+-- is returned only once a save holds both.
 local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseDecision
-	local purchaseId = tostring(receipt.PurchaseId)
+	local purchaseId = receipt.PurchaseId
+	if
+		type(purchaseId) ~= "string"
+		or purchaseId == ""
+		or type(receipt.PlayerId) ~= "number"
+		or type(receipt.ProductId) ~= "number"
+	then
+		warn("[PurchaseService] Malformed receipt refused")
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local dataService = registry.DataService
 	local data = player and dataService:GetData(player)
@@ -30,6 +42,13 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		end
 		-- shortcut: receipts stay in the profile; move to a durable ledger before reaching profile size limits.
 		data.Receipts[purchaseId] = os.time()
+		local spent = receipt.CurrencySpent
+		registry.TelemetryService:Purchase(
+			player,
+			"Product",
+			tostring(receipt.ProductId),
+			if type(spent) == "number" then spent else 0
+		)
 	end
 	local saved = dataService:WaitForSave(player, function(snapshot: any)
 		return type(snapshot.Receipts) == "table" and snapshot.Receipts[purchaseId] ~= nil

@@ -1,94 +1,157 @@
 --!strict
 
--- Owned shop items with Equip / Equipped buttons. The server decides (InventoryService).
+-- The Inventory menu on the kit Shell (docs/design-system.md, docs/features/pets.md): a Pets header with the
+-- equip slots and inventory capacity in use, one Row per owned pet copy (equipped copies first, a check icon)
+-- with an Equip/Unequip key named "Action", then the owned shop items with their Equip key. The server decides
+-- every change (PetService through EquipPet, InventoryService through Equip); rows redraw from replicated data.
+-- assets/ui/Inventory.model.json is an empty ScreenGui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
+local PetConfig = require(ReplicatedStorage.Pets.Config)
+local PetRules = require(ReplicatedStorage.Pets.Rules)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local UiImages = require(ReplicatedStorage.Config.UiImages)
-local Find = require(script.Parent.Parent.Find)
+local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
+
+-- What a refused pet request tells the player (Pets.Rules results).
+local REFUSED: { [string]: string } = {
+	SlotsFull = `All {PetConfig.EquipSlots} pet slots are in use. Unequip one first.`,
+	AllEquipped = "Every copy of this pet is already following you.",
+	NotOwned = "You do not own this pet.",
+	NotEquipped = "This pet is not equipped.",
+}
 
 local Inventory = {}
 
-local function setText(parent: Instance, name: string, text: string)
-	local label = parent:FindFirstChild(name, true)
-	if label and label:IsA("TextLabel") then
-		label.Text = text
-	end
-end
-
 function Inventory.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	local trove = Trove.new()
-	local data = context.Controllers.DataController
-	local close: GuiButton? = Find(gui, "Close", "GuiButton")
-	local grid: GuiObject? = Find(gui, "Grid", "GuiObject")
-	local empty: GuiObject? = Find(gui, "Empty", "GuiObject")
-	local template: GuiObject? = Find(gui, "ItemTemplate", "GuiObject")
-	local cards = trove:Extend()
+	local controllers = context.Controllers
+	local data = controllers.DataController
 	local busy = false
-
-	if close then
-		trove:Connect(close.Activated, function()
+	local shell = trove:Add(UI.Shell.new({
+		Gui = gui,
+		Title = "Inventory",
+		Icon = "Inventory",
+		Colour = "Orange",
+		OnClose = function()
 			context.Close("Inventory")
+		end,
+	}))
+
+	-- One request at a time; the reply's refusal reason becomes a notification.
+	local function send(fire: () -> (any, any), refused: (reason: any) -> string?)
+		if busy then
+			return
+		end
+		busy = true
+		controllers.SoundController:PlaySfx("Click")
+		task.spawn(function()
+			local ok, reason = fire()
+			busy = false
+			if ok == nil then
+				context.Notify("No answer, try again.")
+			elseif ok == false then
+				local text = refused(reason)
+				if text then
+					context.Notify(text)
+				end
+			end
 		end)
 	end
 
 	local function render()
-		cards:Clean()
-		if not (grid and template) then
-			return
+		shell:Clear()
+		local order = 0
+		local function nextOrder(): number
+			order += 1
+			return order
 		end
+
+		local saved = data:Get({ "Pets" })
+		local pets = if type(saved) == "table" then PetRules.Clean(saved, PetConfig) else PetRules.New()
+		shell:Add(UI.Row.new({
+			LayoutOrder = nextOrder(),
+			Name = "PetsHeader",
+			Icon = "Star",
+			Title = "Pets",
+			Text = `Following {#pets.Equipped}/{PetConfig.EquipSlots} · Owned {PetRules.Count(pets)}/{PetConfig.Capacity}`,
+		}))
+		local entries = PetRules.Entries(pets, PetConfig)
+		if #entries == 0 then
+			shell:Add(UI.Row.new({
+				LayoutOrder = nextOrder(),
+				Name = "NoPets",
+				Title = "No pets yet",
+				Text = "Pets you collect show here.",
+			}))
+		end
+		local slotsFull = #pets.Equipped >= PetConfig.EquipSlots
+		for _, entry in entries do
+			shell:Add(UI.Row.new({
+				LayoutOrder = nextOrder(),
+				Name = `Pet_{entry.Id}_{entry.Copy}`,
+				Icon = if entry.Equipped then "Check" else nil,
+				Title = entry.Name,
+				Text = if entry.Equipped then "Following you" else nil,
+				Action = {
+					Name = "Action",
+					Text = if entry.Equipped then "Unequip" else "Equip",
+					Variant = if entry.Equipped then "Secondary" else "Primary",
+					Enabled = entry.Equipped or not slotsFull,
+					OnClick = function()
+						send(function()
+							return Packets.EquipPet:Fire(entry.Id, not entry.Equipped)
+						end, function(reason: any)
+							return REFUSED[reason] or "Try again in a moment."
+						end)
+					end,
+				},
+			}))
+		end
+
 		local owned = data:Get({ "Inventory" })
 		local equipped = data:Get({ "Equipped" })
-		local count = 0
+		local items = {}
 		for _, item in ShopCatalog.Items do
 			if type(owned) == "table" and owned[item.Id] == true then
-				count += 1
-				local card = cards:Add(template:Clone())
-				card.Name = item.Id
-				card.LayoutOrder = item.Order
-				card.Visible = true
-				local isEquipped = equipped == item.Id
-				setText(card, "ItemName", item.Name)
-				setText(card, "Label", if isEquipped then "Equipped" else "Equip")
-				local icon = card:FindFirstChild("Icon")
-				if icon and icon:IsA("ImageLabel") then
-					icon.Image = item.Icon
-				end
-				local mark = card:FindFirstChild("EquippedMark")
-				if mark and mark:IsA("GuiObject") then
-					mark.Visible = isEquipped
-				end
-				local button = card:FindFirstChild("Equip")
-				if button and button:IsA("ImageButton") then
-					button.Image = if isEquipped then UiImages.ButtonGrey else UiImages.ButtonGreen
-					cards:Connect(button.Activated, function()
-						if busy then
-							return
-						end
-						busy = true
-						context.Controllers.SoundController:PlaySfx("Click")
-						task.spawn(function()
-							local ok = Packets.Equip:Fire(if isEquipped then "" else item.Id)
-							busy = false
-							if ok == nil then
-								context.Notify("No answer, try again.")
-							end
-						end)
-					end)
-				end
-				card.Parent = grid
+				table.insert(items, item)
 			end
 		end
-		if empty then
-			empty.Visible = count == 0
+		table.sort(items, function(a, b)
+			return a.Order < b.Order
+		end)
+		shell:Add(UI.Row.new({
+			LayoutOrder = nextOrder(),
+			Name = "ItemsHeader",
+			Icon = "Shop",
+			Title = "Items",
+			Text = if #items == 0 then "Buy items in the shop to fill this list." else "From the shop",
+		}))
+		for _, item in items do
+			local isEquipped = equipped == item.Id
+			shell:Add(UI.Row.new({
+				LayoutOrder = nextOrder(),
+				Name = item.Id,
+				Icon = if isEquipped then "Check" else nil,
+				Title = item.Name,
+				Action = {
+					Name = "Equip",
+					Text = if isEquipped then "Equipped" else "Equip",
+					Variant = if isEquipped then "Secondary" else "Primary",
+					OnClick = function()
+						send(function()
+							return Packets.Equip:Fire(if isEquipped then "" else item.Id)
+						end, function()
+							return nil
+						end)
+					end,
+				},
+			}))
 		end
 	end
 
-	if template then
-		template.Visible = false
-	end
+	trove:Add(data:Observe({ "Pets" }, render))
 	trove:Add(data:Observe({ "Inventory" }, render))
 	trove:Add(data:Observe({ "Equipped" }, render))
 
@@ -96,10 +159,10 @@ function Inventory.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		Modal = true,
 		StartsOpen = false,
 		Open = function(_self: Types.Screen)
-			gui.Enabled = true
+			shell:Open()
 		end,
 		Close = function(_self: Types.Screen)
-			gui.Enabled = false
+			shell:Close()
 		end,
 		Destroy = function(_self: Types.Screen)
 			trove:Destroy()

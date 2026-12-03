@@ -19,8 +19,18 @@ local CURRENCY = "Coins"
 -- Screens a client may report (UIController reports every screen it opens through the ScreenOpened
 -- packet). Unknown names are dropped so clients cannot flood the dashboard with made-up values; add a
 -- screen here when UIController gains one (tests/telemetry.luau checks they match).
-local SCREENS =
-	{ "Hud", "Notifications", "Tutorial", "Shop", "Inventory", "Rewards", "Settings", "DailyReward" }
+local SCREENS = {
+	"Hud",
+	"Notifications",
+	"Leaderboard",
+	"Tutorial",
+	"Shop",
+	"Inventory",
+	"Rewards",
+	"Settings",
+	"DailyReward",
+	"Quests",
+}
 local NONE = "None"
 
 -- Where a player is right now, sent as the departure point when the session ends.
@@ -127,6 +137,27 @@ local function field(index: number): string
 	return (Enum.AnalyticsCustomFieldKeys :: any)[`CustomField0{index}`].Name
 end
 
+-- The daily reward was claimed; value = the streak day it paid.
+function TelemetryService.DailyClaimed(_self: any, player: Player, streak: number)
+	send(`daily claimed {streak}`, function()
+		AnalyticsService:LogCustomEvent(player, "DailyClaimed", streak)
+	end)
+end
+
+-- A daily quest reached its goal; field 01 = its Config/Quests id (a fixed, short list).
+function TelemetryService.QuestCompleted(_self: any, player: Player, questId: string)
+	send(`quest completed {questId}`, function()
+		AnalyticsService:LogCustomEvent(player, "QuestCompleted", 1, { [field(1)] = questId })
+	end)
+end
+
+-- A completed daily quest's reward was claimed; field 01 = its id.
+function TelemetryService.QuestClaimed(_self: any, player: Player, questId: string)
+	send(`quest claimed {questId}`, function()
+		AnalyticsService:LogCustomEvent(player, "QuestClaimed", 1, { [field(1)] = questId })
+	end)
+end
+
 local function sessionStart(player: Player)
 	if sessions[player] then
 		return
@@ -163,6 +194,26 @@ function TelemetryService.ScreenOpened(_self: any, player: Player, screen: strin
 	session.Screen = screen
 	send(`screen {screen}`, function()
 		AnalyticsService:LogCustomEvent(player, "ScreenOpened", 1, { [field(1)] = screen })
+	end)
+end
+
+-- One purchase of any kind, reported once when it is granted: an Item bought with coins (ShopService), a
+-- developer Product (PurchaseService, per receipt) or a GamePass (GamePassService). value = the price paid.
+function TelemetryService.Purchase(
+	_self: any,
+	player: Player,
+	kind: "Item" | "Product" | "GamePass",
+	sku: string,
+	price: number
+)
+	local currency = if kind == "Item" then CURRENCY else "Robux"
+	send(`purchase {kind} {sku} {price} {currency}`, function()
+		local fields: { [string]: string } = {
+			[field(1)] = kind,
+			[field(2)] = sku,
+			[field(3)] = currency,
+		}
+		AnalyticsService:LogCustomEvent(player, "Purchase", price, fields)
 	end)
 end
 
