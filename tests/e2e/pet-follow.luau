@@ -3,7 +3,7 @@
 -- An equipped pet follows its player (PetController, docs/features/pets.md). The starter pet is equipped on a
 -- fresh join. Standing still, the follower bobs in place near the player; then the character walks a square with
 -- player inputs only (Humanoid:Move in a render step right after the PlayerModule's, as a stick does) and the pet
--- must stay close every frame, glide without jumps and travel with the player. Not yet run live.
+-- must stay close every frame, glide without jumps and travel with the player.
 --@ step Server team equipped
 do
 	local player = H.player()
@@ -85,7 +85,20 @@ do
 	H.check(bob > 0.2, `idle bob only {bob} studs (Reduce motion on?)`)
 	task.wait(1) -- the pet settles behind the stopped player for the capture
 	H.closeDaily()
+	local body, tail = pet:FindFirstChild("Body"), pet:FindFirstChild("Tail")
+	local forwardDot
+	if body and tail and body:IsA("MeshPart") and tail:IsA("MeshPart") then
+		local forward = flat(body.Position - tail.Position).Unit
+		forwardDot = forward:Dot(flat(root.CFrame.LookVector).Unit)
+		H.check(forwardDot > 0.9, `the authored pet faces away from the walking direction (dot {forwardDot})`)
+	end
+	-- Frame both silhouettes from the side so the player's and the pet's heading can be compared.
+	local centre = (pet:GetPivot().Position + root.Position) / 2
+	local eye = centre + root.CFrame.RightVector * 10 + root.CFrame.LookVector * 3 + Vector3.yAxis * 3
+	H.holdCamera(CFrame.lookAt(eye, centre))
+	task.wait(0.2)
 	return {
+		forwardDot = forwardDot,
 		pet = pet.Name,
 		idleBob = bob,
 		walked = walked,
@@ -95,3 +108,8 @@ do
 	}
 end
 --@ capture follow
+--@ step Client release the camera
+do
+	H.releaseCamera()
+	return "camera released"
+end

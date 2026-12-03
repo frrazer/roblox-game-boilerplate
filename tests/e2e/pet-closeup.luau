@@ -79,7 +79,20 @@ do
 	end
 
 	-- Reaction: a real jump; the pet spins away from the heading and comes back to it.
-	humanoid.Jump = true
+	H.waitFor("the player to be grounded before jumping", 5, function()
+		return humanoid.FloorMaterial ~= Enum.Material.Air
+	end)
+	local jumped = false
+	local connection = humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Jumping then
+			jumped = true
+		end
+	end)
+	-- Use the same input phase as the walking scenario. Hold Jump until the first takeoff.
+	local runService = game:GetService("RunService")
+	runService:BindToRenderStep("QA_PetJump", Enum.RenderPriority.Input.Value + 1, function()
+		humanoid.Jump = not jumped
+	end)
 	local widest = 0
 	started = os.clock()
 	while os.clock() - started < 1.5 do
@@ -87,6 +100,9 @@ do
 		widest = math.max(widest, math.abs(yaw))
 		task.wait()
 	end
+	runService:UnbindFromRenderStep("QA_PetJump")
+	connection:Disconnect()
+	H.check(jumped, "the jump input never transitioned the Humanoid to Jumping")
 	H.check(widest >= SPIN, `the pet turned only {math.deg(widest)} degrees when its owner jumped`)
 	H.waitFor("the player to land", 5, function()
 		return humanoid.FloorMaterial ~= Enum.Material.Air

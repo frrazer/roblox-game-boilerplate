@@ -253,6 +253,8 @@ def size(a, b):
 def mesh_part(name, obj, children):
     a, b = bounds(obj)
     centre = roblox((a + b) / 2)
+    # Open Cloud rotates GLB geometry by 180 degrees about Y on import. Face the assembled pet along -Z.
+    orientation = [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]
     return {
         "name": name,
         "className": "MeshPart",
@@ -260,7 +262,7 @@ def mesh_part(name, obj, children):
             "MeshId": IDS.get(name, ""),
             "TextureID": IDS.get("Texture", ""),
             "Size": size(a, b),
-            "CFrame": {"CFrame": {"position": centre, "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}},
+            "CFrame": {"CFrame": {"position": centre, "orientation": orientation}},
             "Anchored": True,
             "CanCollide": False,
             "CanTouch": False,
@@ -275,7 +277,9 @@ def mesh_part(name, obj, children):
 body, _ = mesh_part("Body", made["Body"], [])
 ta, tb = bounds(made["Tail"])
 tail_centre = roblox((ta + tb) / 2)
-pivot = [round(roblox(tail_root)[k] - tail_centre[k], 4) for k in range(3)]
+local_delta = [v - c for v, c in zip(roblox(tail_root), tail_centre)]
+# The attachment is expressed in the rotated Tail MeshPart frame.
+pivot = [round(v * sign, 4) for v, sign in zip(local_delta, (-1, 1, -1))]
 tail, _ = mesh_part(
     "Tail",
     made["Tail"],
@@ -295,7 +299,7 @@ model = {
     "properties": {"WorldPivot": {"CFrame": {"position": [0, 0, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}},
     "attributes": {
         "Source": "Quaternius Animal Pack Vol.2 Dog (CC0), assets/source/pets/Pup",
-        "Upload": "PupBody.glb, PupTail.glb, palette.png: fill MeshId/TextureID after the owner-authorized upload",
+        "Upload": "Body and Tail MeshIds and the palette Image id come from roblox-ids.json",
     },
     "children": [body, tail],
 }

@@ -1007,6 +1007,33 @@
       "creator": "Codex (OpenAI) on request of the project owner",
       "robloxAssetId": "rbxassetid://139422963886678",
       "use": "Tutorial hint speech icon"
+    },
+    {
+      "name": "PupBody",
+      "kind": "model",
+      "source": "assets/source/pets/Pup/out/PupBody.glb",
+      "licence": "CC0 1.0",
+      "creator": "Quaternius (Dog base), recoloured for the starter",
+      "robloxAssetId": "rbxassetid://93621827995712",
+      "use": "Starter Pup body"
+    },
+    {
+      "name": "PupTail",
+      "kind": "model",
+      "source": "assets/source/pets/Pup/out/PupTail.glb",
+      "licence": "CC0 1.0",
+      "creator": "Quaternius (Dog base), recoloured for the starter",
+      "robloxAssetId": "rbxassetid://86115938729230",
+      "use": "Starter Pup wagging tail"
+    },
+    {
+      "name": "PupPalette",
+      "kind": "image",
+      "source": "assets/source/pets/Pup/out/palette.png",
+      "licence": "CC0 1.0",
+      "creator": "Starter project (authored palette)",
+      "robloxAssetId": "rbxassetid://108400115116007",
+      "use": "Shared colour texture for the Pup body and tail"
     }
   ]
 }

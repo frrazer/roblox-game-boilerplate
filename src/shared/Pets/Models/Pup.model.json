@@ -30,15 +30,15 @@
   },
   "attributes": {
     "Source": "Quaternius Animal Pack Vol.2 Dog (CC0), assets/source/pets/Pup",
-    "Upload": "PupBody.glb, PupTail.glb, palette.png: fill MeshId/TextureID after the owner-authorized upload"
+    "Upload": "Body and Tail MeshIds and the palette Image id come from roblox-ids.json"
   },
   "children": [
     {
       "name": "Body",
       "className": "MeshPart",
       "properties": {
-        "MeshId": "",
-        "TextureID": "",
+        "MeshId": "rbxassetid://87821965235079",
+        "TextureID": "rbxassetid://108400115116007",
         "Size": [
           0.7348,
           1.7116,
@@ -53,7 +53,7 @@
             ],
             "orientation": [
               [
-                1,
+                -1,
                 0,
                 0
               ],
@@ -65,7 +65,7 @@
               [
                 0,
                 0,
-                1
+                -1
               ]
             ]
           }
@@ -87,8 +87,8 @@
       "name": "Tail",
       "className": "MeshPart",
       "properties": {
-        "MeshId": "",
-        "TextureID": "",
+        "MeshId": "rbxassetid://135331843521721",
+        "TextureID": "rbxassetid://108400115116007",
         "Size": [
           0.3912,
           0.4822,
@@ -103,7 +103,7 @@
             ],
             "orientation": [
               [
-                1,
+                -1,
                 0,
                 0
               ],
@@ -115,7 +115,7 @@
               [
                 0,
                 0,
-                1
+                -1
               ]
             ]
           }
@@ -139,9 +139,9 @@
             "CFrame": {
               "CFrame": {
                 "position": [
-                  0.007,
+                  -0.007,
                   -0.0707,
-                  -0.2121
+                  0.2121
                 ],
                 "orientation": [
                   [

@@ -127,6 +127,10 @@ local function build(id: string): Model
 	local model = if authored and uploaded(authored)
 		then (authored :: Model):Clone()
 		else placeholder(Config.Placeholders[pet.Model])
+	if not model.PrimaryPart then
+		-- Authored geometry faces -Z. A model without a PrimaryPart can inherit its rotated mesh frame as the pivot.
+		model.WorldPivot = CFrame.new(model:GetPivot().Position)
+	end
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
 			item.Anchored = true
