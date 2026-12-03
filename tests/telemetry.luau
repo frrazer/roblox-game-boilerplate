@@ -92,10 +92,7 @@ local function load(studio: boolean, failing: boolean?)
 			end,
 		},
 	})()
-	local data = { PlayerLoaded = signal(), PlayerReleasing = signal() }
-	data.GetData = function()
-		return { Cash = 7 }
-	end
+	local data = H.dataService({ Cash = 7 })
 	service:Init({ DataService = data })
 	service:Start()
 	return service, data, shopOpened, calls, printed, warned, screenOpened
@@ -236,6 +233,22 @@ do
 	)
 end
 
+-- Shutdown: every open session ends, and DataService's release after our Destroy still reaches us.
+do
+	local shutdownService, shutdownData, _, shutdownCalls = load(false)
+	local stayer = {}
+	clock.Now = 9000
+	playersService.PlayerAdded:Fire(stayer)
+	shutdownData.PlayerLoaded:Fire(stayer)
+	clock.Now = 9030
+	H.shutdown(shutdownData, { shutdownService }, { stayer })
+	local ending = shutdownCalls[#shutdownCalls]
+	assert(ending[3] == "SessionEnd" and ending[4] == 30, "shutdown ends the open session")
+	local before = #shutdownCalls
+	shutdownService:Onboarding(stayer, "FirstPurchase")
+	assert(#shutdownCalls == before, "the shutdown release cleared the player's funnel state")
+end
+
 -- Studio prints the session events so scenarios can read them from the console.
 do
 	local _, _, _, _, sessionPrinted = load(true)
@@ -286,6 +299,6 @@ scan("src")
 assert(#offenders == 0, `AnalyticsService used outside {MODULE}: {table.concat(offenders, ", ")}`)
 
 print(
-	"PASS telemetry: onboarding once, shop funnel sessions, economy, session start/end with departure point, screens (packet forwarded, allowlist matches UIController), stages, Studio printing, failures contained, single analytics module"
+	"PASS telemetry: onboarding once, shop funnel sessions, economy, session start/end with departure point, shutdown release, screens (packet forwarded, allowlist matches UIController), stages, Studio printing, failures contained, single analytics module"
 )
 return true

@@ -67,34 +67,13 @@ do
 end
 
 -- The real service: the published list carries ranks, each player gets their own rank (0 when off the board).
-local fakeTrove = {
-	new = function()
-		local cleanups: { () -> () } = {}
-		local trove = {}
-		function trove.Connect(_self, signal, callback)
-			local connection = signal:Connect(callback)
-			table.insert(cleanups, function()
-				connection:Disconnect()
-			end)
-		end
-		function trove.Add(_self, cleanup)
-			table.insert(cleanups, cleanup)
-		end
-		function trove.Clean(_self)
-			for _, cleanup in cleanups do
-				cleanup()
-			end
-			table.clear(cleanups)
-		end
-		return trove
-	end,
-}
 do
+	local writes = {}
 	local attributes: { [string]: any } = {}
 	local engine = {
 		ReplicatedStorage = {
 			Config = { GameConfig = { Leaderboard = { Stat = "Cash", Size = 2, RefreshSeconds = 60 } } },
-			Packages = { Trove = fakeTrove },
+			Packages = { Trove = H.trove() },
 			SetAttribute = function(_self, key: string, value: any)
 				attributes[key] = value
 			end,
@@ -106,7 +85,11 @@ do
 		},
 		DataStoreService = {
 			GetOrderedDataStore = function()
-				error("Studio: no API access")
+				return {
+					SetAsync = function(_store, key, value)
+						table.insert(writes, { key, value })
+					end,
+				}
 			end,
 		},
 		RunService = {
@@ -128,12 +111,17 @@ do
 	function data.GetData(_self, player)
 		return { Cash = cash[player.UserId] }
 	end
+	local loopStarted = false
 	local service = H.load("src/server/Services/LeaderboardService/init.luau", engine, {
 		script = { Ranking = Ranking },
 		warn = function() end,
-		-- The refresh loop never runs headlessly; publishing on PlayerLoaded is what is observed.
+		-- Skip the periodic loop and run each final save immediately.
 		task = {
-			spawn = function()
+			spawn = function(callback)
+				if loopStarted then
+					callback()
+				end
+				loopStarted = true
 				return "loop"
 			end,
 			cancel = function() end,
@@ -149,10 +137,17 @@ do
 	assert(players[2]:GetAttribute("LeaderboardRank") == 1, "the leader sees rank 1")
 	assert(players[1]:GetAttribute("LeaderboardRank") == 2)
 	assert(players[3]:GetAttribute("LeaderboardRank") == 0, "a player off the board sees 0")
+	local leaving = table.remove(players)
+	data.PlayerReleasing:Fire(leaving)
+	assert(#writes == 1 and writes[1][1] == "3" and writes[1][2] == 40, "save on leave")
+	cash[1] = 50
 	service:Destroy()
+	assert(#writes == 1, "Destroy alone writes nothing: DataService releases the players afterwards")
+	H.shutdown(data, {}, players)
+	assert(#writes == 3 and writes[2][2] == 50 and writes[3][2] == 90, "the shutdown release saves the rest")
 end
 
 print(
-	"PASS leaderboard: order, ties share a rank, top-N cut, invalid values dropped, self rank, published ranks"
+	"PASS leaderboard: order, ties share a rank, top-N cut, invalid values dropped, self rank, published ranks, save on leave and shutdown release"
 )
 return true

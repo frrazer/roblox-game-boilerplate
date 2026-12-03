@@ -110,9 +110,9 @@ function LeaderboardService.Init(_self: any, registry: { [string]: any })
 end
 
 function LeaderboardService.Start(_self: any)
-	trove:Connect(services.DataService.PlayerLoaded, publish)
-	-- Not in the trove: DataService fires PlayerReleasing for everyone during shutdown, after our
-	-- Destroy, and that final save must still happen (docs/architecture.md, Player data).
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself; on shutdown that release is the final save (docs/architecture.md, Player data).
+	services.DataService.PlayerLoaded:Connect(publish)
 	services.DataService.PlayerReleasing:Connect(function(player: Player)
 		task.spawn(function()
 			save(player)

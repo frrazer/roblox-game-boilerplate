@@ -6,11 +6,9 @@ local BadgeService = game:GetService("BadgeService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Badges = require(ReplicatedStorage.Config.Badges)
-local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local AchievementService = { Name = "AchievementService", Dependencies = { "DataService" } }
 local services: { [string]: any } = {}
-local trove = Trove.new()
 local awarded: { [Player]: { [string]: true } } = {}
 
 function AchievementService.Init(_self: any, registry: { [string]: any })
@@ -43,17 +41,18 @@ end
 
 function AchievementService.Start(_self: any)
 	local dataService = services.DataService
-	trove:Connect(dataService.PlayerLoaded, function(player: Player)
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself (docs/architecture.md, Player data).
+	dataService.PlayerLoaded:Connect(function(player: Player)
 		awarded[player] = {}
 		AchievementService:Award(player, "Welcome")
 	end)
-	trove:Connect(dataService.PlayerReleasing, function(player: Player)
+	dataService.PlayerReleasing:Connect(function(player: Player)
 		awarded[player] = nil
 	end)
 end
 
 function AchievementService.Destroy(_self: any)
-	trove:Clean()
 	table.clear(awarded)
 end
 

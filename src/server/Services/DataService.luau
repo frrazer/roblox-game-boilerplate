@@ -184,6 +184,10 @@ function DataService.Destroy(_self: any)
 	for player in replicas do
 		removeReplica(player)
 	end
+	-- Released last, so other services connect PlayerLoaded/PlayerReleasing without cleaning them up.
+	DataService.PlayerLoaded:DisconnectAll()
+	DataService.PlayerReleasing:DisconnectAll()
+	DataService.Changed:DisconnectAll()
 end
 
 return DataService

@@ -267,16 +267,18 @@ function TelemetryService.Start(_self: any)
 	for _, player in Players:GetPlayers() do
 		sessionStart(player)
 	end
-	trove:Add(dataService.PlayerLoaded:Connect(function(player: Player)
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself (docs/architecture.md, Player data).
+	dataService.PlayerLoaded:Connect(function(player: Player)
 		sentOnboarding[player] = {}
 		TelemetryService:Onboarding(player, "Joined")
-	end))
-	trove:Add(dataService.PlayerReleasing:Connect(function(player: Player)
+	end)
+	dataService.PlayerReleasing:Connect(function(player: Player)
 		sentOnboarding[player] = nil
 		-- feature: shop
 		shopSessions[player] = nil
 		-- end feature: shop
-	end))
+	end)
 	trove:Add(Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
 		TelemetryService:ScreenOpened(player, screen)
 	end))

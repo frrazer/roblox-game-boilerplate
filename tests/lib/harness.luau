@@ -22,6 +22,9 @@ function Harness.signal()
 				callback(...)
 			end
 		end,
+		DisconnectAll = function()
+			table.clear(listeners)
+		end,
 	}
 end
 
@@ -130,6 +133,23 @@ function Harness.dataService(data: { [string]: any })
 		return self:Set(player, { "Cash" }, nextBalance)
 	end
 	return service
+end
+
+-- Server shutdown as BindToClose runs it: Lifecycle destroys `systems` in reverse order, then DataService
+-- (registered first, destroyed last) fires PlayerReleasing for each player still in and disconnects its signals.
+function Harness.shutdown(dataService: any, systems: { any }, players: { any })
+	for index = #systems, 1, -1 do
+		systems[index]:Destroy()
+	end
+	for _, player in players do
+		local data = dataService:GetData(player)
+		if data then
+			dataService.PlayerReleasing:Fire(player, data)
+		end
+	end
+	dataService.PlayerLoaded:DisconnectAll()
+	dataService.PlayerReleasing:DisconnectAll()
+	dataService.Changed:DisconnectAll()
 end
 
 -- Loads a service file with `game:GetService(name)` answered from `engine` and `require` returning

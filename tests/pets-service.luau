@@ -28,7 +28,6 @@ local function setup(data: { [string]: any }, starter: string?)
 		ReplicatedStorage = {
 			Pets = { Config = shipped, Rules = Rules },
 			Packets = { EquipPet = equipPet },
-			Packages = { Trove = H.trove() },
 		},
 	})
 	local dataService = H.dataService(data)

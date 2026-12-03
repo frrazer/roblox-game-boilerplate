@@ -99,13 +99,15 @@ end
 
 function QuestService.Start(_self: any)
 	local dataService = services.DataService
-	trove:Add(dataService.PlayerLoaded:Connect(function(player: Player, data: any)
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself (docs/architecture.md, Player data).
+	dataService.PlayerLoaded:Connect(function(player: Player, data: any)
 		balances[player] = data.Cash
-	end))
-	trove:Add(dataService.PlayerReleasing:Connect(function(player: Player)
+	end)
+	dataService.PlayerReleasing:Connect(function(player: Player)
 		balances[player] = nil
 		paying[player] = nil
-	end))
+	end)
 	trove:Add(dataService.Changed:Connect(function(player: Player, path: { any }, value: any)
 		if #path ~= 1 then
 			return

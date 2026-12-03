@@ -171,11 +171,13 @@ end
 
 function TutorialService.Start(_self: any)
 	local dataService = services.DataService
-	trove:Add(dataService.PlayerLoaded:Connect(loaded))
-	trove:Add(dataService.PlayerReleasing:Connect(function(player: Player)
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself (docs/architecture.md, Player data).
+	dataService.PlayerLoaded:Connect(loaded)
+	dataService.PlayerReleasing:Connect(function(player: Player)
 		walks[player] = nil
 		following[player] = nil
-	end))
+	end)
 	trove:Add(dataService.Changed:Connect(changed))
 	local elapsed = 0
 	trove:Add(RunService.Heartbeat:Connect(function(dt: number)

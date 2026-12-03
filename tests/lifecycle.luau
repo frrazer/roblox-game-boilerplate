@@ -55,5 +55,37 @@ local badOptional = system("F", {})
 badOptional.Optional = "A" :: any
 assert(not pcall(Lifecycle.new, { badOptional }))
 
-print("PASS lifecycle: order, rollback, required hooks, dependency order and optional systems")
+-- Shutdown: DataService is registered first, so it is destroyed last and only then fires PlayerReleasing for
+-- everyone. A service that disconnects its PlayerLoaded/PlayerReleasing connections in Destroy (a Trove, a
+-- stored handle) misses that release, so each must be a bare `x.PlayerLoaded:Connect(...)` statement.
+do
+	local fs = require("@lune/fs")
+	local offenders = {}
+	local function scan(directory: string)
+		for _, name in fs.readDir(directory) do
+			local path = `{directory}/{name}`
+			if fs.isDir(path) then
+				scan(path)
+			elseif name ~= "DataService.luau" then
+				for number, line in string.split(fs.readFile(path), "\n") do
+					for _, signal in { "PlayerLoaded", "PlayerReleasing" } do
+						if
+							string.find(line, signal, 1, true)
+							and string.find(line, "Connect", 1, true)
+							and not string.match(line, `^%s*[%w_%.]+%.{signal}:Connect%(`)
+						then
+							table.insert(offenders, `{path}:{number}`)
+						end
+					end
+				end
+			end
+		end
+	end
+	scan("src/server")
+	assert(#offenders == 0, `PlayerLoaded/PlayerReleasing kept for cleanup: {table.concat(offenders, ", ")}`)
+end
+
+print(
+	"PASS lifecycle: order, rollback, required hooks, dependency order, optional systems, shutdown release reaches every service"
+)
 return true

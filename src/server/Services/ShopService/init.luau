@@ -27,7 +27,6 @@ local ShopService = {
 }
 local services: { [string]: any } = {}
 local limiter = RateLimit.new(REQUESTS, WINDOW)
-local releasing: { Disconnect: (self: any) -> () }? = nil
 local opened: { Disconnect: (self: any) -> () }? = nil
 
 function ShopService.Buy(_self: any, player: Player, itemId: any): (boolean, string)
@@ -119,7 +118,9 @@ function ShopService.Start(_self: any)
 		telemetry:Onboarding(player, "OpenedShop")
 		telemetry:ShopStep(player, "Opened")
 	end) :: any
-	releasing = services.DataService.PlayerReleasing:Connect(function(player: Player)
+	-- PlayerLoaded/PlayerReleasing stay connected: DataService releases everyone after our Destroy and
+	-- disconnects them itself (docs/architecture.md, Player data).
+	services.DataService.PlayerReleasing:Connect(function(player: Player)
 		limiter:Remove(player)
 	end)
 end
@@ -132,10 +133,6 @@ function ShopService.Destroy(_self: any)
 	if opened then
 		opened:Disconnect()
 		opened = nil
-	end
-	if releasing then
-		releasing:Disconnect()
-		releasing = nil
 	end
 end
 
