@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 test('unknown commands fail rather than silently succeeding', () => {
@@ -75,4 +75,8 @@ test('every image id used by UI models and config comes from an art kit id map',
       assert.ok(known.has(id), `${file} uses ${id}, which no assets/source/ui/*/roblox-ids.json records`);
     }
   }
+});
+test('the pre-commit hook runs the full check', () => {
+  assert.ok(statSync('.githooks/pre-commit').mode & 0o111, 'pre-commit must be executable');
+  assert.match(readFileSync('.githooks/pre-commit', 'utf8'), /scripts\/project\.mjs check/);
 });

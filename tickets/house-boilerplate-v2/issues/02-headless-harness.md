@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The harness loads a server service with stubbed data and drives it headlessly
-- [ ] Daily rewards are tested through the harness: claim, double-claim refused, streak reset after a missed day
-- [ ] A pre-commit hook runs `pnpm run check` and blocks a failing commit
-- [ ] `pnpm run check` is green
+- [x] The harness loads a server service with stubbed data and drives it headlessly
+- [x] Daily rewards are tested through the harness: claim, double-claim refused, streak reset after a missed day
+- [x] A pre-commit hook runs `pnpm run check` and blocks a failing commit
+- [x] `pnpm run check` is green

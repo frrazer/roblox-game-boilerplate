@@ -31,4 +31,4 @@ Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
 
 ## Vocabulary
 
-A file under `tickets/<feature>/issues/` is an agent-sized work slice; the orchestrator turns it into a **Brief** (`docs/brief-template.md` once ported). It is not the owner's **Ticket** (see `GLOSSARY.md`), which is the one-sentence need the spec starts from.
+A file under `tickets/<feature>/issues/` is an agent-sized work slice; the orchestrator turns it into a **Brief** (`docs/brief-template.md`). It is not the owner's **Ticket** (see `GLOSSARY.md`), which is the one-sentence need the spec starts from.

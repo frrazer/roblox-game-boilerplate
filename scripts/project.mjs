@@ -58,6 +58,7 @@ try {
       run('wally', ['install']);
       sourcemap();
       for (const folder of ['Packages/', 'ServerPackages/']) run('wally-package-types', ['--sourcemap', 'sourcemap.json', folder]);
+      if (existsSync('.git')) run('git', ['config', 'core.hooksPath', '.githooks']);
       break;
     }
     case 'setup:art':

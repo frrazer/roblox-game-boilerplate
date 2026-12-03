@@ -2,7 +2,7 @@
 
 `pnpm run check` checks formatting without modifying files, analyzes house Luau against pinned Roblox definitions, runs local assertions, validates skill discovery/source paths, then builds a place. Use `pnpm run format` to apply formatting intentionally.
 
-Local tests cover pure modules. Engine-dependent behavior requires Studio; Lune is not a Roblox server emulator.
+Local tests cover pure modules, plus real server services loaded through `tests/lib/harness.luau` with stubbed engine, data and dependency services. Engine-dependent behavior (physics, replication, UI) requires Studio; Lune is not a Roblox server emulator.
 
 ## First Studio smoke test
 

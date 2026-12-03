@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks the commit unless the full check passes. Enabled by `pnpm run setup` (core.hooksPath).
+# Runs the script behind `pnpm run check` directly, so a broken pnpm shim cannot skip or block it.
+exec node scripts/project.mjs check

@@ -1,4 +1,4 @@
-# Roblox house starter
+# Roblox house starter: agent router
 
 - Read `docs/architecture.md` before changing services, controllers, networking, player data or purchases. Keep the existing Lifecycle + registries, Packet, Replica and ProfileStore; this project does not use Knit.
 - Local files are authoritative. Rojo owns mapped code and assets. Read `docs/assets.md` before scene, lighting, UI, mesh, texture or audio work. Use MCP for observation/playtests and explicitly tracked imports, never to patch mapped scripts.
@@ -6,13 +6,54 @@
 - Use strict Luau for house code. Services own authoritative rules; controllers own presentation. Validate client requests and rate-limit them on the server. Keep private data in server modules.
 - Follow existing naming and registration patterns. Reuse Trove for cleanup. Put pure rules in modules that can be tested without Studio.
 - Use the `pnpm run` commands, never bare `rojo`/`wally`/`stylua` from the shell: the pinned toolchain lives in `~/.rokit/bin` and a Homebrew `rojo` of another version may shadow it. Development happens on macOS; CI runs on Linux.
-- Run `pnpm run check` for code changes, and an MCP playtest for engine-dependent behavior. Report checks actually run and remaining runtime gaps. A Rojo build is not a syntax/type or gameplay test.
-- Never edit generated Packages, ServerPackages, sourcemap or vendored dependencies casually. Update their pinned source intentionally, preserve licences and rerun checks.
+- Never edit generated Packages, ServerPackages, sourcemap or vendored dependencies casually. Change generated and vendored files only through their generator or pinned source (`docs/owners.md`), preserve licences and rerun checks.
 - Save progress with Git. Keep secrets, LOCAL.md, generated work and machine paths out of commits. One agent writes to a Studio instance at a time; parallel agents produce files in disjoint areas.
-- Use a separate test universe for persistent-data and purchase validation (docs/release.md). Run `pnpm run publish` or paid asset generation only on explicit user authorization for that target.
+- Use a separate test universe for persistent-data and purchase validation (docs/release.md). Run `pnpm run publish`, uploads or paid asset generation only on the owner's explicit authorization for that target.
 - `docs/features.md` lists every shipped feature: files, config, Studio tests and live-only parts. Read it before touching or reusing one.
 - Copy the example features (docs/architecture.md, Example features) when adding a feature; delete the ones a game does not need, with every file listed. Use the Studio chat commands (`/cash`, `/reset`, `/unlock`, `/daily`, `/pass`) to set up test states instead of editing data or code.
 - PR titles/descriptions are English. User-facing replies are concise and follow the user's language.
+
+## Routing
+
+The owner writes a Ticket (one player-side sentence, `GLOSSARY.md`); the orchestrator turns it into Briefs (`docs/brief-template.md`), one per worker. Load the one skill (`.agents/skills/<skill>/SKILL.md`), read only these docs plus the feature files you touch, stop at the tier.
+
+| Task | Skill | Read | Stops at |
+| --- | --- | --- | --- |
+| Gameplay, service, data, networking, purchase code | roblox-code | `docs/architecture.md`, `docs/features.md` | T1; T2 if visible in the engine |
+| New game from this starter, full loop plan | create-roblox-game | `docs/architecture.md`, `docs/features.md` | T1 |
+| UI screen, HUD or kit | roblox-ui | `docs/assets.md`, `docs/features.md` (`docs/design-system.md` arrives in ticket 05) | T2 |
+| 3D asset (prop, environment, pet body) | roblox-3d-model | `docs/assets.md`, `docs/adr/0001-3d-from-cc0-bases-not-from-scratch.md` | T0 |
+| Texture or skin on a part or mesh | roblox-texture-gen | `docs/assets.md` | T0 |
+| Code-driven motion (lids, doors, creatures, pets) | roblox-motion | `docs/features.md` (Animated models) | T1; T2 if visible |
+| Map or level | roblox-map | `docs/assets.md` | T0; T1 for Config |
+| Keyframed humanoid animation | roblox-animation | `docs/assets.md`, ADR 0001 | T0 |
+| VFX | roblox-vfx | `docs/assets.md` | T1 |
+| SFX, music | roblox-sfx | `docs/features.md` (Settings and sound) | T0; T1 when wiring Config |
+| QA, engine proof, Tester run | none yet (a QA skill is not ported) | `docs/testing.md` | T2 (T3: integrator) |
+| Orchestration, integration | roblox-build-orchestrator | `docs/owners.md`, `docs/brief-template.md` | T3 |
+| Tool setup, Blender/Studio diagnosis | roblox-skills-setup | `docs/skills.md` | T0 |
+| Release, publish | none | `docs/release.md` | T3 + owner authorization |
+
+## Done tiers
+
+Prove your tier, report the checks actually run, what stays pending and any live/device behaviour not observed, then stop. A Rojo build is not a syntax/type or gameplay test.
+
+| Tier | Change | Done when |
+| --- | --- | --- |
+| T0 | Docs only, or `assets/source/**` | The brief's own check; nothing else |
+| T1 | Pure rules, config, scripts, Lune tests; nothing visible in the engine | `pnpm run check` green; a pure-rule change has a headless Lune test under `tests/`, not a Studio scenario |
+| T2 | UI, gameplay, anything visible in the engine; from ticket 03 every new feature has its scenario | T1 + an MCP playtest of the touched behaviour per `docs/testing.md`, captures inspected. From ticket 03: `pnpm run studio:test --only <id>,<id>`; from ticket 08: `--affected` (core scenarios plus the ids your diff touches). Seat unavailable: stop at T1, report "T2 pending: <ids or steps>" |
+| T3 | Integrating a batch (integrator only, once per batch) | Full Studio pass and gate green: today `pnpm run check` + the full `docs/testing.md` smoke test; full `pnpm run studio:test` from ticket 03, `pnpm run gate` from ticket 08 |
+
+## Working rules
+
+- Edit only the paths your brief names; send any other needed change to the integrator (`docs/owners.md`). Every delegated task gets a brief from `docs/brief-template.md`.
+- Workers never run the full scenario suite, the gate or a baseline update; workers never push. Branch from the tip of the integration branch named in the brief's BASE; the integrator pushes after each green batch.
+- Stop and report what you tried, the output and the smallest yes/no question for the owner after 2 failed attempts at the same check, on conflicting rules, or when a needed seat, login or owner action is missing. At most 2 capture→edit rounds per task unless the brief gives more.
+- Never relax a check, baseline or allowlist to finish. A visual diff from an intended change is reported as "baseline pending owner review: <capture path>", not a reason to iterate.
+- A Locked screen's references and the Theme change only on an owner Ticket that reopens them (enforced from ticket 06). The UI contract scan joins `pnpm run check` in ticket 08; fix the code or ask the integrator to extend the kit, never add an exception.
+- The Tester for a part is never the agent that built it, and gets only the Ticket and the game.
+- Every commit runs `check` through `.githooks/pre-commit` (enabled by `pnpm run setup`; it calls `node scripts/project.mjs check` directly, the one allowed exception to `pnpm run`).
 
 ## Agent skills
 
