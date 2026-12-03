@@ -140,6 +140,7 @@ local function setup(data: { [string]: any })
 	local telemetry = H.spy()
 	local notifications = H.spy()
 	local pets = H.spy()
+	pets.PlayerEquipped = H.signal()
 	-- PetService:Grant adds one owned copy, as the real service does (never equips it).
 	function pets.Grant(_self, player, id)
 		table.insert(pets.Calls, { Method = "Grant", Args = { player, id } })
@@ -212,6 +213,7 @@ local function equip(t, data)
 	state.Equipped = table.clone(state.Equipped)
 	table.insert(state.Equipped, "Pup")
 	t.DataService:Set(t.Player, { "Pets" }, state)
+	t.Pets.PlayerEquipped:Fire(t.Player)
 end
 
 -- A fresh player plays it end to end.

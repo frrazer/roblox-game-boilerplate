@@ -7,10 +7,15 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Pets.Config)
+local Signal = require(ReplicatedStorage.Packages.Signal)
 local Packets = require(ReplicatedStorage.Packets)
 local Rules = require(ReplicatedStorage.Pets.Rules)
 
-local PetService = { Name = "PetService", Dependencies = { "DataService" } }
+local PetService = {
+	Name = "PetService",
+	Dependencies = { "DataService" },
+	PlayerEquipped = Signal.new() :: Signal.Signal<(Player)>,
+}
 local services: { [string]: any } = {}
 
 -- The one-time starter grant, recorded with the other one-time grants (PlayerData.Redeemed).
@@ -58,6 +63,9 @@ function PetService.Equip(_self: any, player: Player, id: any, on: any): (boolea
 		return false, result
 	end
 	save(player, state)
+	if on then
+		PetService.PlayerEquipped:Fire(player)
+	end
 	return true, result
 end
 
@@ -117,6 +125,7 @@ end
 
 function PetService.Destroy(_self: any)
 	Packets.EquipPet.OnServerInvoke = nil
+	PetService.PlayerEquipped:DisconnectAll()
 end
 
 return PetService

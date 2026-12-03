@@ -114,15 +114,77 @@ function H.touchControls()
 	return controls
 end
 
+-- Bring a scrollable key fully into its viewport before measuring or pressing it.
+function H.reveal(button)
+	local body = button:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if not body then
+		return
+	end
+	for _ = 1, 5 do
+		local top = button.AbsolutePosition.Y - body.AbsolutePosition.Y
+		local bottom = top + button.AbsoluteSize.Y - body.AbsoluteWindowSize.Y
+		local offset = if top < -0.5 then top else if bottom > 0.5 then bottom else 0
+		if offset == 0 then
+			return
+		end
+		body.CanvasPosition += Vector2.new(0, offset)
+		task.wait()
+	end
+	error(`{button.Name} cannot scroll fully into view`)
+end
+
 -- Client: a tap where a player's finger or mouse would land: the centre of the GuiObject, in screen pixels.
 function H.tap(button)
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	local at, size = button.AbsolutePosition, button.AbsoluteSize
-	local x, y = at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y
-	local input = game:GetService("VirtualInputManager")
-	input:SendMouseButtonEvent(x, y, 0, true, game, 0)
+	H.reveal(button)
+	local origin = Instance.new("ScreenGui")
+	origin.ScreenInsets = Enum.ScreenInsets.None
+	origin.Parent = H.player().PlayerGui
+	task.wait()
+	local center = button.AbsolutePosition + button.AbsoluteSize / 2 - origin.AbsolutePosition
+	origin:Destroy()
+	local input =
+		H.check(game:GetService("UserInputService"):CreateVirtualInput(), "virtual input unavailable")
+	input:SendMousePosition(center)
+	input:SendMouseButton(center, Enum.UserInputType.MouseButton1, true, 0)
 	task.wait(0.05)
-	input:SendMouseButtonEvent(x, y, 0, false, game, 0)
+	input:SendMouseButton(center, Enum.UserInputType.MouseButton1, false, 0)
+end
+
+function H.waitForToastsToClear()
+	local notifications = H.player().PlayerGui:FindFirstChild("Notifications")
+	H.waitFor("toasts clear of the menu", 6, function()
+		return not notifications or not notifications:FindFirstChild("Toast", true)
+	end)
+end
+
+function H.closeDaily()
+	local daily = H.player().PlayerGui:FindFirstChild("DailyReward")
+	if daily and daily.Enabled then
+		H.tap(H.check(daily:FindFirstChild("Close", true), "Daily has no Close key"))
+		H.waitFor("daily reward window closed", 5, function()
+			return not daily.Enabled
+		end)
+	end
+end
+
+-- Verify departure in the server that is closing. Studio can destroy both play datamodels before MCP replies.
+function H.expectDeparture()
+	H.check(
+		not string.find(H.log(), "[Analytics] session end", 1, true),
+		"session ended before the player left"
+	)
+	local tag = "QADEPART|" .. game:GetService("HttpService"):GenerateGUID(false) .. "|"
+	game:BindToClose(function()
+		local ok, value = pcall(function()
+			local line = H.waitFor("analytics session end", 12, function()
+				return string.match(H.log(), "%[Analytics%] session end %d+ %w+ [^\n]+")
+			end)
+			H.check(not string.find(line, " Loading ", 1, true), `departure screen still Loading: {line}`)
+			return line
+		end)
+		print(tag .. game:GetService("HttpService"):JSONEncode({ ok = ok, value = tostring(value) }))
+	end)
+	return { departureTag = tag }
 end
 
 -- Client: the device safe-area insets in pixels (left, top, right, bottom), from a full-screen ScreenGui and a
@@ -606,6 +668,7 @@ end
 
 -- Client: H.playCourse, failing the step with every stage line when the Tester refuses the course.
 function H.testerRun(speed)
+	H.closeDaily()
 	local verdict = H.playCourse(speed)
 	if not verdict.Ok then
 		error(table.concat(verdict.Lines, " | "), 2)

@@ -15,7 +15,7 @@ always shows the first open one.
 | --- | --- | --- | --- | --- |
 | `Move` | Move: "Walk with W A S D" / touch "Drag the stick" | the character walked `MoveDistance` (8) studs horizontally from where it stood (`TutorialService` checks every 0.25 s; a respawn starts the count over) | none | `Moved` |
 | `FirstCoin` | Grab a coin: "Follow the beam" | a coin pickup (`Coin.luau` calls `Reached`) | a gold beam from the character to the nearest coin | `FirstCoin` |
-| `EquipPet` | Equip your Pup: "Items, then Equip" | one more pet follows than before (PetService saved `Pets`) | the Hud `InventoryButton`; with Items open, its first `Equip` key | `EquippedPet` |
+| `EquipPet` | Equip your Pup: "Items, then Equip" | a successful player equip (`PetService.PlayerEquipped`); the automatic starter grant is excluded | the Hud `InventoryButton`; with Items open, its first `Equip` key | `EquippedPet` |
 | `OpenedShop` | Open the Shop: "Tap the Shop key" | the `ShopOpened` packet (`Client = true`: client-reported) | the Hud `ShopButton` | `OpenedShop` |
 
 - **The pet.** The starter Pup (`Pets/Config.StarterPet`) is granted and already following on the first join, so

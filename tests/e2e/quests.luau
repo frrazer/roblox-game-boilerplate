@@ -56,6 +56,7 @@ do
 	local panelBox = { at = panel.AbsolutePosition, size = panel.AbsoluteSize }
 	local controls = H.touchControls()
 	local function thumb(key, label)
+		H.reveal(key)
 		local size = key.AbsoluteSize
 		H.check(size.X >= 44 and size.Y >= 44, `{label} is {size.X} x {size.Y} px, under a thumb target`)
 		H.check(within(key, panelBox), `{label} leaves the panel`)
@@ -76,6 +77,8 @@ do
 		)
 		rows[quest.Id] = row:FindFirstChild("Text").Text
 	end
+	panel:FindFirstChild("Body", true).CanvasPosition = Vector2.zero
+	task.wait()
 	return { device = H.device and H.device.name, countdown = countdown, rows = rows }
 end
 --@ capture open
@@ -132,7 +135,7 @@ do
 		local value = tonumber(cash.Text)
 		return value and value > before and value
 	end)
-	task.wait(0.5) -- the press tween settles before the capture
+	H.waitForToastsToClear()
 	return {
 		coins = { before, after },
 		row = menu:FindFirstChild("QuestDaily", true):FindFirstChild("Text").Text,

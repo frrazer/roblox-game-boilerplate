@@ -55,19 +55,22 @@ function fakeStudio(studios, { owner = { device: 'default', orientation: 'Landsc
       const reply = (value) => ({ text: `@@QA${JSON.stringify({ ok: true, value })}QA@@`, content: [] });
       if (/StudioDeviceSimulatorService/.test(code) && fake.playing) throw new Error('fake: Device Simulator setters error during Play');
       if (/GetDeviceListAsync/.test(code)) return reply({ current: fake.sim.device, orientation: fake.sim.orientation, devices: PRESETS });
-      if (/SetScalingModeAsync\(Enum\.DeviceSimulatorScalingMode\.ActualResolution\)/.test(code)) {
-        const previous = fake.sim.scaling;
-        fake.sim.device = code.match(/SetDeviceAsync\("([^"]+)"\)/)[1];
-        fake.sim.scaling = 'ActualResolution';
-        const preset = PRESETS.find((p) => p.id === fake.sim.device);
-        return reply({ scaling: previous, viewport: [preset.width, preset.height] });
-      }
       if (/StudioDeviceSimulatorService/.test(code)) {
-        // pc (stop) or the restore.
-        const scaling = code.match(/SetScalingModeAsync\(Enum\.DeviceSimulatorScalingMode\.(\w+)\)/);
-        if (scaling) fake.sim.scaling = scaling[1];
-        const device = code.match(/SetDeviceAsync\("([^"]+)"\)/);
-        fake.sim.device = device ? device[1] : /StopSimulationAsync/.test(code) ? 'default' : fake.sim.device;
+        const previous = fake.sim.scaling;
+        for (const [, method, arg] of code.matchAll(/svc:(SetDeviceAsync|StopSimulationAsync|SetOrientationAsync|SetScalingModeAsync)\(([^)]*)\)/g)) {
+          if (method === 'SetDeviceAsync') fake.sim.device = JSON.parse(arg);
+          if (method === 'StopSimulationAsync') fake.sim.device = 'default';
+          if (method === 'SetScalingModeAsync') fake.sim.scaling = arg.split('.').at(-1);
+          if (method === 'SetOrientationAsync') {
+            const form = PRESETS.find((p) => p.id === fake.sim.device)?.form;
+            if (!['Phone', 'Tablet'].includes(form)) throw new Error('orientation requires an active mobile device');
+            fake.sim.orientation = arg.split('.').at(-1);
+          }
+        }
+        if (code.includes('scaling = scaling')) {
+          const preset = PRESETS.find((p) => p.id === fake.sim.device);
+          return reply({ scaling: previous, viewport: [preset.width, preset.height] });
+        }
         return reply(/return svc:GetDeviceAsync\(\)/.test(code) ? fake.sim.device : [1600, 900]);
       }
       const profile = code.match(/JSONDecode\(\[==\[(.*)\]==\]\)/);
@@ -341,6 +344,23 @@ test('a --@ devices all scenario runs once per device, phone first, and the repo
     assert.equal(fake.playing, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a non-mobile owner preset is restored without writing its orientation', async () => {
+  for (const device of ['default', 'xbox']) {
+    const fake = fakeStudio([starter], { owner: { device, orientation: 'LandscapeLeft', scaling: 'FitToWindow' } });
+    const dir = mkdtempSync(resolve(tmpdir(), 'qa-run-'));
+    try {
+      const report = await run({ client: fake, scenarios: boot(), dir, allow: [], sync: syncOk, log: quiet });
+      assert.equal(report.status, 'pass', JSON.stringify(report.scenarios.map((s) => s.failures)));
+      assert.equal(fake.sim.device, device);
+      for (const call of fake.calls.filter((c) => c.params.code?.includes('return svc:GetDeviceAsync()'))) {
+        assert.doesNotMatch(call.params.code, /SetOrientationAsync/);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 

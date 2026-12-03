@@ -4,8 +4,7 @@
 -- TelemetryService (docs/features/analytics.md) reports a session start on join, every screen UIController opens
 -- (ScreenOpened packet) and a session end with the duration and departure point when the player leaves. In
 -- Studio nothing is sent: each event prints "[Analytics] ...", so the Server console is the evidence. The Hud
--- starts open on every boot, so it is the screen observed without driving the client. The last step kicks the
--- player (the real PlayerRemoving path); `--@ leaves` makes the runner stop Play afterwards.
+-- starts open on every boot, so it is the screen observed without driving the client. The last step checks the departure from inside the server as the runner stops Play.
 --@ step Server session start
 do
 	H.player()
@@ -35,16 +34,5 @@ do
 end
 --@ step Server session end
 do
-	local player = H.player()
-	H.check(
-		not string.find(H.log(), "[Analytics] session end", 1, true),
-		"session end reported before the player left"
-	)
-	player:Kick("analytics-session scenario: session end")
-	local line = H.waitFor("[Analytics] session end", 15, function()
-		return string.match(H.log(), "%[Analytics%] session end %d+ %w+ [^\n]+")
-	end)
-	local screen = string.match(line, "^%[Analytics%] session end %d+ (%w+)")
-	H.check(screen ~= "Loading", `departure screen still Loading after screens opened: {line}`)
-	return line
+	return H.expectDeparture()
 end

@@ -27,6 +27,7 @@ local function setup(data: { [string]: any }, starter: string?)
 	local service = H.load("src/server/Services/PetService/init.luau", {
 		ReplicatedStorage = {
 			Pets = { Config = shipped, Rules = Rules },
+			Packages = { Signal = { new = H.signal } },
 			Packets = { EquipPet = equipPet },
 		},
 	})
@@ -40,7 +41,10 @@ end
 local saved = newData()
 local player = H.player()
 do
-	local _, dataService = setup(saved)
+	local service, dataService = setup(saved)
+	service.PlayerEquipped:Connect(function()
+		error("starter auto-equip counted as a player action")
+	end)
 	dataService.PlayerLoaded:Fire(player, saved)
 	assert(saved.Pets.Owned.Dog == 1 and saved.Pets.Equipped[1] == "Dog", "starter pet granted and equipped")
 	assert(saved.Redeemed.Pet_Starter == true)

@@ -4,7 +4,7 @@
 --@ leaves
 -- The Settings menu (Screens/Settings.luau on the kit Shell) on every device profile, and its values surviving a
 -- rejoin. Each device run is its own Play session (the runner restarts Play per profile, phone, android, tablet,
--- pc), and each run ends by kicking the player so the profile is released and saved: the next run's join is a
+-- pc), and each run ends by stopping Play so the profile is released and saved: the next run's join is a
 -- rejoin. A run opens Settings with the Hud key (a tap, like a player), checks the menu holds on the device and that
 -- the open reached the analytics module (`[Analytics] screen Settings`), checks the values it joined with against
 -- the ones the previous device run saved, then sets this device's own values and captures the menu.
@@ -77,6 +77,7 @@ do
 		local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
 		return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
 	end
+	task.wait(0.5) -- let the menu opening tween settle before measuring keys
 	local panel = H.check(menu:FindFirstChild("Panel", true), "Settings has no kit Shell panel")
 	H.check(within(panel, area), "Settings panel leaves the safe area")
 	local panelBox = { at = panel.AbsolutePosition, size = panel.AbsoluteSize }
@@ -86,6 +87,7 @@ do
 	for _, name in { "Music", "Effects", "Graphics", "Motion" } do
 		local row = H.check(panel:FindFirstChild(name, true), `Settings row {name} missing`)
 		local change = H.check(row:FindFirstChild("Change", true), `{name} row has no Change key`)
+		H.reveal(change)
 		local size = change.AbsoluteSize
 		H.check(size.X >= 44 and size.Y >= 44, `{name} key is {size.X} x {size.Y} px, under a thumb target`)
 		H.check(within(change, panelBox), `{name} key leaves the panel`)
@@ -164,18 +166,12 @@ do
 	if wanted.Graphics == "Low" then
 		H.check(shadows == false, "Graphics Low left global shadows on")
 	end
+	gui.Settings:FindFirstChild("Body", true).CanvasPosition = Vector2.zero
 	task.wait(0.5) -- the key's press tween settles before the capture
 	return { device = H.device and H.device.name, saved = wanted, globalShadows = shadows }
 end
 --@ capture settings
 --@ step Server leave and save
 do
-	-- The real leave path: PlayerRemoving releases the profile, which saves it. `--@ leaves` stops Play next.
-	local player = H.player()
-	player:Kick("settings scenario: rejoin on the next device run")
-	H.waitFor("[Analytics] session end", 15, function()
-		return string.find(H.log(), "[Analytics] session end", 1, true)
-	end)
-	task.wait(2) -- the release's save is under way before the runner stops Play
-	return "player left; profile released"
+	return H.expectDeparture()
 end

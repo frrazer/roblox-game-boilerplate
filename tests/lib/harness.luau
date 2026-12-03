@@ -17,6 +17,14 @@ function Harness.signal()
 				end,
 			}
 		end,
+		Once = function(self, callback)
+			local connection
+			connection = self:Connect(function(...)
+				connection:Disconnect()
+				callback(...)
+			end)
+			return connection
+		end,
 		Fire = function(_self, ...)
 			for _, callback in table.clone(listeners) do
 				callback(...)

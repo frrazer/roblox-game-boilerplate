@@ -77,6 +77,7 @@ do
 	end)
 	local keys = { close, H.check(pet:FindFirstChild("Action", true), `{pet.Name} has no Action key`) }
 	for _, key in keys do
+		H.reveal(key)
 		local size = key.AbsoluteSize
 		H.check(size.X >= 44 and size.Y >= 44, `{key.Name} is {size.X} x {size.Y} px, under a thumb target`)
 		H.check(within(key, panelBox), `{key.Name} key leaves the panel`)
@@ -143,12 +144,7 @@ end
 do
 	local gui = H.player().PlayerGui
 	local close = gui.Inventory:FindFirstChild("Close", true)
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	local at, size = close.AbsolutePosition, close.AbsoluteSize
-	local input = game:GetService("VirtualInputManager")
-	input:SendMouseButtonEvent(at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y, 0, true, game, 0)
-	task.wait(0.05)
-	input:SendMouseButtonEvent(at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y, 0, false, game, 0)
+	H.tap(close)
 	H.waitFor("Inventory closed", 5, function()
 		return not gui.Inventory.Enabled
 	end)

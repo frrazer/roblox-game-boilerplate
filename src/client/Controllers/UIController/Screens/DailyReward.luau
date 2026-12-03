@@ -69,6 +69,7 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			Icon = "Star",
 			Title = if claimable
 				then Locale.Format(nil, "DailyPreview", { streak, reward }, "Day {1}: {2} coins")
+				elseif state.Streak == 1 then "Streak: 1 day"
 				else `Streak: {state.Streak} days`,
 			Text = if claimable then "Claim today's reward!" else "Come back tomorrow for your next reward.",
 			LayoutOrder = 0,

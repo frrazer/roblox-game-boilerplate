@@ -102,6 +102,7 @@ do
 	local frame = CFrame.new(at) * CFrame.Angles(0, heading, 0)
 	H.holdCamera(CFrame.lookAt(frame:PointToWorldSpace(Vector3.new(3.2, 1.4, -2.6)), at))
 	task.wait(0.3)
+	H.closeDaily()
 	return {
 		pet = pet.Name,
 		authored = body ~= nil and body:IsA("MeshPart"),

@@ -42,7 +42,9 @@ what the tutorial arrow (`Config/Tutorial.luau` `Target`) and the scenarios look
 - Studio, `--@ devices all`: `tests/e2e/hud.luau` (named keys in Dock order, thumb size, safe area, clear of the
   touch controls, SALE badge, capture `hud`) and `tests/e2e/settings.luau` (opens Settings with a tap on the Hud
   key, checks the Shell on the device and `[Analytics] screen Settings`, sets per-device values, capture
-  `settings`, then kicks the player so the profile saves). Each device run is a new Play, so it rejoins and checks
+  `settings`, then stops Play and checks the session-end report). Each device run is a new Play, so it rejoins and checks
   the previous run's values; run the whole scenario. With Studio mock data (no API access) values reset every Play,
-  so the rejoin is reported as not verified. Both tap keys with `VirtualInputManager`. Not yet run live.
+  so the rejoin is reported as not verified. Both tap keys with `VirtualInput`.
 - Live only: a real rejoin on a published test universe (docs/release.md), real-device touch.
+
+In Studio, the client mutes game audio at startup, including sounds created later. Set the boolean attribute `Workspace.StudioSound` to `true` for an audio test. Changing it during Play toggles output while the Music and Effects sliders keep their saved values. Published clients always use the player’s volume settings.

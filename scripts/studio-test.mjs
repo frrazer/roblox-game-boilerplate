@@ -10,7 +10,7 @@
 // (it never stops a Play it did not start), and when the sync proof (scripts/qa-sync.mjs) shows Studio is not
 // running the files on disk. See .agents/skills/roblox-qa and docs/testing.md.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -229,23 +229,26 @@ for _, id in svc:GetDeviceListAsync() do
 	table.insert(rows, { id = id, name = info.Name, width = info.Width, height = info.Height, form = info.DeviceForm.Name })
 end
 return { current = svc:GetDeviceAsync(), orientation = svc:GetOrientationAsync().Name, devices = rows }`;
+const mobilePreset = (preset) => preset?.form === 'Phone' || preset?.form === 'Tablet';
 // Fills `previous` as soon as the owner's state is known, so a failure halfway through still gets it restored.
 async function setDevice(client, profile, previous) {
   const listed = await luau(client, 'Edit', DEVICE_LIST);
   if (!listed.ok) throw new Error(`device ${profile.key}: cannot read the Device Simulator: ${listed.error}`);
-  Object.assign(previous, { device: listed.value.current, orientation: listed.value.orientation });
+  previous.device = listed.value.current;
+  const original = listed.value.devices.find((device) => device.id === previous.device);
+  if (mobilePreset(original)) previous.orientation = listed.value.orientation;
   if (!profile.simulator) {
     const stopped = await luau(client, 'Edit', `${SIM}svc:StopSimulationAsync()\ntask.wait(0.3)\nlocal v = workspace.CurrentCamera.ViewportSize\nreturn { v.X, v.Y }`);
     if (!stopped.ok) throw new Error(`device ${profile.key}: ${stopped.error}`);
     return { profile: profile.key, label: profile.label, name: 'Studio viewport (no simulator)', viewport: stopped.value };
   }
   const preset = pickDevice(profile, listed.value.devices ?? []);
+  const orientation = mobilePreset(preset) ? `svc:SetOrientationAsync(Enum.ScreenOrientation.${profile.orientation})\n` : '';
   const applied = await luau(
     client,
     'Edit',
-    `${SIM}svc:SetOrientationAsync(Enum.ScreenOrientation.${profile.orientation}) -- orientation first, then the device
-svc:SetDeviceAsync(${JSON.stringify(preset.id)})
-task.wait(0.3)
+    `${SIM}svc:SetDeviceAsync(${JSON.stringify(preset.id)})
+${orientation}task.wait(0.3)
 local scaling = svc:GetScalingModeAsync().Name
 -- Actual resolution: captures at the device's own pixel size, not a thumbnail scaled into the Studio window.
 svc:SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.ActualResolution)
@@ -262,7 +265,7 @@ async function restoreDevice(client, previous) {
   const scaling = previous.scaling ? `if svc:GetDeviceAsync() ~= "default" then svc:SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.${previous.scaling}) end\n` : '';
   const device = previous.device && previous.device !== 'default' ? `svc:SetDeviceAsync(${JSON.stringify(previous.device)})` : 'svc:StopSimulationAsync()';
   const orientation = previous.orientation ? `svc:SetOrientationAsync(Enum.ScreenOrientation.${previous.orientation})\n` : '';
-  const done = await luau(client, 'Edit', `${SIM}${scaling}${orientation}${device}\ntask.wait(0.3)\nreturn svc:GetDeviceAsync()`);
+  const done = await luau(client, 'Edit', `${SIM}${scaling}${device}\n${orientation}task.wait(0.3)\nreturn svc:GetDeviceAsync()`);
   if (!done.ok) throw new Error(`device reset: ${done.error}`);
 }
 
@@ -310,6 +313,22 @@ return n`,
     await sleep(500);
   }
   throw new Error(`bulk ${dm}: tag ${tag} never complete in ${LOGS}`);
+}
+
+// A solo Play session can disappear before an MCP call returns. Read the uniquely tagged result
+// printed by that server's BindToClose callback after stopping Play normally.
+async function readDeparture(tag) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    for (const name of readdirSync(LOGS).filter((n) => n.endsWith('_last.log'))) {
+      const file = join(LOGS, name);
+      if (Date.now() - statSync(file).mtimeMs > 60000) continue;
+      const marker = '[FLog::CreatorOutput] ' + tag;
+      const line = readFileSync(file, 'utf8').split('\n').find((entry) => entry.includes(marker));
+      if (line) return JSON.parse(line.slice(line.indexOf(marker) + marker.length));
+    }
+    await sleep(500);
+  }
+  throw new Error('server departure result missing from the Studio log');
 }
 
 // Sync proof, Studio == disk: hash every Rojo-mapped script on both sides. Read-only in the Edit datamodel.
@@ -397,8 +416,20 @@ async function runScenario(client, scenario, context) {
           continue;
         }
         const path = `${context.dir}/${scenario.id}${profile ? `-${profile.key}` : ''}-${item.name}.png`;
-        const bytes = Buffer.from(image.data, 'base64');
-        writeFileSync(path, bytes);
+        let bytes = Buffer.from(image.data, 'base64');
+        if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+          const jpeg = path + '.jpg';
+          writeFileSync(jpeg, bytes);
+          try {
+            const converted = spawnSync('/usr/bin/sips', ['-s', 'format', 'png', jpeg, '--out', path], { encoding: 'utf8' });
+            if (converted.status !== 0) throw new Error(`capture ${item.name}: JPEG conversion failed: ${converted.error ?? converted.stderr}`);
+            bytes = readFileSync(path);
+          } finally {
+            unlinkSync(jpeg);
+          }
+        } else {
+          writeFileSync(path, bytes);
+        }
         result.captures.push(path);
         if (context.judge) {
           const visual = context.judge({ screen: item.name, device: profile?.key ?? 'studio', bytes, diffPath: `${path.slice(0, -4)}.diff.png` });
@@ -433,6 +464,14 @@ async function runScenario(client, scenario, context) {
         result.errors[dm] = entries;
         if (entries.length) fail(`${entries.length} unexpected ${dm} console error/warning(s): ${entries[0].message}`);
       }
+    }
+    const departure = result.steps.at(-1);
+    if (scenario.leaves && departure?.value?.departureTag) {
+      await setPlay(client, false);
+      const outcome = await readDeparture(departure.value.departureTag);
+      departure.value = outcome.value;
+      departure.ok = outcome.ok;
+      if (!outcome.ok) fail(`Server ${departure.label}: ${outcome.value}`);
     }
     for (const message of budgetFailures(result, context.budget?.[scenario.id])) fail(message);
   } catch (error) {

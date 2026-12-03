@@ -6,6 +6,8 @@
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
+local startStudioAudio = require(script.Parent.StudioAudio)
+startStudioAudio(game)
 local Images = require(script.Parent.LoadingImages)
 
 local TIMEOUT = 20

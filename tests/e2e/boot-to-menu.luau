@@ -29,6 +29,19 @@ do
 	H.waitFor("loading screen gone", 15, function()
 		return player.PlayerGui:FindFirstChild("Loading") == nil
 	end)
+	if workspace:GetAttribute("StudioSound") ~= true then
+		local service = game:GetService("SoundService")
+		local mixer = H.check(service:FindFirstChild("StudioSilentOutput"), "Studio output mute missing")
+		H.check(mixer.Volume == 0, "Studio output group is audible")
+		local probe = Instance.new("Sound")
+		probe.Volume = 0.75
+		probe.Parent = service
+		H.waitFor("new sounds use the Studio output mute", 3, function()
+			return probe.SoundGroup == mixer
+		end)
+		H.check(probe.Volume == 0.75, "Studio mute changed a sound's own volume")
+		probe:Destroy()
+	end
 	local hud = player.PlayerGui:FindFirstChild("Hud")
 	H.check(hud and hud:IsA("ScreenGui") and hud.Enabled, "Hud ScreenGui missing or disabled")
 	local cash = hud:FindFirstChild("Cash", true)

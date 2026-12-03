@@ -84,6 +84,7 @@ do
 	H.check(pet.Parent and pet.Parent.Name == "PetFollowers", "the follower left workspace.PetFollowers")
 	H.check(bob > 0.2, `idle bob only {bob} studs (Reduce motion on?)`)
 	task.wait(1) -- the pet settles behind the stopped player for the capture
+	H.closeDaily()
 	return {
 		pet = pet.Name,
 		idleBob = bob,

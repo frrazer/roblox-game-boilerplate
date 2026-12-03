@@ -231,6 +231,7 @@ do
 	H.waitFor("the card steps aside for the menu", 5, function()
 		return not H.shown(screen:FindFirstChild("GuideCard", true))
 	end)
+	H.reveal(key)
 	task.wait(0.6) -- the Shell's open pop and the arrow's move settle
 	H.check(H.shown(pointer), "no arrow inside Items")
 	local reach = key.AbsoluteSize.Magnitude / 2 + pointer.AbsoluteSize.Magnitude / 2 + 20

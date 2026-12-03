@@ -97,27 +97,27 @@ do
 	end
 	-- end feature: robux
 
-	-- Every key on screen is a thumb target, and the keys in the visible part of the body stay clear of the touch
-	-- controls (rows scrolled out of view are clipped by the body).
+	-- Check each key where the player can use it, including offers below the initial viewport.
 	local keys = 0
 	for _, object in panel:GetDescendants() do
 		if object:IsA("GuiButton") and H.shown(object) then
+			H.reveal(object)
 			local size = object.AbsoluteSize
-			H.check(
-				size.X >= 44 and size.Y >= 44,
-				`{object.Name} is {size.X} x {size.Y} px, under a thumb target`
-			)
-			if object.Name == "Close" or within(object, bodyBox) then
-				H.check(within(object, area), `{object.Name} leaves the safe area`)
-				for _, control in controls do
-					H.check(not overlaps(object, control), `{object.Name} under the touch {control.Name}`)
-				end
-				keys += 1
+			H.check(size.X >= 44 and size.Y >= 44, `{object.Name} under a thumb target`)
+			H.check(within(object, area), `{object.Name} leaves the safe area`)
+			if object:IsDescendantOf(body) then
+				H.check(within(object, bodyBox), `{object.Name} cannot scroll inside the shop`)
 			end
+			for _, control in controls do
+				H.check(not overlaps(object, control), `{object.Name} under the touch {control.Name}`)
+			end
+			keys += 1
 		end
 	end
-	H.check(keys >= 3, `only {keys} shop keys visible`)
-	return { device = H.device and H.device.name, visibleKeys = keys, placeholders = soon }
+	H.check(keys >= 3, `only {keys} reachable shop keys`)
+	body.CanvasPosition = Vector2.zero
+	task.wait()
+	return { device = H.device and H.device.name, reachableKeys = keys, placeholders = soon }
 end
 --@ step Server shop opened
 do

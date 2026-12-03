@@ -138,12 +138,7 @@ do
 	local gui = H.player().PlayerGui
 	local menu = gui.Leaderboard
 	local close = menu:FindFirstChild("Close", true)
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	local at, size = close.AbsolutePosition, close.AbsoluteSize
-	local input = game:GetService("VirtualInputManager")
-	input:SendMouseButtonEvent(at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y, 0, true, game, 0)
-	task.wait(0.05)
-	input:SendMouseButtonEvent(at.X + size.X / 2 + inset.X, at.Y + size.Y / 2 + inset.Y, 0, false, game, 0)
+	H.tap(close)
 	H.waitFor("Leaderboard menu closed", 5, function()
 		return not menu.Enabled
 	end)

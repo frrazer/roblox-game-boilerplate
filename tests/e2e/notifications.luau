@@ -40,10 +40,25 @@ do
 		screen.Enabled and screen.ScreenInsets ~= Enum.ScreenInsets.None,
 		"Notifications off or ignores the safe area"
 	)
-	local channel = H.waitFor("chat channel", 15, function()
-		local channels = game:GetService("TextChatService"):FindFirstChild("TextChannels")
-		return channels and channels:FindFirstChild("RBXGeneral")
-	end)
+	-- SendAsync runs in the player's LocalScript context and may yield even when a command has been consumed.
+	-- This temporary client script only sends the predefined /notify commands for this Play's player.
+	local commands = game:GetService("TextChatService"):FindFirstChild("DebugCommands")
+	H.check(commands and commands:FindFirstChild("notify"), "the Studio /notify command is missing")
+	local sender = Instance.new("LocalScript")
+	sender.Name = "QA_SendNotifications"
+	sender.Source = [[
+		local channel = game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("RBXGeneral")
+		local messages = game:GetService("HttpService"):JSONDecode(script:GetAttribute("Messages"))
+		for _, text in messages do
+			task.spawn(function()
+				local ok, problem = pcall(channel.SendAsync, channel, "/notify " .. text)
+				if not ok then script:SetAttribute("SendError", tostring(problem)) end
+			end)
+			task.wait(0.35)
+		end
+	]]
+	sender:SetAttribute("Messages", game:GetService("HttpService"):JSONEncode(TEXTS))
+	sender.Parent = gui
 	local function toasts()
 		local found = {}
 		for _, object in screen:GetDescendants() do
@@ -54,8 +69,6 @@ do
 		return found
 	end
 	for index, text in TEXTS do
-		local ok, problem = pcall(channel.SendAsync, channel, `/notify {text}`)
-		H.check(ok, `could not send /notify from the client step: {tostring(problem)}`)
 		H.waitFor(`toast {index} shown`, 10, function()
 			for _, toast in toasts() do
 				local label = toast:FindFirstChild("Label", true)
@@ -67,6 +80,9 @@ do
 		end)
 		task.wait(0.3) -- the stack reflows and the toast's pop settles
 	end
+
+	H.check(not sender:GetAttribute("SendError"), tostring(sender:GetAttribute("SendError")))
+	sender:Destroy()
 
 	local area = { at = screen.AbsolutePosition, size = screen.AbsoluteSize }
 	local function inside(object, box)

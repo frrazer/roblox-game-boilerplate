@@ -2,7 +2,7 @@
 
 -- The first-minute tutorial (Config/Tutorial, docs/features/tutorial.md): move, grab a coin, equip a pet, open
 -- the shop. The server decides every step: it watches the character walk, hears the coin pickup (Coin.luau calls
--- Reached), sees one more pet follow (PetService saving Pets) and the ShopOpened packet. Each step is saved in
+-- Reached), hears a successful player equip from PetService and the ShopOpened packet. Each step is saved in
 -- PlayerData.Tutorial and reported to the onboarding funnel once. Reward is paid once, with Rewarded, when the last
 -- server-observed step is done (a Client step such as the ShopOpened packet never releases coins); the finish saves
 -- Done, so a returning player never sees the tutorial again. The current step id (or "Done") is the TutorialStep
@@ -33,7 +33,6 @@ type Walk = { Character: any, From: Vector3? }
 local services: { [string]: any } = {}
 local trove = Trove.new()
 local walks: { [Player]: Walk } = {}
-local following: { [Player]: number } = {}
 
 -- Pays Reward once every server-observed step is done; returns true when coins went out now. Never yields.
 local function reward(player: Player): boolean
@@ -136,7 +135,6 @@ local function loaded(player: Player)
 	if not data then
 		return
 	end
-	following[player] = #data.Pets.Equipped
 	-- A save from before Rewarded existed (or a reset mid-way) is settled on join.
 	local paid = reward(player)
 	if not data.Tutorial[DONE] and TutorialSteps.Current(data.Tutorial, Tutorial.Steps) == nil then
@@ -147,19 +145,8 @@ local function loaded(player: Player)
 	publish(player)
 end
 
-local function changed(player: Player, path: { any }, value: any)
-	if #path ~= 1 then
-		return
-	end
-	if path[1] == "Pets" and type(value) == "table" and type(value.Equipped) == "table" then
-		-- One more pet following than before: the player equipped one.
-		local before = following[player]
-		following[player] = #value.Equipped
-		if before and #value.Equipped > before then
-			TutorialService:Reached(player, EQUIP)
-		end
-	elseif path[1] == "Tutorial" and following[player] then
-		-- The whole set was replaced (Studio /reset): start over from the first step.
+local function changed(player: Player, path: { any })
+	if #path == 1 and path[1] == "Tutorial" then
 		walks[player] = nil
 		publish(player)
 	end
@@ -176,9 +163,11 @@ function TutorialService.Start(_self: any)
 	dataService.PlayerLoaded:Connect(loaded)
 	dataService.PlayerReleasing:Connect(function(player: Player)
 		walks[player] = nil
-		following[player] = nil
 	end)
 	trove:Add(dataService.Changed:Connect(changed))
+	trove:Add(services.PetService.PlayerEquipped:Connect(function(player: Player)
+		TutorialService:Reached(player, EQUIP)
+	end))
 	local elapsed = 0
 	trove:Add(RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
@@ -199,7 +188,6 @@ end
 function TutorialService.Destroy(_self: any)
 	trove:Clean()
 	table.clear(walks)
-	table.clear(following)
 end
 
 return TutorialService
