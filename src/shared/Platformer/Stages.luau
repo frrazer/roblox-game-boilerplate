@@ -4,7 +4,10 @@
 
 -- Same shape as Reach.Level (kept here so this module has no requires and loads in Lune).
 type Box = { Name: string, Position: { number }, Size: { number } }
-export type Level = { Name: string, Stages: { { Platforms: { Box }, Hazards: { Box }? } } }
+export type Level = {
+	Name: string,
+	Stages: { { Platforms: { Box }, Hazards: { Box }?, Movers: { any }?, Pickups: { any }? } },
+}
 
 local Stages = {}
 

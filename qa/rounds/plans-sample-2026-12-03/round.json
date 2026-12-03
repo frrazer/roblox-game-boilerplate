@@ -1,0 +1,58 @@
+{
+  "round": "plans-sample-2026-12-03",
+  "createdAt": "2026-12-03T09:53:30.209Z",
+  "source": "manual",
+  "collection": "answers",
+  "capabilities": {
+    "db": {}
+  },
+  "artifactUrl": null,
+  "screens": [
+    {
+      "screen": "Sample",
+      "captures": [
+        {
+          "device": "fiche",
+          "path": null,
+          "text": "Intention : apprendre le saut en montant au-dessus du vide (stage 1), éviter un seul danger rouge sur un large pont (stage 2), finir sur des piliers étroits qui demandent de la précision (stage 3).\nRythme : montée facile → pont calme, bande rouge, deux marches → piliers en zigzag → arrivée dorée.\nPreuve : 15 sauts, tous faisables à la vitesse de base 16, aucun saut serré ; le plus long fait 5 studs (pont → deck rouge).\nQuestion : cette fiche et ces trois vues sont-elles la forme de niveau que tu veux ?",
+          "scenario": null,
+          "docId": "plans-sample-2026-12-03~Sample~fiche",
+          "sha256": "2e314663432c52d225ee242b56709b388aea5de7656caf5fd9e6d3876b386f02",
+          "bytes": 0,
+          "embeddedBytes": 0,
+          "resized": false
+        },
+        {
+          "device": "overview",
+          "path": "build/plans/Sample/overview.svg",
+          "scenario": null,
+          "docId": "plans-sample-2026-12-03~Sample~overview",
+          "sha256": "102509a81dce6e52d8eb0fe090b913cddd081781c2607313bd6cc206d5824bbe",
+          "bytes": 10096,
+          "embeddedBytes": 10096,
+          "resized": false
+        },
+        {
+          "device": "top",
+          "path": "build/plans/Sample/top.svg",
+          "scenario": null,
+          "docId": "plans-sample-2026-12-03~Sample~top",
+          "sha256": "38b5231a6fd9d2c51caa879a5dea49b0b35884d4675d7566fc60cb49c3ccbd44",
+          "bytes": 19271,
+          "embeddedBytes": 19271,
+          "resized": false
+        },
+        {
+          "device": "side",
+          "path": "build/plans/Sample/side.svg",
+          "scenario": null,
+          "docId": "plans-sample-2026-12-03~Sample~side",
+          "sha256": "f977c645da790c67ab677749585b0d82c4e828f7912b7550c3fa73adad34bd83",
+          "bytes": 19250,
+          "embeddedBytes": 19250,
+          "resized": false
+        }
+      ]
+    }
+  ]
+}

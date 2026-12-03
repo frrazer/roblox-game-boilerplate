@@ -21,9 +21,12 @@ const MODULE = [
   'tests/platformer-service.luau',
   'tests/platformer-fixture-impossible.luau',
   'tests/platformer-tester.luau',
+  'tests/platformer-rhythm.luau',
   'tests/e2e/stage-play-slow.luau',
   'tests/e2e/stage-play-fast.luau',
   'tests/e2e/stage-play-out-of-reach.luau',
+  'tests/e2e/stage-play-frozen-mover.luau',
+  'tests/e2e/stage-play-no-effect-pickup.luau',
 ];
 const SKIP = new Set(['.git', 'node_modules', '.venv', 'build', 'work']);
 

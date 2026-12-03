@@ -45,5 +45,33 @@ return table.freeze({
 		HazardRetries = 1,
 		-- The out-of-reach variant: this platform moved by Offset, far beyond any jump.
 		OutOfReach = table.freeze({ Platform = "Step3", Offset = table.freeze({ -20, 0, 0 }) }),
+		-- A moving part passes when it travels at least MoverTravel studs from where it was first seen,
+		-- sampled every MoverSample seconds for at least MoverSeconds of its stage; less is a frozen part.
+		MoverSeconds = 1.5,
+		MoverSample = 0.1,
+		MoverTravel = 1,
+		-- After walking onto a pickup, how long the Tester waits for its effect on the humanoid.
+		PickupSeconds = 1,
+		-- The failing variants: this moving part frozen in place, this pickup's touch disabled.
+		FrozenMover = "Ball",
+		NoEffectPickup = "JumpBoost",
+	}),
+	-- Moving parts (level data Movers): a root this far outside a part's radius is safe; closer kills.
+	Mover = table.freeze({ HitReach = 1.5 }),
+	-- Rhythm report (Rhythm.luau): beats are classified from level data and timed at each Tester speed.
+	Rhythm = table.freeze({
+		-- Alert when this long passes in a stage with no novelty (a checkpoint, a hard beat, or the
+		-- first sight of a hazard, moving part or pickup).
+		NoveltySeconds = 20,
+		-- Alert when a stage holds this many hard beats: that many with no checkpoint between them.
+		HardBeatsWithoutCheckpoint = 2,
+		-- A jump is hard when its gap is at least this share of its range at the tested speed...
+		HardReach = 0.7,
+		-- ...or its landing top is this small (studs squared)...
+		NarrowArea = 16,
+		-- ...or a hazard or moving part's path is within this many studs of the landing.
+		HazardNear = 2,
+		-- A landing at least this large (studs squared) is a rest beat, like a walk or a checkpoint.
+		RestArea = 64,
 	}),
 })

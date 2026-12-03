@@ -1,6 +1,6 @@
 ---
 name: roblox-motion
-description: "Animate generated or imported models in code, with no animation asset: chest lids, doors, wings, tails, swaying props, creatures. Covers splitting a model into moving parts, joining them into a rig and driving the joints. Use for any 'make it move/open/flap' request on a model."
+description: "Animate imported CC0-based models in code, with no animation asset: chest lids, doors, wings, tails, swaying props, creatures. Covers splitting a model into moving parts, joining them into a rig and driving the joints. Use for any 'make it move/open/flap' request on a model."
 ---
 
 Read [house integration rules](../../../docs/skills.md) first. Keyframed character animation (emotes, attacks made in Blender) is `roblox-animation`; this skill is code-driven motion.
@@ -21,13 +21,13 @@ Part attributes read by `Components/Motion.luau` (degrees):
 - `Wave`, `WaveSpeed` (cycles/s), `WavePhase` (0-1): endless swing (wings 30-45 deg at 1.5-2/s, tail 10-15 deg at 0.5/s, opposite wings `WavePhase` 0 and 0.5 only if they mirror axes, otherwise equal).
 - `Axis`: `X` (default), `Y` or `Z` of the pivot.
 
-## Recipe: from prompt to moving model
+## Recipe: from a CC0 base to moving model
 
-1. **Generate in parts.** `mcp__Roblox_Studio__generate_mesh` with `segmentation: "explicit"` and `partNames` listing every piece that moves separately (`["base","lid"]`, `["body","head","left wing","right wing","tail"]`, max 8). Set `size` in studs and `maxTriangles` (20000 max per mesh). For an existing single mesh use `segment_mesh` (max 5 parts). The result lands in Workspace tagged `Assistant-<id>`, parts nested in sub-models with JSON-ish names (`["base"_geom`): flatten them into one Model and rename (`Base`, `Lid`).
+1. **Start from a CC0 base in parts** (ADR 0001: never a text/image-to-3D generator). Pick a Kenney or Quaternius model (`roblox-3d-model`, house rule) whose moving pieces are separate objects, or split them in Blender, one mesh per piece that moves separately (`Base`, `Lid`; `Body`, `Head`, `LeftWing`, `RightWing`, `Tail`), and export and upload it as that skill describes. For an already uploaded single mesh, `segment_mesh` (max 5 parts) can split it. Flatten the pieces into one Model with unique names.
 2. **Pivots.** Add `Attachment` `Pivot` inside each moving part at the joint: back-top edge of a lid, shoulder of a wing, base of a tail. Its X axis is the hinge axis; a positive angle lifts the part's -Z side (the front, if the model faces -Z).
 3. **Prompt point.** For `Openable`, add `Attachment` `PromptPoint` in the root just outside the front. A prompt at the root centre is hidden by the moving part (line of sight), which is why the component turns line of sight off when there is no `PromptPoint`.
 4. **Ship it as files.** Copy the `Chest.model.json` shape into `assets/world/` with the MeshId/TextureID of each part, tags, attributes (lowercase `"attributes"` key) and attachments. Read the ids in Studio (`part.MeshId`, `part.TextureID`); never keep a Studio-only copy.
-5. **Verify in Play.** Teleport the character next to it, trigger with `prompt:InputHoldBegin()`/`InputHoldEnd()` from the Client datamodel (synthetic key presses often miss), read the moving part's position on the Server after ~1 s, and capture a frame. Delete generation leftovers in Workspace.
+5. **Verify in Play.** Teleport the character next to it, trigger with `prompt:InputHoldBegin()`/`InputHoldEnd()` from the Client datamodel (synthetic key presses often miss), read the moving part's position on the Server after ~1 s, and capture a frame. Delete leftovers (test clones, imports) in Workspace.
 
 ## Rules
 

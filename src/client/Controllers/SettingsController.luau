@@ -7,6 +7,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Effects = require(script.Parent.UIController.Effects)
+local Motion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Motion"))
 
 local SettingsController = { Name = "SettingsController", Dependencies = { "DataController" } }
 local registry: { [string]: any } = {}
@@ -39,6 +40,7 @@ function SettingsController.Start(_self: any)
 	end))
 	trove:Add(data:Observe({ "Settings", "ReduceMotion" }, function(value: any)
 		Effects.Reduced = value == 1
+		Motion.SetReduced(value == 1)
 	end))
 end
 
@@ -46,6 +48,7 @@ function SettingsController.Destroy(_self: any)
 	trove:Clean()
 	setLowGraphics(false)
 	Effects.Reduced = false
+	Motion.SetReduced(false)
 end
 
 return SettingsController

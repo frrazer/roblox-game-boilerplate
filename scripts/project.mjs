@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from 'node:os';
 import { delimiter, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseBlocker } from '../tools/validation/release.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
@@ -39,8 +40,13 @@ async function publish(target, flags) {
   const places = JSON.parse(readFileSync('places.json', 'utf8'));
   const place = places[target];
   if (!place) throw new Error(`Usage: pnpm run publish <${Object.keys(places).join('|')}>`);
+  if (target === 'prod') {
+    if (!flags.includes('--confirm-prod')) throw new Error('Publishing to prod requires --confirm-prod.');
+    // The owner's 5-point phone checklist on the test build must be all yes (docs/release.md).
+    const blocker = releaseBlocker(process.cwd());
+    if (blocker) throw new Error(`Release blocked by the owner checklist: ${blocker}. See docs/release.md.`);
+  }
   if (!place.universeId || !place.placeId) throw new Error(`Set universeId and placeId for "${target}" in places.json first.`);
-  if (target === 'prod' && !flags.includes('--confirm-prod')) throw new Error('Publishing to prod requires --confirm-prod.');
   const key = process.env.ROBLOX_API_KEY;
   if (!key) throw new Error('Set ROBLOX_API_KEY (Open Cloud key with universe-places write) in your shell.');
   build();

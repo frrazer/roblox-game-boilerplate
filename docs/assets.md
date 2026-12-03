@@ -9,7 +9,9 @@
 - `assets/catalog.json`: entries with name, kind, source path/URL, licence, creator, Roblox asset ID (null until uploaded) and intended use. Never put API keys here.
 - `work/`: ignored previews, generated intermediate files and run logs. Move approved reusable sources into assets before completion.
 
-Import/generate assets using connected tools or the selected art skill. Inspect third-party model scripts before integrating. Record tool/model provenance and commercial usage rights. Test scale, pivot, orientation, collisions and mobile performance in Studio. UI needs desktop and narrow mobile screenshots, readable text and usable touch targets.
+Every 3D model and animation starts from a rigged CC0 base (Kenney, Quaternius) that agents pick, assemble, reshape and recolour; nothing is sculpted from scratch or made by text/image-to-3D (`docs/adr/0001-3d-from-cc0-bases-not-from-scratch.md`). Astra paints Concepts only (look, never distances); a level's Concept lives in `assets/source/levels/<Level>/concept.png` and levels follow `docs/level-pipeline.md`.
+
+Import assets using connected tools or the selected art skill. Inspect third-party model scripts before integrating. Record tool/model provenance and commercial usage rights. Test scale, pivot, orientation, collisions and mobile performance in Studio. UI needs desktop and narrow mobile screenshots, readable text and usable touch targets.
 
 ## Illustrated UI kits
 

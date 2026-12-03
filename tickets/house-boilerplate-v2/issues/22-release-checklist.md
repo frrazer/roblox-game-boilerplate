@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (Owner validation page)
 
-**Status:** ready-for-agent
+**Status:** built — owner/Studio steps pending
 
 - [ ] The release doc holds the checklist and how to open the test build on a phone
 - [ ] A spot-test request names the place, what to try and the yes/no to give, through the validation page

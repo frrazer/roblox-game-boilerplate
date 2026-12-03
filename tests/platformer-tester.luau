@@ -36,6 +36,13 @@ for _, stage in Sample.Stages do
 		table.insert(hazards, hazard)
 	end
 end
+-- The route also keeps clear of every moving part's swept path (tests/platformer-rhythm.luau).
+local zones = table.clone(hazards)
+for _, part in Reach.Parts(Sample, Config.Movement) do
+	if part.Kind == "Mover" then
+		table.insert(zones, part.Box)
+	end
+end
 for _, speed in { speeds.Slow, speeds.Fast } do
 	local route = plan(Sample, speed)
 	assert(route.Ok and #route.Stages == #Sample.Stages, `sample route at speed {speed} has problems`)
@@ -61,7 +68,7 @@ for _, speed in { speeds.Slow, speeds.Fast } do
 					`{leg.Label}: run-up is on the takeoff`
 				)
 			end
-			for _, hazard in hazards do
+			for _, hazard in zones do
 				for _, point in { leg.Aim, leg.RunUp } do
 					local p = point :: { number }?
 					if p then
@@ -74,14 +81,16 @@ for _, speed in { speeds.Slow, speeds.Fast } do
 			end
 		end
 	end
-	assert(legs == 16, `walk to the first pad plus 15 steps, got {legs}`)
+	assert(legs == 17, `walk to the first pad, 15 steps and the pickup, got {legs}`)
 	local first = route.Stages[1].Legs[1]
 	assert(first.Kind == "Approach" and first.Checkpoint == 1 and first.To.Name == "Stage1Start")
 
-	-- Headless verdict: every stage passes, the hazard the Tester avoids is an owner test.
+	-- Headless verdict: every stage passes, the hazard and the ball the Tester avoids are owner tests.
 	local verdict = Route.Judge(route, {}, false)
 	assert(verdict.Ok, table.concat(verdict.Lines, "\n"))
-	assert(#verdict.OwnerTests == 1 and string.find(verdict.OwnerTests[1], "HazardStrip", 1, true))
+	local owner = table.concat(verdict.OwnerTests, "\n")
+	assert(#verdict.OwnerTests == 2 and string.find(owner, "HazardStrip", 1, true), owner)
+	assert(string.find(owner, "stage 1: Ball kills on touch", 1, true), owner)
 	assert(string.find(table.concat(verdict.Lines, "\n"), "owner test needed: stage 2", 1, true))
 end
 
@@ -185,7 +194,7 @@ for _, name in fs.readDir("tests/e2e") do
 		sources[name] = text
 	end
 end
-assert(scenarios == 3, "stage-play-slow, stage-play-fast and stage-play-out-of-reach")
+assert(scenarios == 5, "stage-play-slow, -fast, -out-of-reach, -frozen-mover and -no-effect-pickup")
 local BANNED = {
 	{ "PivotTo", "a pivot" },
 	{ "CFrame", "a CFrame" },

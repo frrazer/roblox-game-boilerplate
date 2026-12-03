@@ -1,0 +1,37 @@
+--!strict
+
+-- The Gumdrop UI kit facade (docs/design-system.md). Screens require only this module (and UI.Types for
+-- types); every colour, font and size comes from UI.Theme through the components below.
+local Button = require(script.Components.Button)
+local Display = require(script.Components.Display)
+local Dock = require(script.Components.Dock)
+local Layout = require(script.Layout)
+local Motion = require(script.Motion)
+local Row = require(script.Components.Row)
+local Scale = require(script.Scale)
+local Shell = require(script.Shell)
+local Theme = require(script.Theme)
+local Types = require(script.Types)
+
+export type Button = Types.Button
+export type ButtonProps = Types.ButtonProps
+export type Display = Types.Display
+export type Dock = Types.Dock
+export type Fit = Types.Fit
+export type Root = Types.Root
+export type Row = Types.Row
+export type Shell = Types.Shell
+export type Variant = Types.Variant
+
+return table.freeze({
+	Theme = Theme,
+	Layout = Layout,
+	Motion = Motion,
+	-- Adopts an authored ScreenGui as a kit screen on a Theme.Layer; components go in its Frame.
+	Mount = Scale.Mount,
+	Button = Button,
+	Display = Display,
+	Dock = Dock,
+	Row = Row,
+	Shell = Shell,
+})

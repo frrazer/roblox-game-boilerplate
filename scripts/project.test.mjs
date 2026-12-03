@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { releaseBlocker } from '../tools/validation/release.mjs';
 
 test('unknown commands fail rather than silently succeeding', () => {
   const result = spawnSync(process.execPath, ['scripts/project.mjs', 'invalid'], { encoding: 'utf8' });
@@ -31,12 +32,17 @@ test('publish refuses before any network call when misconfigured', () => {
   assert.match(run().stderr, /Usage/);
   assert.match(run('staging').stderr, /Usage/);
   const places = JSON.parse(readFileSync('places.json', 'utf8'));
+  const blocker = releaseBlocker(process.cwd());
   for (const target of Object.keys(places)) {
     const ready = places[target].universeId && places[target].placeId;
     const result = run(target);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, ready ? (target === 'prod' ? /confirm-prod/ : /ROBLOX_API_KEY/) : /places\.json/);
+    assert.match(result.stderr, target === 'prod' ? /confirm-prod/ : ready ? /ROBLOX_API_KEY/ : /places\.json/);
   }
+  // Prod with --confirm-prod still stops on the owner's release checklist before places, key or network.
+  const prod = run('prod', '--confirm-prod');
+  assert.equal(prod.status, 1);
+  assert.match(prod.stderr, blocker ? /Release blocked by the owner checklist/ : places.prod.universeId && places.prod.placeId ? /ROBLOX_API_KEY/ : /places\.json/);
 });
 test('world models place parts with CFrame, because Rojo ignores a Vector3 Position', () => {
   function walk(node, file) {

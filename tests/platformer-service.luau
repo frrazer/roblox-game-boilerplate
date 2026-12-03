@@ -5,6 +5,8 @@
 local H = require("./lib/harness")
 local Config = require("../src/shared/Platformer/Config")
 local Stages = require("../src/shared/Platformer/Stages")
+local Reach = require("../src/shared/Platformer/Reach")
+local Motion = require("../src/shared/Platformer/Motion")
 local Sample = require("../src/shared/Platformer/Levels/Sample")
 
 local function vector(x: number, y: number, z: number)
@@ -80,12 +82,17 @@ local RunService = { Heartbeat = H.signal() }
 local Greybox = H.load("src/server/Services/PlatformerService/Greybox.luau", {}, globals)
 local environment = table.clone(globals)
 environment.script = { Greybox = Greybox }
+-- task.delay callbacks wait here until the test runs them (a pickup wearing off).
+local delayed: { { Seconds: number, Callback: () -> () } } = {}
 environment.task = {
 	defer = function(callback, ...)
 		callback(...)
 	end,
 	spawn = function(callback, ...)
 		callback(...)
+	end,
+	delay = function(seconds, callback)
+		table.insert(delayed, { Seconds = seconds, Callback = callback })
 	end,
 	wait = function() end,
 }
@@ -94,7 +101,13 @@ local service = H.load("src/server/Services/PlatformerService/init.luau", {
 	RunService = RunService,
 	ReplicatedStorage = {
 		Packages = { Trove = { new = trove } },
-		Platformer = { Config = Config, Stages = Stages, Levels = { Sample = Sample } },
+		Platformer = {
+			Config = Config,
+			Stages = Stages,
+			Reach = Reach,
+			Motion = Motion,
+			Levels = { Sample = Sample },
+		},
 	},
 }, environment)
 
@@ -105,11 +118,17 @@ service:Start()
 
 -- The course is built from the level data: one part per platform, checkpoints and finish marked.
 local checkpoints: { [number]: any } = {}
-local finish, hazard
+local finish, hazard, ball, boost
 local platforms = 0
 for _, object in created do
 	if object.ClassName == "Part" then
 		platforms += 1
+		if object:GetAttribute("PlatformerMover") then
+			ball = object
+		end
+		if object:GetAttribute("PlatformerPickup") then
+			boost = object
+		end
 		local stage = object:GetAttribute("PlatformerStage")
 		if stage then
 			checkpoints[stage] = object
@@ -117,18 +136,25 @@ for _, object in created do
 		if object:GetAttribute("PlatformerFinish") then
 			finish = object
 		end
-		if object:GetAttribute("PlatformerHazard") then
+		if object:GetAttribute("PlatformerHazard") and not object:GetAttribute("PlatformerMover") then
 			hazard = object
 		end
 	end
 end
 local expected = 0
 for _, stage in Sample.Stages do
-	expected += #stage.Platforms + #(stage.Hazards or {})
+	expected += #stage.Platforms + #(stage.Hazards or {}) + #(stage.Movers or {}) + #(stage.Pickups or {})
 end
 assert(platforms == expected, `built {platforms} parts for {expected} level boxes`)
 assert(checkpoints[1] and checkpoints[2] and checkpoints[3] and finish and hazard)
 assert(checkpoints[1].Anchored and checkpoints[1].Parent ~= nil)
+assert(ball and ball.Name == "Ball" and ball.Shape == "PartType.Ball" and ball.CanCollide == false)
+assert(
+	boost
+		and boost.Name == "JumpBoost"
+		and boost.CanCollide == false
+		and boost:GetAttribute("PlatformerHazard") == nil
+)
 
 local function character(player)
 	local humanoid = { Health = 100, JumpPower = 0, UseJumpPower = false }
@@ -202,6 +228,40 @@ respawned, hurt = character(player)
 touch(hazard, respawned)
 assert(hurt.Health == 0 and service:Stage(player) == 2)
 
+-- The ball moves along its path on the server, every Heartbeat.
+local mover = (Sample.Stages[1].Movers :: any)[1]
+local before = ball.Position
+RunService.Heartbeat:Fire(1)
+local moved = ball.Position
+local expectedAt = Motion.At(mover.Path, mover.Speed, 1 / 60 + 1)
+assert(math.abs(moved.Z - expectedAt[3]) < 1e-6 and math.abs(moved.Z - before.Z) > 1, "the ball moves")
+-- A character the ball reaches dies; one outside its radius plus HitReach does not.
+local struck, struckHumanoid, struckRoot = character(player)
+struckRoot.Position = vector(moved.X + 2 + Config.Mover.HitReach + 0.5, moved.Y, moved.Z)
+RunService.Heartbeat:Fire(0)
+assert(struckHumanoid.Health == 100, "clear of the ball")
+struckRoot.Position = vector(moved.X + 2, moved.Y, moved.Z)
+RunService.Heartbeat:Fire(0)
+assert(struckHumanoid.Health == 0 and service:Stage(player) == 2, "the ball kills, the stage is kept")
+
+-- The pickup raises the toucher's JumpPower, then it wears off; a stranger's touch boosts no one else.
+local boosted, boostedHumanoid = character(player)
+local pickup = (Sample.Stages[3].Pickups :: any)[1]
+touch(boost, struck)
+assert(
+	boostedHumanoid.JumpPower == Config.Movement.JumpPower,
+	"a dead character's old body is not the player"
+)
+touch(boost, boosted)
+assert(boostedHumanoid.JumpPower == pickup.JumpPower, "the pickup sets JumpPower")
+assert(#delayed == 1 and delayed[1].Seconds == pickup.Seconds)
+touch(boost, boosted)
+delayed[1].Callback()
+assert(boostedHumanoid.JumpPower == pickup.JumpPower, "a fresher touch keeps the boost")
+delayed[2].Callback()
+assert(boostedHumanoid.JumpPower == Config.Movement.JumpPower, "the boost wears off")
+respawned = boosted
+
 -- Someone else's touch never moves this player's stage.
 local other = H.player(8) :: any
 other.CharacterAdded = H.signal()
@@ -221,6 +281,6 @@ local course = checkpoints[1].Parent
 assert(course.ClassName == "Folder" and course.Destroyed, "Destroy removes the built course")
 
 print(
-	"PASS platformer service: course built from data, checkpoints, kill height, hazard, respawn at stage start"
+	"PASS platformer service: course built from data, checkpoints, kill height, hazard, respawn at stage start, moving ball, pickup"
 )
 return true

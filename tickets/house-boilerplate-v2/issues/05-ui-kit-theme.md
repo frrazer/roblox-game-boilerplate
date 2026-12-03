@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Captures on the four-device matrix)
 
-**Status:** ready-for-agent
+**Status:** built — owner/Studio steps pending
 
 - [ ] Every colour, font and size comes from the one Theme module
 - [ ] The main menu is built only from kit components

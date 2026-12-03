@@ -6,10 +6,12 @@
 -- Route.AtSpeed), the legs a player's controls follow: walk to the first start pad, then for every step a
 -- run-up point on the takeoff platform and an aim point on the landing one, kept clear of hazards. Steps the
 -- character cannot make at that speed are stage problems; what the Tester cannot play is an owner test.
+-- Moving parts are kept clear of as the box their path sweeps; a pickup is a leg of its own, walked onto
+-- so its effect on the character can be observed. MoverCheck and PickupCheck judge what a live run saw.
 -- Judge: the per-stage outcomes of a live run (or of the plan alone) into pass/fail lines with a reason.
 
 type Box = { Name: string, Position: { number }, Size: { number } }
-type Stage = { Platforms: { Box }, Hazards: { Box }? }
+type Stage = { Platforms: { Box }, Hazards: { Box }?, Movers: { any }?, Pickups: { any }? }
 export type Level = { Name: string, Stages: { Stage } }
 -- Same shape as Reach.Jump / Reach.Report (kept here so this module has no requires).
 type Jump = {
@@ -23,7 +25,16 @@ type Jump = {
 	Takeoff: { number },
 	Landing: { number },
 }
-type Report = { Jumps: { Jump } }
+-- Same shape as Reach.Part.
+type Part = {
+	Stage: number,
+	Kind: "Mover" | "Pickup",
+	Name: string,
+	Box: Box,
+	Pickup: { Name: string, On: string, JumpPower: number, Seconds: number }?,
+	Problem: string?,
+}
+type Report = { Jumps: { Jump }, Parts: { Part }? }
 type Movement = {
 	Gravity: number,
 	JumpPower: number,
@@ -37,8 +48,9 @@ export type Tester = {
 	[string]: any,
 }
 
--- Approach: walk to the first start pad from wherever the character spawned. Walk: no gap. Jump: the rest.
-export type Kind = "Approach" | "Walk" | "Jump"
+-- Approach: walk to the first start pad from wherever the character spawned. Walk: no gap. Pickup: walk onto
+-- a pickup on the platform the character stands on. Jump: the rest.
+export type Kind = "Approach" | "Walk" | "Pickup" | "Jump"
 export type Leg = {
 	Stage: number,
 	Kind: Kind,
@@ -52,13 +64,30 @@ export type Leg = {
 	Checkpoint: number?,
 	Finish: boolean,
 	Label: string,
+	-- Pickup legs: the effect the character must show once on it.
+	Pickup: { Name: string, JumpPower: number, Seconds: number }?,
 }
-export type StagePlan = { Stage: number, Legs: { Leg }, Problems: { string }, OwnerTests: { string } }
-export type Plan = { Level: string, Speed: number, Ok: boolean, Stages: { StagePlan } }
+-- Movers: names of the stage's moving parts, which the live run samples to see them move.
+export type StagePlan = {
+	Stage: number,
+	Legs: { Leg },
+	Problems: { string },
+	OwnerTests: { string },
+	Movers: { string },
+}
+-- Hazards: every box the route keeps clear of, static hazards and moving parts' swept paths.
+export type Plan = { Level: string, Speed: number, Ok: boolean, Stages: { StagePlan }, Hazards: { Box } }
 
 -- What one stage did in a live run. Failure kinds: MissedCheckpoint, Stuck, UndesignedDeath, Timeout,
--- OffRoute, MissedJump, HazardDeaths, Setup.
-export type Outcome = { Stage: number, Ok: boolean, Kind: string?, Detail: string?, Deaths: { string }? }
+-- OffRoute, MissedJump, HazardDeaths, FrozenMover, NoEffect, Setup. Seconds: how long the stage took.
+export type Outcome = {
+	Stage: number,
+	Ok: boolean,
+	Kind: string?,
+	Detail: string?,
+	Deaths: { string }?,
+	Seconds: number?,
+}
 export type StageVerdict = { Stage: number, Status: "pass" | "fail" | "not reached", Reason: string }
 export type Verdict = {
 	Level: string,
@@ -96,10 +125,50 @@ function Route.Moved(level: Level, name: string, offset: { number }): Level
 			end
 			table.insert(platforms, { Name = box.Name, Position = position, Size = table.clone(box.Size) })
 		end
-		table.insert(stages, { Platforms = platforms, Hazards = stage.Hazards })
+		table.insert(
+			stages,
+			{ Platforms = platforms, Hazards = stage.Hazards, Movers = stage.Movers, Pickups = stage.Pickups }
+		)
 	end
 	if not found then
 		error(`no platform named {name} in level {level.Name}`, 2)
+	end
+	return { Name = level.Name, Stages = stages }
+end
+
+-- A copy of the level with one mover's or pickup's fields replaced: the frozen-mover ({ Speed = 0 }) and
+-- no-effect-pickup ({ JumpPower = base }) fixtures.
+function Route.Changed(level: Level, name: string, fields: { [string]: any }): Level
+	local found = false
+	local stages = {}
+	for _, stage in level.Stages do
+		local lists = {}
+		for _, key in { "Movers", "Pickups" } do
+			local source = (stage :: any)[key]
+			if source then
+				local list = {}
+				for _, item in source do
+					local copy = table.clone(item)
+					if item.Name == name then
+						found = true
+						for field, value in fields do
+							copy[field] = value
+						end
+					end
+					table.insert(list, copy)
+				end
+				lists[key] = list
+			end
+		end
+		table.insert(stages, {
+			Platforms = stage.Platforms,
+			Hazards = stage.Hazards,
+			Movers = lists.Movers,
+			Pickups = lists.Pickups,
+		})
+	end
+	if not found then
+		error(`no mover or pickup named {name} in level {level.Name}`, 2)
 	end
 	return { Name = level.Name, Stages = stages }
 end
@@ -171,12 +240,12 @@ end
 -- The Tester's legs through `level`, from `report` = Reach.Check(level, Route.AtSpeed(movement, speed), ...).
 -- A leg into a stage's start pad belongs to the stage before it: that stage passes when its checkpoint fires.
 function Route.Plan(level: Level, report: Report, tester: Tester, speed: number): Plan
-	local plan: Plan = { Level = level.Name, Speed = speed, Ok = true, Stages = {} }
+	local hazards: { Box } = {}
+	local plan: Plan = { Level = level.Name, Speed = speed, Ok = true, Stages = {}, Hazards = hazards }
 	local boxes: { [string]: Box } = {}
 	local starts: { [string]: number } = {}
-	local hazards: { Box } = {}
 	for index, stage in level.Stages do
-		local entry: StagePlan = { Stage = index, Legs = {}, Problems = {}, OwnerTests = {} }
+		local entry: StagePlan = { Stage = index, Legs = {}, Problems = {}, OwnerTests = {}, Movers = {} }
 		plan.Stages[index] = entry
 		for position, box in stage.Platforms do
 			boxes[box.Name] = box
@@ -202,6 +271,21 @@ function Route.Plan(level: Level, report: Report, tester: Tester, speed: number)
 		end
 		if #stage.Platforms == 0 then
 			table.insert(entry.Problems, `stage {index} has no platforms`)
+		end
+	end
+	local parts: { Part } = report.Parts or {}
+	for _, part in parts do
+		local entry = plan.Stages[part.Stage]
+		if part.Problem then
+			table.insert(entry.Problems, part.Problem)
+		end
+		if part.Kind == "Mover" then
+			table.insert(hazards, part.Box)
+			table.insert(entry.Movers, part.Name)
+			table.insert(
+				entry.OwnerTests,
+				`{part.Name} kills on touch: the Tester steers clear of its whole path, so being hit stays an owner test`
+			)
 		end
 	end
 	local last = level.Stages[#level.Stages]
@@ -259,12 +343,90 @@ function Route.Plan(level: Level, report: Report, tester: Tester, speed: number)
 			)
 		end
 	end
+	-- A pickup is walked onto right after landing on its platform; on a start pad, first thing in its stage.
+	for _, part in parts do
+		local pickup = part.Pickup
+		local on = pickup and boxes[pickup.On]
+		if pickup and on and not part.Problem then
+			local entry = plan.Stages[part.Stage]
+			local after = 0
+			if starts[on.Name] == part.Stage then
+				after = if entry.Legs[1] and entry.Legs[1].Kind == "Approach" then 1 else 0
+			else
+				for index, leg in entry.Legs do
+					if leg.To == on then
+						after = index
+					end
+				end
+			end
+			local leg: Leg = {
+				Stage = part.Stage,
+				Kind = "Pickup",
+				From = on,
+				To = on,
+				RunUp = nil,
+				Aim = { part.Box.Position[1], top(on), part.Box.Position[3] },
+				Checkpoint = nil,
+				Finish = false,
+				Label = `pickup {pickup.Name} on {on.Name}`,
+				Pickup = { Name = pickup.Name, JumpPower = pickup.JumpPower, Seconds = pickup.Seconds },
+			}
+			table.insert(entry.Legs, after + 1, leg)
+		end
+	end
 	for _, entry in plan.Stages do
 		if #entry.Problems > 0 then
 			plan.Ok = false
 		end
 	end
 	return plan
+end
+
+-- Farthest any sample got from the first one, in studs.
+function Route.Travel(samples: { { number } }): number
+	local first = samples[1]
+	local farthest = 0
+	for _, point in samples do
+		local d = math.sqrt((point[1] - first[1]) ^ 2 + (point[2] - first[2]) ^ 2 + (point[3] - first[3]) ^ 2)
+		farthest = math.max(farthest, d)
+	end
+	return farthest
+end
+
+-- A live moving part: nil when its sampled positions travelled at least `minTravel` studs, else the failure.
+function Route.MoverCheck(name: string, samples: { { number } }, minTravel: number): string?
+	if #samples < 2 then
+		return `{name}: seen {#samples} times, not enough to tell it moves`
+	end
+	local travel = Route.Travel(samples)
+	if travel < minTravel then
+		return string.format(
+			"%s is frozen: moved %.2f studs over %d samples (needs %.2f)",
+			name,
+			travel,
+			#samples,
+			minTravel
+		)
+	end
+	return nil
+end
+
+-- A live pickup: nil when the character's JumpPower went from `before` to the pickup's, else the failure.
+function Route.PickupCheck(
+	pickup: { Name: string, JumpPower: number },
+	before: number,
+	after: number
+): string?
+	if math.abs(after - pickup.JumpPower) <= 0.01 and after > before then
+		return nil
+	end
+	return string.format(
+		"%s had no effect: JumpPower %.1f before, %.1f after (wanted %.1f)",
+		pickup.Name,
+		before,
+		after,
+		pickup.JumpPower
+	)
 end
 
 -- A death is designed when a hazard caused it; a fall or anything else is not.
@@ -312,9 +474,13 @@ function Route.Judge(plan: Plan, outcomes: { Outcome }, live: boolean): Verdict
 		elseif outcome then
 			local deaths = outcome.Deaths or {}
 			status = "pass"
-			reason = if #deaths > 0
-				then `{#entry.Legs} legs, replayed after {table.concat(deaths, ", ")}`
-				else `{#entry.Legs} legs`
+			reason = `{#entry.Legs} legs`
+			if outcome.Seconds then
+				reason ..= string.format(" in %.1f s", outcome.Seconds)
+			end
+			if #deaths > 0 then
+				reason ..= `, replayed after {table.concat(deaths, ", ")}`
+			end
 		elseif live then
 			status, reason = "fail", "Setup: no outcome recorded"
 		else

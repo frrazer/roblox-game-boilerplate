@@ -40,23 +40,85 @@ end
 do
 	-- Touch profiles show Roblox's touch controls; the notched phone has a non-zero safe-area inset.
 	local device = H.device
-	if not device then
-		return "no device profile"
+	local insets = nil
+	if device then
+		local touchEnabled = game:GetService("UserInputService").TouchEnabled
+		H.check(touchEnabled == device.touch, `TouchEnabled {touchEnabled} on {device.name}`)
+		if device.touch then
+			H.waitFor("touch Jump button shown", 15, H.touchJump)
+		else
+			H.check(H.touchJump() == nil, `touch controls shown on {device.name}`)
+		end
+		insets = H.safeInsets()
+		if device.notch then
+			local widest = math.max(insets.left, insets.top, insets.right, insets.bottom)
+			H.check(widest > 0, `no safe-area inset on {device.name}`)
+		end
+		task.wait(0.5) -- let the touch controls settle before the checks and the capture
 	end
-	local touchEnabled = game:GetService("UserInputService").TouchEnabled
-	H.check(touchEnabled == device.touch, `TouchEnabled {touchEnabled} on {device.name}`)
-	if device.touch then
-		H.waitFor("touch Jump button shown", 15, H.touchJump)
-	else
-		H.check(H.touchJump() == nil, `touch controls shown on {device.name}`)
-	end
-	local insets = H.safeInsets()
-	if device.notch then
-		local widest = math.max(insets.left, insets.top, insets.right, insets.bottom)
-		H.check(widest > 0, `no safe-area inset on {device.name}`)
+	local menu
+	do
+		-- The kit main menu (src/client/UI, docs/design-system.md): every key a thumb target (>= 44 px both ways),
+		-- inside the Hud's safe area (never under the notch or top bar) and clear of the touch Jump button and
+		-- thumbstick. Rectangles are AbsolutePosition/AbsoluteSize, one coordinate space for every ScreenGui.
+		local gui = H.player().PlayerGui
+		local hud = gui:FindFirstChild("Hud")
+		H.check(hud.ScreenInsets ~= Enum.ScreenInsets.None, "Hud ignores the safe area")
+		local area = { at = hud.AbsolutePosition, size = hud.AbsoluteSize }
+		local function inside(object, box)
+			local at, size = object.AbsolutePosition, object.AbsoluteSize
+			return at.X >= box.at.X - 0.5
+				and at.Y >= box.at.Y - 0.5
+				and at.X + size.X <= box.at.X + box.size.X + 0.5
+				and at.Y + size.Y <= box.at.Y + box.size.Y + 0.5
+		end
+		local function overlaps(a, b)
+			local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
+			return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
+		end
+		local touchGui = gui:FindFirstChild("TouchGui")
+		local controls = {}
+		if touchGui and touchGui.Enabled then
+			for _, name in { "JumpButton", "DynamicThumbstickFrame", "ThumbstickFrame" } do
+				local control = touchGui:FindFirstChild(name, true)
+				if control and control:IsA("GuiObject") and H.shown(control) then
+					table.insert(controls, control)
+				end
+			end
+		end
+		local keys = {}
+		for _, object in hud:GetDescendants() do
+			if object:IsA("GuiButton") and H.shown(object) then
+				local size = object.AbsoluteSize
+				H.check(
+					size.X >= 44 and size.Y >= 44,
+					`{object.Name} is {size.X} x {size.Y} px, under a thumb target`
+				)
+				H.check(inside(object, area), `{object.Name} leaves the safe area`)
+				for _, control in controls do
+					H.check(not overlaps(object, control), `{object.Name} under the touch {control.Name}`)
+				end
+				table.insert(keys, object.Name)
+			end
+		end
+		H.check(#keys >= 5, `only {#keys} menu keys shown`)
+		local cash = hud:FindFirstChild("CashDisplay", true)
+		H.check(cash and inside(cash, area), "coin counter leaves the safe area")
+		for _, control in controls do
+			H.check(not overlaps(cash, control), `coin counter under the touch {control.Name}`)
+		end
+		local controlNames = {}
+		for _, control in controls do
+			table.insert(controlNames, control.Name)
+		end
+		menu = { keys = keys, controls = controlNames, area = { area.size.X, area.size.Y } }
 	end
 	local viewport = workspace.CurrentCamera.ViewportSize
-	task.wait(0.5) -- let the touch controls settle before the capture
-	return { device = device.name, viewport = { viewport.X, viewport.Y }, insets = insets }
+	return {
+		device = device and device.name,
+		viewport = { viewport.X, viewport.Y },
+		insets = insets,
+		menu = menu,
+	}
 end
 --@ capture menu

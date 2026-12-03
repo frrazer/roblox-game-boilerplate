@@ -102,11 +102,17 @@ local function entries(level: Level): { Entry }
 	return list
 end
 
+-- Static hazards and every moving part's swept path (where it can kill).
 local function hazards(level: Level): { Platform }
 	local list = {}
 	for _, stage in level.Stages do
 		for _, hazard in stage.Hazards or {} do
 			table.insert(list, hazard)
+		end
+		for _, mover in stage.Movers or {} do
+			local swept = Reach.Swept(mover)
+			swept.Name = `{mover.Name} (moving)`
+			table.insert(list, swept)
 		end
 	end
 	return list

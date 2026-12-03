@@ -207,34 +207,9 @@ shop = {"ClassName": "ScreenGui",
                                            "Active": True, "ZIndex": 0}), panel]}
 
 # Hud -------------------------------------------------------------------------
-hud = {"ClassName": "ScreenGui", "Properties": {"ResetOnSpawn": False, "IgnoreGuiInset": False, "ZIndexBehavior": "Sibling"}, "Children": [
-    image("CashPill", "price_tag.png", u(0.5, 0, 0, 12), u(0, 180, 0, 50), anchor=(0.5, 0), z=2, slice_scale=0.5, children=[
-        image("CoinIcon", "icon_coin.png", u(0, -14, 0.5, 0), u(0, 58, 0, 58), anchor=(0, 0.5), z=3),
-        text("Cash", "...", u(0, 46, 0, 7), u(1, -58, 1, -14), max_size=28, z=3),
-    ]),
-    image("Dock", "dock.png", u(1, -12, 0.5, 0), u(0, 198, 0, 368), anchor=(1, 0.5), z=1, slice_scale=0.4, children=[
-        scaled(),
-        # Playtime gift sits on top of the dock and scales with it; Hud.luau runs its countdown.
-        button("GiftButton", "button_green.png", "05:00", u(0.5, 0, 0, -10), u(0, 186, 0, 58), anchor=(0.5, 1), z=3,
-               max_size=24, icon="icon_gift.png"),
-        node("Buttons", "Frame", {"AnchorPoint": [0.5, 0.5], "Position": u(0.5, 0, 0.5, 0), "Size": u(0, 170, 0, 318),
-                                  "BackgroundTransparency": 1, "ZIndex": 2}, [
-            node("Layout", "UIListLayout", {"Padding": {"UDim": [0, 12]}, "SortOrder": "LayoutOrder"}),
-            button("ShopButton", "button_yellow.png", "Shop", u(0, 0, 0, 0), u(1, 0, 0, 54), z=3, max_size=22, order=1, icon="icon_cart.png"),
-            button("InventoryButton", "button_yellow.png", "Inventory", u(0, 0, 0, 0), u(1, 0, 0, 54), z=3, max_size=20, order=2,
-                   icon="icon_backpack.png"),
-            button("DailyButton", "button_green.png", "Daily", u(0, 0, 0, 0), u(1, 0, 0, 54), z=3, max_size=22, order=3, icon="icon_gift.png"),
-            button("RewardsButton", "button_green.png", "Rewards", u(0, 0, 0, 0), u(1, 0, 0, 54), z=3, max_size=22, order=4,
-                   icon="icon_ticket_code.png"),
-            button("SettingsButton", "button_grey.png", "Settings", u(0, 0, 0, 0), u(1, 0, 0, 54), z=3, max_size=22, order=5, icon="icon_gear.png"),
-        ]),
-    ]),
-]}
-hud["Children"][0]["Children"].insert(0, scaled())
-# SALE seal on the Shop button.
-for b in hud["Children"][1]["Children"][1]["Children"]:
-    if b["Name"] == "ShopButton":
-        b["Children"].append(burst("Badge", "burst_red.png", "SALE", u(1, 14, 0, -18), u(0, 50, 0, 50), anchor=(1, 0), z=6))
+# The main menu is built at runtime from the src/client/UI kit (Screens/Hud.luau, docs/design-system.md); the
+# model is only the ScreenGui UIController waits for.
+hud = {"ClassName": "ScreenGui", "Properties": {"ResetOnSpawn": False, "IgnoreGuiInset": False, "ZIndexBehavior": "Sibling"}}
 
 
 # Modals ----------------------------------------------------------------------

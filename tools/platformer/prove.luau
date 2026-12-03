@@ -2,13 +2,15 @@
 -- Offline level-data check: proves every jump of a course reachable and draws its Plans.
 --   pnpm run level:prove [level.luau] [out-dir] [--move <Platform>=dx,dy,dz]
 -- Defaults: src/shared/Platformer/Levels/Sample.luau into build/plans/<Name>.
--- Exits 1 when a jump is impossible or a platform is unusable; Tight jumps only warn.
+-- Exits 1 when a jump is impossible, a platform is unusable, a moving part does not move or a pickup has no
+-- effect; Tight jumps and rhythm alerts only warn. Also prints the rhythm report at both Tester speeds.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local Config = require("../../src/shared/Platformer/Config")
 local Reach = require("../../src/shared/Platformer/Reach")
 local Route = require("../../src/shared/Platformer/Route")
+local Rhythm = require("../../src/shared/Platformer/Rhythm")
 local Plans = require("./Plans")
 
 -- `--move <Platform>=dx,dy,dz` proves the level with one platform moved (the Tester's out-of-reach fixture).
@@ -71,12 +73,49 @@ for _, jump in report.Jumps do
 		)
 	)
 end
+for _, part in report.Parts do
+	local detail
+	if part.Kind == "Mover" and part.Mover then
+		local mover = part.Mover
+		detail = string.format(
+			"moving ball, path %.1f studs at %g studs/s, kills on touch; modelled as its swept box (centre %g, %g, %g, size %g x %g x %g) the route keeps clear of",
+			Reach.PathLength(mover.Path),
+			mover.Speed,
+			part.Box.Position[1],
+			part.Box.Position[2],
+			part.Box.Position[3],
+			part.Box.Size[1],
+			part.Box.Size[2],
+			part.Box.Size[3]
+		)
+	elseif part.Pickup then
+		detail = string.format(
+			"pickup on %s, JumpPower %g for %g s; the proof keeps the base jump (the worst case)",
+			part.Pickup.On,
+			part.Pickup.JumpPower,
+			part.Pickup.Seconds
+		)
+	end
+	print(`  PART {part.Name} (stage {part.Stage}): {detail}{if part.Problem then " FAIL" else ""}`)
+end
 for _, warning in report.Warnings do
 	print(`WARN tight: {warning}`)
 end
 for _, problem in report.Problems do
 	print(`FAIL {problem}`)
 end
+
+local runs = {}
+for _, name in { "Slow", "Fast" } do
+	local speed = (Config.Tester.Speeds :: any)[name]
+	local atSpeed = Reach.Check(level, Route.AtSpeed(movement, speed), Config.Comfort)
+	table.insert(runs, { Name = name, Speed = speed, Plan = Route.Plan(level, atSpeed, Config.Tester, speed), Report = atSpeed })
+end
+local rhythm = Rhythm.Report(level, runs :: any, movement, Config.Rhythm)
+for _, line in rhythm.Lines do
+	print(line)
+end
+print(if #rhythm.Alerts == 0 then "ALERTS none" else `ALERTS {#rhythm.Alerts} (warnings, see above)`)
 
 for _, file in Plans.Write(level, report, out) do
 	print(`Plan: {file}`)

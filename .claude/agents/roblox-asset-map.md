@@ -17,7 +17,9 @@ is a work folder (default `work/<map name>/`) holding `report.json`, `plan.png`,
 the spec itself. `scripts/build_map.py <spec> --out <folder>` runs prove, plan and
 terrain in order and stops on a FAIL.
 
-Follow the `roblox-map` skill. Two of its rules are enforced in code, and both
+Follow the `roblox-map` skill, house level pipeline first (`docs/level-pipeline.md`): for a level, the level data is the single source of every distance, Plans come from `pnpm run level:prove` and are never drawn by hand, and a Concept or reference image is never measured. You build the Greybox; you are never its Tester.
+
+Two of its rules are enforced in code, and both
 exist because a map passed every check while looking bad:
 
 **GROUND IS TERRAIN.** `spec.py` refuses a spec whose ground is a big flat Part
@@ -25,8 +27,8 @@ slab. Declare a `terrain` block, or set `ground_is_parts` with a reason when a
 part deck really is the design (a sky arena). Never pass the gate by silence.
 
 **MESH FIRST.** Organic, curved or repeated things (trees, rocks, houses, stalls)
-are meshes, not stacks of parts. Use the project's own models or the
-roblox-3d-model skill, and place them as parts carrying a `mesh` name. Build from a
+are meshes, not stacks of parts. Use the project's own models or CC0-based ones from the
+roblox-3d-model skill (ADR 0001), and place them as parts carrying a `mesh` name. Build from a
 downloaded reference, never from imagination: one reference produced six concrete
 corrections in a single look where reasoning produced a box with a lid three times.
 

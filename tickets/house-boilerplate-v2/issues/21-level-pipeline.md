@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (Owner validation page), 17 (Platformer genre module with a sample stage), 18 (Tester that plays a stage)
 
-**Status:** ready-for-agent
+**Status:** built — owner/Studio steps pending
 
 - [ ] Each pipeline step names its owner approval and the validation page round it uses
 - [ ] Concept is never used for distances; Plans always come from level data

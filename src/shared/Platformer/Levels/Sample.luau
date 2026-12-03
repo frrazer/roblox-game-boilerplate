@@ -6,9 +6,16 @@
 -- Each platform is a box: Position is its centre { x, y, z }, Size its extents, in studs. The route is the
 -- platforms in order, stage after stage; a stage's first platform is its checkpoint (start pad) and the
 -- last platform of the last stage is the finish. Hazards kill on touch and are not on the route.
+-- Movers are balls the server moves back and forth along Path at Speed studs/s; they kill on touch.
+-- Pickups sit on top of the platform named On; touching one sets the character's JumpPower for Seconds.
 -- Pure data: no requires, so the offline tools can load it.
 
-return {
+type Box = { Name: string, Position: { number }, Size: { number } }
+type Mover = { Name: string, Size: { number }, Path: { { number } }, Speed: number }
+type Pickup = { Name: string, On: string, Size: { number }, JumpPower: number, Seconds: number }
+type Stage = { Platforms: { Box }, Hazards: { Box }?, Movers: { Mover }?, Pickups: { Pickup }? }
+
+local level: { Name: string, Stages: { Stage } } = {
 	Name = "Sample",
 	Stages = {
 		{
@@ -18,6 +25,14 @@ return {
 				{ Name = "Step2", Position = { 5, 2.5, 91 }, Size = { 6, 1, 6 } },
 				{ Name = "Step3", Position = { 5, 4, 101 }, Size = { 6, 1, 6 } },
 				{ Name = "Step4", Position = { 0, 5.5, 111 }, Size = { 6, 1, 6 } },
+			},
+			Movers = {
+				{
+					Name = "Ball",
+					Size = { 4, 4, 4 },
+					Path = { { -6, 2.5, 80 }, { -6, 2.5, 100 } },
+					Speed = 8,
+				},
 			},
 		},
 		{
@@ -37,10 +52,15 @@ return {
 				{ Name = "Stage3Start", Position = { 0, 11.5, 187 }, Size = { 10, 1, 10 } },
 				{ Name = "Ledge", Position = { -6, 11.5, 198 }, Size = { 5, 1, 5 } },
 				{ Name = "Pillar1", Position = { -6, 12.5, 207 }, Size = { 4, 1, 4 } },
-				{ Name = "Pillar2", Position = { 2, 12.5, 207 }, Size = { 4, 1, 4 } },
+				{ Name = "Pillar2", Position = { 2, 12.5, 207 }, Size = { 5, 1, 5 } },
 				{ Name = "Pillar3", Position = { 10, 13.5, 212 }, Size = { 5, 1, 5 } },
 				{ Name = "Finish", Position = { 10, 13.5, 224 }, Size = { 10, 1, 10 } },
+			},
+			Pickups = {
+				{ Name = "JumpBoost", On = "Stage3Start", Size = { 3, 3, 3 }, JumpPower = 56, Seconds = 5 },
 			},
 		},
 	},
 }
+
+return level

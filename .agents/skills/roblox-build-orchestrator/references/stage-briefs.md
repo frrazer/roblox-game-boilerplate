@@ -55,14 +55,14 @@ A manifest at build/run-3/manifests/meshes.json, one entry per asset:
 Bounds measured by the exporter, not typed.
 
 TOOLS
-Use the roblox-3d-model skill. Attempt Tier 2 (own chain: image gen, verified 2D
-mockup, image-to-3D, headless Blender decimate) first. Tier 1 fallback is the
-Studio MCP generate_mesh (Cube 3D).
+Use the roblox-3d-model skill, house rule first (ADR 0001): start each prop from
+a CC0 base (Kenney, Quaternius), then reshape, recolour, decimate and export in
+headless Blender. No text/image-to-3D, no generate_mesh, no mesh sculpted in code.
 
 BOUNDARIES
 Meshes only. No textures beyond what the paint step in the skill produces, no
-placement, no Studio. Falling back from Tier 2 to Tier 1 is pre-authorised, do
-not ask. Hard stop at 50 minutes: report what is finished and what is not rather
+placement, no Studio. Falling back to another CC0 base is pre-authorised, do
+not ask; with no usable base, stop and report. Hard stop at 50 minutes: report what is finished and what is not rather
 than overrunning. Under 1,500 tris per prop.
 ```
 

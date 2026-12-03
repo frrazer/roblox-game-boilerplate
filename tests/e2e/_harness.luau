@@ -140,6 +140,8 @@ end
 -- render step right after the PlayerModule's, the way a stick and the jump button do. The character is never
 -- placed, pushed or sent to a stage: tests/platformer-tester.luau fails the build if this section or a
 -- stage-play scenario names a teleport, a CFrame or pivot write, a velocity, or a stage attribute.
+-- Ticket 19: it also samples each stage's moving parts (frozen = refusal), walks onto pickups and checks their
+-- effect on the humanoid (none = refusal), times each stage, and H.testerRun adds the rhythm report.
 
 -- Pure Platformer modules (fresh copies) and the sample level.
 function H.platformer()
@@ -148,6 +150,7 @@ function H.platformer()
 		Config = require(folder.Config),
 		Reach = require(folder.Reach),
 		Route = require(folder.Route),
+		Rhythm = require(folder.Rhythm),
 		Level = require(folder.Levels.Sample),
 	}
 end
@@ -169,12 +172,8 @@ function H.playCourse(speed)
 	local report = P.Reach.Check(P.Level, Route.AtSpeed(P.Config.Movement, speed), P.Config.Comfort)
 	local plan = Route.Plan(P.Level, report, tester, speed)
 	local player = H.player()
-	local hazards = {}
-	for _, stage in P.Level.Stages do
-		for _, hazard in stage.Hazards or {} do
-			table.insert(hazards, hazard)
-		end
-	end
+	-- Static hazards and the moving parts' swept paths: a death inside one is designed.
+	local hazards = plan.Hazards
 	local course = H.waitFor("Platformer course", 15, function()
 		return workspace:FindFirstChild("Platformer")
 	end)
@@ -334,6 +333,21 @@ function H.playCourse(speed)
 			end
 		end
 		input.direction, input.jump = Vector3.zero, false
+		if leg.Pickup then
+			-- Standing on the pickup: its effect must show on the humanoid within PickupSeconds. Compared with the
+			-- base jump, not the leg's start: landing on the pad may already have touched it.
+			local problem
+			local deadline = os.clock() + tester.PickupSeconds
+			repeat
+				task.wait(0.05)
+				local _, humanoid = body()
+				local now = if humanoid then humanoid.JumpPower else 0
+				problem = Route.PickupCheck(leg.Pickup, P.Config.Movement.JumpPower, now)
+			until not problem or os.clock() > deadline
+			if problem then
+				return { Kind = "NoEffect", Detail = `{problem}, on {leg.Label}` }
+			end
+		end
 		if leg.Finish and not waitAttribute("PlatformerFinished", true) then
 			return { Kind = "MissedCheckpoint", Detail = `on {leg.To.Name} but PlatformerFinished never set` }
 		elseif leg.Checkpoint and not waitAttribute("PlatformerStage", leg.Checkpoint) then
@@ -354,7 +368,7 @@ function H.playCourse(speed)
 		watchDeath()
 	end
 
-	local function playStage(entry)
+	local function playStageLegs(entry)
 		local deaths = {}
 		local deadline = os.clock() + tester.StageSeconds
 		local first = 1
@@ -391,6 +405,50 @@ function H.playCourse(speed)
 				return { Deaths = deaths }
 			end
 		end
+	end
+
+	-- A stage, timed, with its moving parts sampled every MoverSample seconds while it plays (reads only).
+	local function playStage(entry)
+		local started = os.clock()
+		local samples, nextSample = {}, 0
+		for _, name in entry.Movers do
+			samples[name] = {}
+		end
+		local sampler = RunService.Heartbeat:Connect(function()
+			if os.clock() < nextSample then
+				return
+			end
+			nextSample = os.clock() + tester.MoverSample
+			for _, name in entry.Movers do
+				local part = course:FindFirstChild(name)
+				if part then
+					local at = part.Position
+					table.insert(samples[name], { at.X, at.Y, at.Z })
+				end
+			end
+		end)
+		local outcome = playStageLegs(entry)
+		outcome.Seconds = os.clock() - started
+		if #entry.Movers > 0 then
+			while os.clock() - started < tester.MoverSeconds do
+				task.wait(tester.MoverSample)
+			end
+		end
+		sampler:Disconnect()
+		if outcome.Kind == nil then
+			for _, name in entry.Movers do
+				local problem = Route.MoverCheck(name, samples[name], tester.MoverTravel)
+				if problem then
+					return {
+						Kind = "FrozenMover",
+						Detail = problem,
+						Deaths = outcome.Deaths,
+						Seconds = outcome.Seconds,
+					}
+				end
+			end
+		end
+		return outcome
 	end
 
 	RunService:BindToRenderStep("QA_TesterInput", Enum.RenderPriority.Input.Value + 1, function()
@@ -439,12 +497,68 @@ function H.playCourse(speed)
 	return Route.Judge(plan, outcomes, true)
 end
 
+-- The rhythm report (Rhythm.luau) of the sample at both Tester speeds, from level data.
+function H.rhythmReport()
+	local P = H.platformer()
+	local runs = {}
+	for _, name in { "Slow", "Fast" } do
+		local speed = P.Config.Tester.Speeds[name]
+		local report = P.Reach.Check(P.Level, P.Route.AtSpeed(P.Config.Movement, speed), P.Config.Comfort)
+		local plan = P.Route.Plan(P.Level, report, P.Config.Tester, speed)
+		table.insert(runs, { Name = name, Speed = speed, Plan = plan, Report = report })
+	end
+	return P.Rhythm.Report(P.Level, runs, P.Config.Movement, P.Config.Rhythm)
+end
+
 -- Client: H.playCourse, failing the step with every stage line when the Tester refuses the course.
 function H.testerRun(speed)
 	local verdict = H.playCourse(speed)
 	if not verdict.Ok then
 		error(table.concat(verdict.Lines, " | "), 2)
 	end
-	return { stages = verdict.Stages, ownerTestNeeded = verdict.OwnerTests, lines = verdict.Lines }
+	local rhythm = H.rhythmReport()
+	return {
+		stages = verdict.Stages,
+		ownerTestNeeded = verdict.OwnerTests,
+		lines = verdict.Lines,
+		rhythm = rhythm.Lines,
+		rhythmAlerts = rhythm.Alerts,
+	}
 end
 -- === end Platformer Tester driver
+
+-- === Platformer mechanics fixtures (ticket 19): change a course part, never a character. Server only. The
+-- failing variants tests/e2e/stage-play-frozen-mover.luau and stage-play-no-effect-pickup.luau use them.
+
+-- Swaps the moving part the server drives for a still copy of it (the driven one waits in ServerStorage).
+function H.freezeCourseMover(name, frozen)
+	local course = H.waitFor("Platformer course", 15, function()
+		return workspace:FindFirstChild("Platformer")
+	end)
+	local storage = game:GetService("ServerStorage")
+	if frozen then
+		local driven = H.check(course:FindFirstChild(name), `no moving part {name}`)
+		local still = driven:Clone()
+		driven.Parent = storage
+		still.Parent = course
+		return `{name} frozen at {tostring(still.Position)}`
+	end
+	local driven = H.check(storage:FindFirstChild(name), `{name} was not frozen`)
+	local still = course:FindFirstChild(name)
+	if still then
+		still:Destroy()
+	end
+	driven.Parent = course
+	return `{name} moving again`
+end
+
+-- Turns a pickup's touch off (no effect on whoever walks onto it) or back on.
+function H.disableCoursePickup(name, disabled)
+	local course = H.waitFor("Platformer course", 15, function()
+		return workspace:FindFirstChild("Platformer")
+	end)
+	local pickup = H.check(course:FindFirstChild(name), `no pickup {name}`)
+	pickup.CanTouch = not disabled
+	return `{name} CanTouch {pickup.CanTouch}`
+end
+-- === end Platformer mechanics fixtures

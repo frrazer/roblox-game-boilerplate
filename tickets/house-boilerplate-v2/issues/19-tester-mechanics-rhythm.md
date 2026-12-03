@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 (Tester that plays a stage)
 
-**Status:** ready-for-agent
+**Status:** built — owner/Studio steps pending
 
 - [ ] A frozen moving part makes the run fail
 - [ ] A pickup with no effect makes the run fail

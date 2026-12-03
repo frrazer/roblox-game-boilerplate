@@ -1,7 +1,8 @@
 // The owner validation page: one self-contained HTML file (images as data URIs) published as a private
 // claude.ai Artifact with the `db` capability. Each Oui / Non / Commentaire is one store document in
 // `collection`, id `<round>~<screen>~<device>`, body {round, screen, device, answer, comment, updatedAt}.
-const DEVICE_LABELS = { phone: 'Téléphone', iphone: 'iPhone', android: 'Android', tablet: 'Tablette', pc: 'PC', desktop: 'PC', studio: 'Studio' };
+// A card shows a capture (`src`) or, for a spot test or a release checklist point, a question (`text`).
+const DEVICE_LABELS = { phone: 'Téléphone', iphone: 'iPhone', android: 'Android', tablet: 'Tablette', pc: 'PC', desktop: 'PC', studio: 'Studio', overview: 'Vue d’ensemble', top: 'Vue de dessus', side: 'Vue de côté', fiche: 'Fiche', concept: 'Concept' };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const label = (device) => DEVICE_LABELS[device] ?? device;
@@ -47,6 +48,7 @@ section { display: grid; gap: 12px; }
 .saved { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
 .shot { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; }
 .shot img { display: block; width: 100%; height: auto; max-width: 100%; background: var(--line); }
+.ask { margin: 0; white-space: pre-line; font-size: 1.05rem; }
 .card.zoom .shot { cursor: zoom-out; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .answers button { min-height: 52px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); font: 700 1.1rem var(--display); cursor: pointer; }
@@ -152,31 +154,37 @@ summary();
 `;
 
 function renderCard(group, capture) {
+  const body =
+    typeof capture.text === 'string'
+      ? `<p class="ask">${esc(capture.text)}</p>`
+      : `<button type="button" class="shot" aria-label="Agrandir ${esc(group.screen)} sur ${esc(label(capture.device))}"><img src="${capture.src}" alt="${esc(group.screen)} sur ${esc(label(capture.device))}" loading="lazy"></button>`;
   return `<article class="card" data-doc="${esc(capture.docId)}" data-answer="">
 <div class="device"><span>${esc(label(capture.device))}</span><span class="saved" aria-live="polite"></span></div>
-<button type="button" class="shot" aria-label="Agrandir ${esc(group.screen)} sur ${esc(label(capture.device))}"><img src="${capture.src}" alt="${esc(group.screen)} sur ${esc(label(capture.device))}" loading="lazy"></button>
+${body}
 <div class="answers" role="group" aria-label="Réponse"><button type="button" data-answer="yes" aria-pressed="false">Oui</button><button type="button" data-answer="no" aria-pressed="false">Non</button></div>
 <label for="c-${esc(capture.docId)}">Commentaire</label>
 <textarea id="c-${esc(capture.docId)}" rows="2"></textarea>
 </article>`;
 }
 
-// `groups`: [{screen, captures: [{device, docId, src}]}], phone first; `src` is the data URI.
-export function renderPage({ round, collection, groups, createdAt = '' }) {
+// `groups`: [{screen, captures: [{device, docId, src | text}]}], phone first; `src` is the data URI.
+// `heading`/`hint` default to a screen round; release and spot-test rounds pass their own.
+export function renderPage({ round, collection, groups, createdAt = '', heading = 'Validation des écrans', hint = 'Oui sur chaque appareil = écran validé et figé.' }) {
   const data = { round, collection, groups: groups.map((g) => ({ screen: g.screen, captures: g.captures.map((c) => ({ device: c.device, docId: c.docId })) })) };
   const total = groups.reduce((n, g) => n + g.captures.length, 0);
   const sections = groups
     .map((g) => `<section data-screen="${esc(g.screen)}"><div class="screen-head"><h2>${esc(g.screen)}</h2><span class="chip" data-status="pending">En attente</span></div>
 <div class="grid">${g.captures.map((c) => renderCard(g, c)).join('\n')}</div></section>`)
     .join('\n');
-  return `<title>Validation ${esc(round)}</title>
+  return `<meta charset="utf-8">
+<title>Validation ${esc(round)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Inter:wght@400;600&display=swap">
 <style>${STYLE}</style>
 <main>
-<header><h1>Validation des écrans</h1><div class="meta">Tour ${esc(round)}${createdAt ? ` · ${esc(createdAt.slice(0, 10))}` : ''} · <span id="count">0 / ${total} réponses</span></div>
-<p class="meta">Oui sur chaque appareil = écran validé et figé.</p></header>
+<header><h1>${esc(heading)}</h1><div class="meta">Tour ${esc(round)}${createdAt ? ` · ${esc(createdAt.slice(0, 10))}` : ''} · <span id="count">0 / ${total} réponses</span></div>
+<p class="meta">${esc(hint)}</p></header>
 <div class="notice" id="notice" hidden></div>
 ${sections}
 </main>

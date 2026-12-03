@@ -2,13 +2,16 @@
 -- Platformer genre module, server side (docs/features/platformer.md): builds the course's Greybox from
 -- level data, advances each player's stage at its checkpoint, kills on hazards and below KillY, and
 -- respawns every new character at the start of its current stage. The stage is per session and exposed
--- as the PlatformerStage player attribute (0 = not started: Roblox's own spawn is kept).
+-- as the PlatformerStage player attribute (0 = not started: Roblox's own spawn is kept). It also moves the
+-- level's moving parts (they kill on touch) and applies pickups (JumpPower for a while) on touch.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Config = require(ReplicatedStorage.Platformer.Config)
 local Stages = require(ReplicatedStorage.Platformer.Stages)
+local Reach = require(ReplicatedStorage.Platformer.Reach)
+local Motion = require(ReplicatedStorage.Platformer.Motion)
 local Level = require(ReplicatedStorage.Platformer.Levels.Sample)
 local Greybox = require(script.Greybox)
 
@@ -20,6 +23,9 @@ local trove = Trove.new()
 local stages: { [Player]: number } = {}
 -- Per-player connections live outside the Trove so it does not grow for the whole server lifetime.
 local characterAdded: { [Player]: RBXScriptConnection } = {}
+-- The latest pickup applied to each humanoid; an older pickup's expiry leaves a newer one in place.
+local boosts: { [Humanoid]: number } = setmetatable({}, { __mode = "k" }) :: any
+local boostCount = 0
 
 local function playerFrom(hit: BasePart): Player?
 	local model = hit.Parent
@@ -63,6 +69,25 @@ function PlatformerService.Finish(_self: any, player: Player)
 	end
 end
 
+-- The player's character touched `pickup`: its JumpPower for pickup.Seconds, then the base jump again.
+function PlatformerService.Pickup(_self: any, player: Player, pickup: Reach.Pickup)
+	local character = player.Character
+	local humanoid = character and humanoidOf(character)
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	boostCount += 1
+	local token = boostCount
+	boosts[humanoid] = token
+	humanoid.JumpPower = pickup.JumpPower
+	task.delay(pickup.Seconds, function()
+		if boosts[humanoid] == token then
+			boosts[humanoid] = nil
+			humanoid.JumpPower = Config.Movement.JumpPower
+		end
+	end)
+end
+
 local function spawned(player: Player, character: Model)
 	local humanoid = humanoidOf(character)
 	if humanoid then
@@ -93,7 +118,7 @@ function PlatformerService.Init(_self: any, registry: { [string]: any })
 end
 
 function PlatformerService.Start(_self: any)
-	local course = Greybox.Build(Level, workspace)
+	local course = Greybox.Build(Level, workspace, Reach.Parts(Level, Config.Movement))
 	trove:Add(course.Folder)
 	for stage, pad in course.Checkpoints do
 		trove:Connect(pad.Touched, function(hit: BasePart)
@@ -119,12 +144,41 @@ function PlatformerService.Start(_self: any)
 			end
 		end)
 	end
-	trove:Connect(RunService.Heartbeat, function()
+	for _, entry in course.Pickups do
+		trove:Connect(entry.Part.Touched, function(hit: BasePart)
+			local player = playerFrom(hit)
+			if player and hit.Parent == player.Character then
+				PlatformerService:Pickup(player, entry.Pickup)
+			end
+		end)
+	end
+	local elapsed = 0
+	trove:Connect(RunService.Heartbeat, function(dt: number)
+		elapsed += dt
+		local balls = {}
+		for _, entry in course.Movers do
+			local mover = entry.Mover
+			local point = Motion.At(mover.Path, mover.Speed, elapsed)
+			entry.Part.Position = Vector3.new(point[1], point[2], point[3])
+			table.insert(
+				balls,
+				{ Point = point, Diameter = math.max(mover.Size[1], mover.Size[2], mover.Size[3]) }
+			)
+		end
 		for player in stages do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root and root.Position.Y < Config.KillY then
 				kill(character)
+			elseif root then
+				-- Anchored parts moved by the server do not reliably fire Touched: test the distance too.
+				local at = { root.Position.X, root.Position.Y, root.Position.Z }
+				for _, ball in balls do
+					if Motion.Hits(ball.Point, ball.Diameter, at, Config.Mover.HitReach) then
+						kill(character)
+						break
+					end
+				end
 			end
 		end
 	end)
@@ -149,6 +203,7 @@ function PlatformerService.Destroy(_self: any)
 	end
 	table.clear(characterAdded)
 	table.clear(stages)
+	table.clear(boosts)
 end
 
 return PlatformerService

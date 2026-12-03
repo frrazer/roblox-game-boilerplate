@@ -1,6 +1,9 @@
 // Owner validation rounds (docs/validation.md).
 //   node tools/validation/cli.mjs page --report qa/runs/<run>/report.json [--round <id>] [--out <page.html>]
-//   node tools/validation/cli.mjs page --capture <screen>:<device>:<png> [--capture ...] --round <id> [--out ...]
+//   node tools/validation/cli.mjs page --capture <screen>:<device>:<png|jpg|svg> [--capture ...] --round <id> [--out ...]
+//   node tools/validation/cli.mjs page --ask <screen>:<device>:<question> [--ask ...] --round <id>   text card (spot test)
+//   node tools/validation/cli.mjs release-page --round release-<id> [--out ...]   the 5-point release checklist
+//   node tools/validation/cli.mjs release-status    exits 1 unless the latest release round is all yes
 //   node tools/validation/cli.mjs read --round <id> --answers <ArtifactData result .json | out_dir folder>
 //   node tools/validation/cli.mjs approved --round <id>          approved screens as JSON (ticket 06 input)
 import { spawnSync } from 'node:child_process';
@@ -9,6 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseBlocker, releaseCaptures, RELEASE_PREFIX } from './release.mjs';
 import { checkBudget, collectCaptures, decide, deviceOrderFrom, docId, groupCaptures, normalizeAnswers, renderPage } from './round.mjs';
 
 export const COLLECTION = 'answers';
@@ -27,11 +31,14 @@ const options = (args, name) => args.flatMap((arg, i) => (arg === name ? [args[i
 const sanitize = (id) => id.replace(/[^A-Za-z0-9_.-]+/g, '-');
 const fromRoot = (path) => (path.startsWith('/') ? path : join(root, path));
 
+const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml' };
+
 function embed(path) {
   const raw = readFileSync(path);
   const sha256 = createHash('sha256').update(raw).digest('hex');
-  const type = extname(path).toLowerCase() === '.jpg' || extname(path).toLowerCase() === '.jpeg' ? 'image/jpeg' : 'image/png';
-  if (raw.length <= MAX_RAW) return { bytes: raw.length, embeddedBytes: raw.length, resized: false, sha256, src: `data:${type};base64,${raw.toString('base64')}` };
+  const type = TYPES[extname(path).toLowerCase()] ?? 'image/png';
+  // An SVG (a level Plan) is embedded as is: it is small and sips cannot downscale it.
+  if (raw.length <= MAX_RAW || type === 'image/svg+xml') return { bytes: raw.length, embeddedBytes: raw.length, resized: false, sha256, src: `data:${type};base64,${raw.toString('base64')}` };
   const dir = mkdtempSync(join(tmpdir(), 'validation-'));
   try {
     const out = join(dir, 'shot.jpg');
@@ -49,15 +56,23 @@ function deviceOrder() {
   return existsSync(path) ? deviceOrderFrom(JSON.parse(readFileSync(path, 'utf8'))) : [];
 }
 
-export function buildRound({ captures, round, source, out }) {
+// A text card (spot test, release checklist point) has `text` and no `path`; its sha256 is the text's.
+function textCard(text) {
+  return { bytes: 0, embeddedBytes: 0, resized: false, sha256: createHash('sha256').update(text).digest('hex') };
+}
+
+export function buildRound({ captures, round, source, out, heading, hint }) {
   const groups = groupCaptures(captures, deviceOrder());
   for (const group of groups) {
-    for (const capture of group.captures) Object.assign(capture, embed(fromRoot(capture.path)), { docId: docId(round, group.screen, capture.device) });
+    for (const capture of group.captures) {
+      const card = typeof capture.text === 'string' ? textCard(capture.text) : embed(fromRoot(capture.path));
+      Object.assign(capture, card, { docId: docId(round, group.screen, capture.device) });
+    }
   }
   const all = groups.flatMap((g) => g.captures);
   checkBudget(all.map((c) => ({ label: `${c.screen}/${c.device}`, bytes: c.embeddedBytes })));
   const createdAt = new Date().toISOString();
-  const html = renderPage({ round, collection: COLLECTION, groups, createdAt });
+  const html = renderPage({ round, collection: COLLECTION, groups, createdAt, heading, hint });
   const manifest = {
     round,
     createdAt,
@@ -67,7 +82,7 @@ export function buildRound({ captures, round, source, out }) {
     artifactUrl: null,
     screens: groups.map((g) => ({
       screen: g.screen,
-      captures: g.captures.map(({ device, path, scenario, docId: id, sha256, bytes, embeddedBytes, resized }) => ({ device, path, scenario, docId: id, sha256, bytes, embeddedBytes, resized })),
+      captures: g.captures.map(({ device, path, text, scenario, docId: id, sha256, bytes, embeddedBytes, resized }) => ({ device, path: path ?? null, ...(typeof text === 'string' ? { text } : {}), scenario, docId: id, sha256, bytes, embeddedBytes, resized })),
     })),
   };
   const dir = roundDir(round);
@@ -114,21 +129,59 @@ function parseCapture(spec) {
   return { screen, device, path: rest.join(':'), scenario: null };
 }
 
+// `--ask spot-bridge:phone:Où : ...\nEssaie : ...\nQuestion : ... ?` (a literal \n is a line break).
+function parseAsk(spec) {
+  const [screen, device, ...rest] = spec.split(':');
+  const text = rest.join(':').replaceAll('\\n', '\n').trim();
+  if (!screen || !device || !text) throw new Error(`--ask expects <screen>:<device>:<question>, got "${spec}"`);
+  return { screen, device, text, scenario: null };
+}
+
+function printBuilt(built, round) {
+  const count = built.manifest.screens.reduce((n, s) => n + s.captures.length, 0);
+  console.log(`round ${round}: ${built.manifest.screens.length} screen(s), ${count} card(s), page ${(built.pageBytes / 1048576).toFixed(2)} MiB`);
+  console.log(`page: ${built.page}`);
+  console.log(`manifest: ${built.manifestPath}`);
+  console.log(`publish with capabilities: ${JSON.stringify(CAPABILITIES)} (collection "${COLLECTION}")`);
+}
+
 function main(args) {
   const [command] = args;
   if (command === 'page') {
     const reportPath = option(args, '--report');
     const specs = options(args, '--capture');
-    if (!reportPath && !specs.length) throw new Error('page needs --report <report.json> or --capture <screen>:<device>:<png>');
+    const asks = options(args, '--ask');
+    if (!reportPath && !specs.length && !asks.length) throw new Error('page needs --report <report.json>, --capture <screen>:<device>:<png> or --ask <screen>:<device>:<question>');
     const report = reportPath ? JSON.parse(readFileSync(fromRoot(reportPath), 'utf8')) : null;
     const round = sanitize(option(args, '--round') ?? report?.runId ?? new Date().toISOString().replace(/[:.]/g, '-'));
-    const captures = report ? collectCaptures(report) : specs.map(parseCapture);
+    if (round.startsWith(RELEASE_PREFIX)) throw new Error(`round ids starting with "${RELEASE_PREFIX}" are release checklists: use release-page`);
+    const captures = [...asks.map(parseAsk), ...(report ? collectCaptures(report) : specs.map(parseCapture))];
     if (!captures.length) throw new Error(`no captures in ${reportPath}`);
-    const built = buildRound({ captures, round, source: reportPath ?? 'manual', out: option(args, '--out') });
-    console.log(`round ${round}: ${built.manifest.screens.length} screen(s), ${captures.length} capture(s), page ${(built.pageBytes / 1048576).toFixed(2)} MiB`);
-    console.log(`page: ${built.page}`);
-    console.log(`manifest: ${built.manifestPath}`);
-    console.log(`publish with capabilities: ${JSON.stringify(CAPABILITIES)} (collection "${COLLECTION}")`);
+    const heading = captures.every((c) => typeof c.text === 'string') ? 'Test à faire' : undefined;
+    const hint = heading ? 'Joue le jeu de test sur ton téléphone, puis réponds Oui ou Non.' : undefined;
+    printBuilt(buildRound({ captures, round, source: reportPath ?? 'manual', out: option(args, '--out'), heading, hint }), round);
+    return;
+  }
+  if (command === 'release-page') {
+    const round = sanitize(option(args, '--round') ?? '');
+    if (!round.startsWith(RELEASE_PREFIX)) throw new Error(`release-page needs --round ${RELEASE_PREFIX}<date>[-v<test version>]`);
+    const built = buildRound({
+      captures: releaseCaptures(),
+      round,
+      source: 'release-checklist',
+      out: option(args, '--out'),
+      heading: 'Avant la sortie',
+      hint: '10 minutes sur ton vrai téléphone, sur le jeu de test. La sortie est bloquée tant que les 5 ne sont pas Oui.',
+    });
+    printBuilt(built, round);
+    return;
+  }
+  if (command === 'release-status') {
+    const blocker = releaseBlocker(root);
+    if (blocker) {
+      console.error(`release blocked: ${blocker}`);
+      process.exitCode = 1;
+    } else console.log('release checklist: all yes');
     return;
   }
   if (command === 'read') {
@@ -147,7 +200,7 @@ function main(args) {
     console.log(JSON.stringify(approvedScreens(round)));
     return;
   }
-  throw new Error('usage: page | read | approved (see tools/validation/cli.mjs header)');
+  throw new Error('usage: page | read | approved | release-page | release-status (see tools/validation/cli.mjs header)');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
