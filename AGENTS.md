@@ -29,7 +29,7 @@ The owner writes a Ticket (one player-side sentence, `GLOSSARY.md`); the orchest
 | Keyframed humanoid animation | roblox-animation | `docs/assets.md`, ADR 0001 | T0 |
 | VFX | roblox-vfx | `docs/assets.md` | T1 |
 | SFX, music | roblox-sfx | `docs/features.md` (Settings and sound) | T0; T1 when wiring Config |
-| QA, engine proof, Tester run | none yet (a QA skill is not ported) | `docs/testing.md` | T2 (T3: integrator) |
+| QA, engine proof, Tester run | roblox-qa | `docs/testing.md` | T2 (T3: integrator) |
 | Orchestration, integration | roblox-build-orchestrator | `docs/owners.md`, `docs/brief-template.md` | T3 |
 | Tool setup, Blender/Studio diagnosis | roblox-skills-setup | `docs/skills.md` | T0 |
 | Release, publish | none | `docs/release.md` | T3 + owner authorization |

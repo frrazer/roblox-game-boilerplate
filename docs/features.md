@@ -26,7 +26,7 @@ Conventions used below: **Server** files are under `src/server`, **Client** unde
 | [Regional policy](#regional-policy) | random paid offers hidden where banned | `ComplianceService` | `ShopCatalog` `Random` |
 | [Translation](#translation) | UI in en, fr, es, pt-br | `Utils/Locale.luau` | `assets/localization/Strings.csv` |
 | [Screen fitting](#screen-fitting) | UI sized for phone to big monitor | `UIController/DeviceScale.luau` | `DesignWidth`/`DesignHeight` attributes |
-| [Analytics](#analytics) | nothing (Creator Dashboard) | `TelemetryService` | step lists in the service |
+| [Analytics](#analytics) | nothing (Creator Dashboard) | `TelemetryService`, `ScreenOpened` packet from `UIController` | step lists and `SCREENS` in the service |
 | [Playtime gifts](#playtime-gifts) | gift button with countdown above the dock | `PlaytimeService`, `Screens/Hud.luau` | `GameConfig.PlaytimeGifts` |
 | [Premium bonus](#premium-bonus) | +10% coins for Roblox Premium, Get button | `Coin.luau`, `Screens/Rewards.luau` | `GameConfig.PremiumBonus` |
 | [Live moderation](#live-moderation) | `/kick`, `/ban`, `/unban`, `/announce` for admins | `AdminService/` | `src/server/Config/Admins.luau` |
@@ -34,6 +34,7 @@ Conventions used below: **Server** files are under `src/server`, **Client** unde
 | [Soft shutdown](#soft-shutdown) | "Updating the game" then a new server | `ShutdownService` | none |
 | [Studio test commands](#studio-test-commands) | chat commands in Studio only | `DebugService/` | none |
 | [Illustrated UI kit](#illustrated-ui-kit) | every window's art | `assets/source/ui/*`, `build_ui.py` | `roblox-ids.json` per kit |
+| [Platformer (genre module)](#platformer-genre-module) | grey obby course: stages, checkpoints, death, respawn at stage start | `PlatformerService/`, `PlatformerController`, `src/shared/Platformer/`, `tools/platformer/` | `Platformer/Config.luau`, `Platformer/Levels/Sample.luau` |
 
 The Hud dock on the right opens Shop, Inventory, Daily, Rewards and Settings (`Screens/Hud.luau`, `BUTTONS`); the playtime gift button sits above it.
 
@@ -154,7 +155,22 @@ Every window has a fixed design size in pixels. Its `DeviceScale` UIScale carrie
 
 ## Analytics
 
-`TelemetryService` covers the onboarding funnel (Joined, FirstCoin, OpenedShop, FirstPurchase), the shop funnel, the coin economy (every source and sink, including codes, group reward and quests) and custom events. In Studio events print as `[Analytics] ...`; in a published game they appear in the Creator Dashboard. Details in [architecture.md](architecture.md#analytics).
+`TelemetryService` is the one reporting module. It covers `SessionStart` and `SessionEnd` (duration and departure point: last screen, stage and onboarding step), `ScreenOpened` (every screen `UIController` opens, sent by the `ScreenOpened` packet and checked against the `SCREENS` allowlist), `StageReached` (called by optional modules such as the platformer), the onboarding funnel (Joined, FirstCoin, OpenedShop, FirstPurchase), the shop funnel, the coin economy (every source and sink, including codes, group reward and quests) and custom events. In Studio events print as `[Analytics] ...`; in a published game they appear in the Creator Dashboard.
+
+- Files: `src/server/Services/TelemetryService.luau`, `ScreenOpened` in `src/shared/Packets.luau`, the `Open` path of `UIController/init.luau`.
+- Tests: `tests/telemetry.luau` (headless), `tests/e2e/analytics-session.luau` (Studio: session start, `screen Hud`, session end after a kick).
+- Live only: the dashboard itself (published servers only).
+- Details: [features/analytics.md](features/analytics.md) and [architecture.md](architecture.md#analytics).
+
+## Platformer (genre module)
+
+An omittable obby module: stages built from level data, checkpoints, death below `KillY` or on hazards, respawn at the start of the current stage. The core never names it: `Registry.luau` registers `PlatformerService` and `PlatformerController` only when their files exist, and the module depends on the core one way (`NotificationService`, `TelemetryService:StageReached`).
+
+- Files: `src/shared/Platformer/` (Config, Stages, Reach, Levels), `src/server/Services/PlatformerService/` (init, Greybox), `src/client/Controllers/PlatformerController.luau`, `tools/platformer/` (offline check and Plans).
+- Commands: `pnpm run level:prove [level] [out]` (every jump reachable, Plans SVGs into `build/plans/`), `pnpm run platformer:removable` (the core passes `check` with the module deleted).
+- Tests: `tests/platformer.luau`, `tests/platformer-service.luau`, `tests/platformer-fixture-impossible.luau` (headless). No Studio scenario yet.
+- Remove: delete the files above; nothing else to edit.
+- Details: [features/platformer.md](features/platformer.md).
 
 ## Playtime gifts
 

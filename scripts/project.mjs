@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,8 +23,16 @@ function typecheck() {
   sourcemap();
   run('luau-lsp', ['analyze', '--definitions=globalTypes.d.luau', '--sourcemap=sourcemap.json', './src']);
 }
+// Every Node test file under scripts/ and tools/ (a removed module takes its tests with it).
+function nodeTests() {
+  return ['scripts', 'tools']
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir, { recursive: true }).map((name) => `${dir}/${name}`.replaceAll('\\', '/')))
+    .filter((path) => path.endsWith('.test.mjs'))
+    .sort();
+}
 function test() {
-  run(process.execPath, ['--test', 'scripts/project.test.mjs']);
+  run(process.execPath, ['--test', ...nodeTests()]);
   run('lune', ['run', 'tests/run.luau']);
 }
 async function publish(target, flags) {

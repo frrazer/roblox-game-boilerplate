@@ -1,0 +1,435 @@
+// Studio scenario runner: `pnpm run studio:test [--only a,b] [--studio <name>]`, and the seat CLI
+// `pnpm run studio:test seat <acquire|release|status> --owner <name>`.
+// Drives the owner's ALREADY OPEN, logged-in, Rojo-synced Roblox Studio through Studio's own MCP server
+// (StudioMCP, stdio). It never launches Studio, never runs the Studio CLI or RunScript: a second Studio process
+// logged the owner out and killed a session. It refuses when no Studio is running, when the target is not in Edit
+// (it never stops a Play it did not start), and when the sync proof (scripts/qa-sync.mjs) shows Studio is not
+// running the files on disk. See .agents/skills/roblox-qa and docs/testing.md.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compareManifests, diskManifest, services, studioManifestLuau } from './qa-sync.mjs';
+import { scenarioIds, treeHash } from './qa-tree.mjs';
+import * as seat from './studio-seat.mjs';
+
+export const MCP = '/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP';
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// --- Scenario files. Directives: `--@ scenario <id>` (first line), `--@ fresh` (restart Play first),
+// `--@ leaves` (a step disconnects the player, e.g. a Kick: Play is stopped after the scenario so the next starts clean),
+// `--@ step <Edit|Server|Client> <label>` (the Luau up to the next directive, run in that datamodel),
+// `--@ capture <name>` (screenshot saved into the run). Each step body is a `do ... end` block so the file stays
+// valid Luau for StyLua.
+export function parseScenario(id, text) {
+  const scenario = { id, fresh: false, leaves: false, items: [] };
+  let current = null;
+  const lines = text.split('\n');
+  if (lines[0].trim() !== `--@ scenario ${id}`) throw new Error(`${id}: first line must be "--@ scenario ${id}"`);
+  for (const line of lines) {
+    const directive = line.match(/^--@ (\w+)\s*(.*)$/);
+    if (!directive) {
+      if (current) current.code.push(line);
+      continue;
+    }
+    const [, kind, rest] = directive;
+    if (kind === 'fresh') scenario.fresh = true;
+    else if (kind === 'leaves') scenario.leaves = true;
+    else if (kind === 'capture') {
+      if (!/^[\w-]+$/.test(rest.trim())) throw new Error(`${id}: bad capture name "${rest.trim()}"`);
+      scenario.items.push({ kind: 'capture', name: rest.trim() });
+      current = null;
+    } else if (kind === 'step') {
+      const [dm, ...label] = rest.trim().split(/\s+/);
+      if (!['Edit', 'Server', 'Client'].includes(dm)) throw new Error(`${id}: bad datamodel ${dm}`);
+      scenario.items.push((current = { kind: 'step', dm, label: label.join(' ') || dm, code: [] }));
+    } else if (kind !== 'scenario') throw new Error(`${id}: unknown directive --@ ${kind}`);
+  }
+  if (!scenario.items.length) throw new Error(`${id}: no step or capture`);
+  scenario.play = scenario.items.some((item) => item.kind === 'capture' || (item.kind === 'step' && item.dm !== 'Edit'));
+  return scenario;
+}
+
+// --- Refusals before anything talks to Studio.
+export function preflight({ platform = process.platform, mcpExists = existsSync(MCP), studioRunning = studioProcessRunning() } = {}) {
+  if (platform !== 'darwin') throw new Error('studio:test needs macOS with Roblox Studio open');
+  if (!mcpExists) throw new Error(`Studio MCP not found at ${MCP}; install or update Roblox Studio yourself`);
+  if (!studioRunning) throw new Error('No Roblox Studio is running. Open roblox-starter in Studio yourself (build/starter.rbxlx, Rojo connected); the runner never launches Studio.');
+}
+
+export function studioProcessRunning() {
+  return spawnSync('pgrep', ['-x', 'RobloxStudio'], { stdio: 'ignore' }).status === 0;
+}
+
+// The one Studio to drive, from list_roblox_studios rows ({ id, name, mode }). Read-only: throws instead of
+// touching any place that is ambiguous, an auto-recovery copy or not in Edit.
+export function selectStudio(studios, name) {
+  const open = studios.filter((s) => s.name);
+  const matches = name ? open.filter((s) => s.name.includes(name)) : open;
+  const listed = open.map((s) => `"${s.name}" (${s.mode ?? '?'})`).join(', ') || 'none';
+  if (!matches.length) throw new Error(`No connected Studio place${name ? ` matches "${name}"` : ''} (open: ${listed}). Open roblox-starter in Studio with Rojo connected to this checkout; the runner never launches Studio.`);
+  if (matches.length > 1) throw new Error(`${matches.length} connected Studio places (${listed}); pick one with --studio <name>.`);
+  const target = matches[0];
+  if (/AutoRecovery/i.test(target.name)) throw new Error(`"${target.name}" is an auto-recovery copy, not the place. Open the place itself with Rojo connected.`);
+  if (target.mode !== 'Edit')
+    throw new Error(`"${target.name}" is in ${target.mode ?? 'an unknown'} mode. The runner starts only from Edit and never stops a Play it did not start: if this is the starter, stop Play yourself and rerun.`);
+  return target;
+}
+
+// --- Minimal MCP stdio client for StudioMCP (the MCP bridge to the running Studio, not Studio itself).
+export class StudioClient {
+  constructor(command = MCP) {
+    this.process = spawn(command, [], { stdio: ['pipe', 'pipe', 'ignore'] });
+    this.pending = new Map();
+    this.nextId = 0;
+    let buffer = '';
+    this.process.stdout.on('data', (chunk) => {
+      buffer += chunk;
+      for (let at; (at = buffer.indexOf('\n')) >= 0; ) {
+        const line = buffer.slice(0, at);
+        buffer = buffer.slice(at + 1);
+        if (!line.trim()) continue;
+        const message = JSON.parse(line);
+        this.pending.get(message.id)?.(message);
+        this.pending.delete(message.id);
+      }
+    });
+  }
+  rpc(method, params, timeoutMs = 120000) {
+    const id = ++this.nextId;
+    return new Promise((done, fail) => {
+      const timer = setTimeout(() => fail(new Error(`MCP ${method} timed out`)), timeoutMs);
+      this.pending.set(id, (message) => {
+        clearTimeout(timer);
+        message.error ? fail(new Error(message.error.message)) : done(message.result);
+      });
+      this.process.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+  }
+  async init() {
+    await this.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'studio-test', version: '1' } });
+    this.process.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+  }
+  async call(name, params = {}, timeoutMs) {
+    const result = await this.rpc('tools/call', { name, arguments: this.id ? { studio_id: this.id, ...params } : params }, timeoutMs);
+    const text = (result.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    if (result.isError) throw new Error(`${name}: ${text.slice(0, 2000)}`);
+    return { text, content: result.content ?? [] };
+  }
+  close() {
+    this.process.kill();
+  }
+}
+
+// --- Luau transport. Every step is wrapped with the harness and returns a marked JSON result.
+let harnessText;
+function wrap(code) {
+  harnessText ??= readFileSync('tests/e2e/_harness.luau', 'utf8');
+  return `${harnessText}
+local __ok, __value = pcall(function()
+${code}
+end)
+local HttpService = game:GetService("HttpService")
+local okEncode, encoded = pcall(HttpService.JSONEncode, HttpService, { ok = __ok, value = if __ok then __value else nil, error = if __ok then nil else tostring(__value) })
+return "@@QA" .. (if okEncode then encoded else HttpService:JSONEncode({ ok = __ok, value = tostring(__value), error = if __ok then nil else tostring(__value) })) .. "QA@@"`;
+}
+export function decode(text) {
+  const match = text.match(/@@QA([\s\S]*)QA@@/);
+  if (!match) return { ok: false, error: `no result marker in: ${text.slice(0, 500)}` };
+  return JSON.parse(match[1]);
+}
+async function luau(client, dm, code, timeoutMs = 180000) {
+  return decode((await client.call('execute_luau', { datamodel_type: dm, code: wrap(code) }, timeoutMs)).text);
+}
+
+// Bulk results go through Studio's log file, not the execute_luau reply (size-capped) and not localhost HTTP
+// (the Assistant HTTP allowlist refuses it). Log lines are cut at ~1000 chars, so the JSON is printed in
+// 800-char chunks with a unique tag and reassembled from ~/Library/Logs/Roblox/*_last.log.
+const LOGS = resolve(homedir(), 'Library/Logs/Roblox');
+async function bulk(client, dm, code) {
+  const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const reply = await luau(
+    client,
+    dm,
+    `local value = (function()
+${code}
+end)()
+local json = game:GetService("HttpService"):JSONEncode(value)
+local n = 0
+for i = 1, #json, 800 do
+	n += 1
+	print("QABULK|${tag}|" .. n .. "|" .. string.sub(json, i, i + 799))
+end
+print("QABULK|${tag}|END|" .. n .. "|" .. #json)
+return n`,
+  );
+  if (!reply.ok) throw new Error(`bulk ${dm}: ${reply.error}`);
+  const since = Date.now() - 3600e3;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const chunks = new Map();
+    let end = null;
+    for (const name of readdirSync(LOGS).filter((n) => n.endsWith('_last.log'))) {
+      const file = join(LOGS, name);
+      if (statSync(file).mtimeMs < since) continue;
+      for (const line of readFileSync(file, 'utf8').split('\n')) {
+        const at = line.indexOf(`QABULK|${tag}|`);
+        if (at < 0) continue;
+        const [, , index, a, b] = line.slice(at).split('|');
+        if (index === 'END') end = { count: Number(a), length: Number(b) };
+        else chunks.set(Number(index), line.slice(at).split('|').slice(3).join('|'));
+      }
+    }
+    if (end && chunks.size === end.count) {
+      const json = Array.from({ length: end.count }, (_, i) => chunks.get(i + 1)).join('');
+      if (json.length === end.length) return JSON.parse(json);
+    }
+    await sleep(500);
+  }
+  throw new Error(`bulk ${dm}: tag ${tag} never complete in ${LOGS}`);
+}
+
+// Sync proof, Studio == disk: hash every Rojo-mapped script on both sides. Read-only in the Edit datamodel.
+async function syncCheck(client) {
+  const made = spawnSync('rojo', ['sourcemap', 'default.project.json', '--output', 'sourcemap.json'], { stdio: 'inherit' });
+  if (made.status !== 0) throw new Error('rojo sourcemap failed');
+  const sourcemap = JSON.parse(readFileSync('sourcemap.json', 'utf8'));
+  return compareManifests(diskManifest(sourcemap), await bulk(client, 'Edit', studioManifestLuau(services(sourcemap))));
+}
+
+// Console errors/warnings logged since a wall-clock time (LogService entries carry a Unix timestamp), so boot
+// errors raised before the step's datamodel existed still count.
+const logsSince = (seconds) => `local out = {}
+for _, entry in game:GetService("LogService"):GetLogHistory() do
+	if entry.timestamp >= ${Math.floor(seconds)} and (entry.messageType == Enum.MessageType.MessageError or entry.messageType == Enum.MessageType.MessageWarning) then
+		table.insert(out, { type = entry.messageType.Name, message = string.sub(entry.message, 1, 600) })
+	end
+end
+return out`;
+
+// Which Play datamodels exist. Play is on with both; off with neither (after a Kick the Client can go first).
+async function playModels(client) {
+  const state = (await client.call('get_studio_state')).text;
+  return { client: /\bClient\b/.test(state), server: /\bServer\b/.test(state) };
+}
+async function inPlayState(client, on) {
+  const dm = await playModels(client);
+  return on ? dm.client && dm.server : !dm.client && !dm.server;
+}
+async function setPlay(client, on) {
+  if (await inPlayState(client, on)) return;
+  try {
+    await client.call('start_stop_play', { is_start: on });
+  } catch (error) {
+    // Studio answers before a slow Play start completes; the poll below waits for it.
+    if (!/hasn't finished yet/.test(error.message)) throw error;
+  }
+  let reached = false;
+  for (let i = 0; i < 240 && !reached; i++) {
+    reached = await inPlayState(client, on);
+    if (!reached) await sleep(500);
+  }
+  if (!reached) throw new Error(`Play never ${on ? 'started' : 'stopped'}`);
+  if (on) {
+    const ready = await luau(client, 'Client', `H.waitFor("ClientReady", 90, function() return H.player():GetAttribute("ClientReady") end) return true`);
+    if (!ready.ok) throw new Error(`client never became ready: ${ready.error}`);
+  }
+}
+
+const allowed = (entry, patterns) => patterns.some((pattern) => new RegExp(pattern).test(entry.message));
+
+async function runScenario(client, scenario, context) {
+  const started = Date.now();
+  const result = { id: scenario.id, status: 'pass', durationMs: 0, steps: [], errors: { Server: [], Client: [] }, captures: [] };
+  const fail = (message) => {
+    result.status = 'fail';
+    result.failure ??= message;
+    (result.failures ??= []).push(message);
+  };
+  try {
+    // Leading Edit steps run before Play starts (the Edit datamodel is gone during Play).
+    const lead = scenario.items.findIndex((item) => item.kind !== 'step' || item.dm !== 'Edit');
+    const first = lead === -1 ? scenario.items.length : lead;
+    if (scenario.fresh || first > 0) await setPlay(client, false);
+    let since = Date.now() / 1000 - 1;
+    for (const [index, item] of scenario.items.entries()) {
+      if (index === first && scenario.play) {
+        since = Date.now() / 1000 - 1;
+        await setPlay(client, true);
+      }
+      if (item.kind === 'capture') {
+        const shot = await client.call('screen_capture', { capture_id: `${scenario.id}-${item.name}` });
+        const image = shot.content.find((c) => c.type === 'image');
+        if (!image) {
+          fail(`capture ${item.name}: no image returned`);
+          continue;
+        }
+        const path = `${context.dir}/${scenario.id}-${item.name}.png`;
+        writeFileSync(path, Buffer.from(image.data, 'base64'));
+        result.captures.push(path);
+        continue;
+      }
+      const stepStarted = Date.now();
+      const outcome = await luau(client, item.dm, item.code.join('\n'));
+      result.steps.push({ dm: item.dm, label: item.label, ok: outcome.ok, ms: Date.now() - stepStarted, value: outcome.value, error: outcome.error });
+      if (!outcome.ok) {
+        fail(`${item.dm} ${item.label}: ${outcome.error}`);
+        break;
+      }
+    }
+    if (scenario.play) {
+      for (const dm of ['Server', 'Client']) {
+        const logs = await luau(client, dm, logsSince(since));
+        if (!logs.ok) {
+          fail(`${dm} console read: ${logs.error}`);
+          continue;
+        }
+        const entries = (logs.value ?? []).filter((entry) => !allowed(entry, context.allow));
+        result.errors[dm] = entries;
+        if (entries.length) fail(`${entries.length} unexpected ${dm} console error/warning(s): ${entries[0].message}`);
+      }
+    }
+  } catch (error) {
+    fail(error.message);
+  }
+  result.durationMs = Date.now() - started;
+  return result;
+}
+
+// Infra flake: Studio's asset delivery intermittently refuses a session's assets. True only when every failure
+// of the scenario is a console error and every console entry is that refusal.
+const ASSET_AUTH = /User is not authorized to access Asset|Requester does not have permission for Asset/;
+export function isAssetAuthFlake(result) {
+  if (result.status !== 'fail') return false;
+  const entries = [...(result.errors?.Server ?? []), ...(result.errors?.Client ?? [])];
+  const failures = result.failures ?? [result.failure];
+  return entries.length > 0 && entries.every((entry) => ASSET_AUTH.test(entry.message)) && failures.every((f) => /^\d+ unexpected (Server|Client) console error/.test(f ?? ''));
+}
+
+// The run itself, on a connected MCP client. Nothing before the sync proof changes Studio: list (read), select
+// (refuses Play / ambiguity), sync proof (read-only Edit Luau). Play is started only after a passing proof, and
+// stopped at the end only because the target was in Edit when the run began.
+export async function run({ client, scenarios, studioName, dir, allow, sync = syncCheck, log = console.log }) {
+  const report = { status: 'pass', studio: null, sync: null, scenarios: [] };
+  let started = false;
+  try {
+    const target = selectStudio(JSON.parse((await client.call('list_roblox_studios')).text).studios ?? [], studioName);
+    client.id = target.id;
+    report.studio = target.name;
+    log(`studio:test on "${target.name}" (${scenarios.length} scenario${scenarios.length === 1 ? '' : 's'})`);
+    report.sync = await sync(client);
+    const s = report.sync;
+    log(`sync ${s.ok ? 'OK' : 'MISMATCH'}: ${s.scripts} scripts (${s.unverified} presence-only), missing ${s.missing.length}, extra ${s.extra.length}, dupes ${s.dupes.length}, different ${s.mismatched.length}`);
+    if (!s.ok) {
+      const sample = [...s.missing.map((p) => `missing ${p}`), ...s.extra.map((p) => `extra ${p}`), ...s.dupes.map((p) => `dupe ${p}`), ...s.mismatched.map((p) => `different ${p}`)];
+      throw new Error(`Studio is not running the files on disk (open roblox-starter, connect Rojo to this checkout): ${sample.slice(0, 8).join('; ')}`);
+    }
+    started = true;
+    for (const scenario of scenarios) {
+      const attempt = async () => {
+        const outcome = await runScenario(client, scenario, { dir, allow });
+        // The player is gone: never hand a disconnected session to the next scenario or retry.
+        if (scenario.leaves) await setPlay(client, false);
+        return outcome;
+      };
+      let result = await attempt();
+      for (let retry = 0; retry < 3 && isAssetAuthFlake(result); retry++) {
+        log(`RETRY ${result.id}: asset authorization refused (infra): ${result.failure}`);
+        const first = result.retriedAfter ?? result.failure;
+        await sleep(5000);
+        result = await attempt();
+        result.retriedAfter = first;
+      }
+      if (isAssetAuthFlake(result)) result.classification = 'infra';
+      report.scenarios.push(result);
+      writeFileSync(`${dir}/report.json`, JSON.stringify({ ...report, status: 'incomplete' }, null, 2));
+      const label = result.status === 'pass' ? 'PASS' : result.classification === 'infra' ? 'FAIL(infra)' : 'FAIL';
+      log(`${label} ${result.id} (${(result.durationMs / 1000).toFixed(1)} s)${result.failure ? `: ${result.failure}` : ''}${result.captures.length ? ` captures: ${result.captures.join(', ')}` : ''}`);
+    }
+  } catch (error) {
+    report.status = 'fail';
+    report.failure = error.message;
+  } finally {
+    if (started) {
+      try {
+        await setPlay(client, false);
+      } catch (error) {
+        report.status = 'fail';
+        report.failure ??= `stop Play: ${error.message}`;
+      }
+    }
+  }
+  if (report.scenarios.some((s) => s.status !== 'pass') || report.scenarios.length !== scenarios.length) report.status = 'fail';
+  return report;
+}
+
+function option(args, name) {
+  const at = args.indexOf(name);
+  if (at < 0) return undefined;
+  const value = args[at + 1];
+  if (!value || value.startsWith('--')) throw new Error(`${name} needs a value`);
+  return value;
+}
+
+function seatCli(args) {
+  const action = args[0];
+  const owner = option(args, '--owner');
+  if (action === 'status') return console.log(JSON.stringify(seat.status()));
+  if (action === 'acquire' || action === 'release') {
+    const result = seat[action]({ owner });
+    if (!result.ok) throw new Error(result.message);
+    return console.log(`${action} studio seat: ${owner}`);
+  }
+  throw new Error('Usage: pnpm run studio:test seat <acquire|release|status> --owner <name>');
+}
+
+async function main(args) {
+  process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+  process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
+  if (args[0] === 'seat') return seatCli(args.slice(1));
+  const known = new Set(['--only', '--studio']);
+  for (const arg of args) if (arg.startsWith('--') && !known.has(arg)) throw new Error(`Unknown option ${arg} (--only a,b | --studio <name>; --affected arrives with ticket 08)`);
+  const only = option(args, '--only')?.split(',');
+  const ids = scenarioIds();
+  const unknown = (only ?? []).filter((id) => !ids.includes(id));
+  if (unknown.length) throw new Error(`Unknown scenario id(s): ${unknown.join(', ')} (have: ${ids.join(', ')})`);
+  const scenarios = ids.filter((id) => !only || only.includes(id)).map((id) => parseScenario(id, readFileSync(`tests/e2e/${id}.luau`, 'utf8')));
+  preflight();
+  // STUDIO_SEAT_OWNER: run inside a seat the caller already holds; the caller releases it.
+  const callerSeat = process.env.STUDIO_SEAT_OWNER;
+  const owner = callerSeat || `studio-test:${process.pid}:${new Date().toISOString()}`;
+  if (callerSeat) {
+    const holder = seat.status();
+    if (holder?.owner !== callerSeat) throw new Error(`STUDIO_SEAT_OWNER=${callerSeat} but the seat is held by ${holder?.owner ?? 'nobody'}`);
+  } else {
+    const held = seat.acquire({ owner, pid: process.pid });
+    if (!held.ok) throw new Error(held.message);
+    if (held.reclaimed) console.log(`reclaimed the Studio seat from ${held.reclaimed.owner} (process gone)`);
+  }
+  const runId = new Date().toISOString().replace(/[:.]/g, '-');
+  const dir = `qa/runs/${runId}`;
+  mkdirSync(dir, { recursive: true });
+  const client = new StudioClient();
+  let report;
+  try {
+    await client.init();
+    report = await run({ client, scenarios, studioName: option(args, '--studio'), dir, allow: JSON.parse(readFileSync('qa/console-allow.json', 'utf8')).patterns });
+  } catch (error) {
+    report = { status: 'fail', failure: error.message, scenarios: [] };
+  } finally {
+    client.close();
+    if (!callerSeat) seat.release({ owner });
+  }
+  Object.assign(report, { runId, treeHash: treeHash(), partial: Boolean(only), finishedAt: new Date().toISOString() });
+  writeFileSync(`${dir}/report.json`, JSON.stringify(report, null, 2));
+  if (report.failure) console.error(report.failure);
+  console.log(`${report.status.toUpperCase()} run ${runId}: ${dir}/report.json`);
+  process.exitCode = report.status === 'pass' ? 0 : 1;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

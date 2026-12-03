@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Agent working rules: tiers, routing, brief template, owners map)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] The runner never starts a Studio process; it refuses to run when no synced Studio is open
 - [ ] A sync proof fails the run when Studio is not running the files on disk

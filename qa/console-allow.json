@@ -1,0 +1,11 @@
+{
+  "why": "Console lines expected in an unpublished solo Studio (docs/testing.md). Every entry needs a reason; never allow a gameplay error. DataService/LeaderboardService: DataStores are unavailable without API access, the game falls back to mock data and a server-only board by design. Marketplace/Group/Badge/Policy/Social: these services refuse an unpublished place.",
+  "patterns": [
+    "\\[DataService\\] DataStores unavailable .*using mock data",
+    "\\[LeaderboardService\\] DataStores unavailable; showing this server only",
+    "NoAccess|Studio access to APIs is not allowed",
+    "ProfileStore.*(mock|Mock|Studio)",
+    "MarketplaceService|GetProductInfo|ProductInfo",
+    "GroupService|BadgeService|PolicyService|SocialService"
+  ]
+}

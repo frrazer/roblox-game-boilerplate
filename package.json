@@ -12,6 +12,9 @@
     "test": "node scripts/project.mjs test",
     "check": "node scripts/project.mjs check",
     "doctor": "node scripts/project.mjs doctor",
-    "setup:art": "node scripts/project.mjs setup:art"
+    "setup:art": "node scripts/project.mjs setup:art",
+    "studio:test": "node scripts/studio-test.mjs",
+    "level:prove": "node tools/platformer/cli.mjs prove",
+    "platformer:removable": "node tools/platformer/cli.mjs removable"
   }
 }

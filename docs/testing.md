@@ -4,6 +4,20 @@
 
 Local tests cover pure modules, plus real server services loaded through `tests/lib/harness.luau` with stubbed engine, data and dependency services. Engine-dependent behavior (physics, replication, UI) requires Studio; Lune is not a Roblox server emulator.
 
+## Automated Studio scenarios
+
+`pnpm run studio:test` runs the `tests/e2e` scenarios in the owner's already open, logged-in Studio through Studio's MCP server. It never launches Studio or runs the Studio CLI: that logged the owner out before. Before any Play it proves Studio runs the files on disk (sync proof) and refuses otherwise; it takes the machine-wide Studio seat so two agents never drive Studio at once. Workers run `--only <id>,<id>` (T2); the full run is the integrator's (T3). How to write and read scenarios: [roblox-qa](../.agents/skills/roblox-qa/SKILL.md).
+
+Live run (owner or integrator; macOS):
+
+1. `pnpm run build`, then open `build/starter.rbxlx` in Studio yourself (logged in) and confirm the window holds this starter (step 1 below). No other place may be connected, or pass `--studio <part of its name>`. Leave it in Edit mode.
+2. `pnpm run dev` in this checkout and connect the Studio Rojo plugin to localhost:34873. Do not edit mapped scripts in Studio afterwards.
+3. Check nobody holds the seat: `pnpm run studio:test seat status` prints `null`, or the holder to wait for.
+4. `pnpm run studio:test --only boot-to-menu`. Expect `sync OK: ...`, `PASS boot-to-menu ... captures: qa/runs/<run>/boot-to-menu-menu.png` and `PASS run <run>`; the runner stops the Play it started.
+5. Open the capture: the loading screen is gone and the Hud (coin counter, buttons) is on screen; the daily reward window may be open on top. Report the run id and capture path.
+
+A refusal names its cause: `No Roblox Studio is running`, `in Play mode` (stop Play yourself; the runner never stops a Play it did not start), `connected Studio places` (pick one with `--studio`), `auto-recovery copy`, `not running the files on disk` (reconnect Rojo to this checkout), `Studio seat held by` (wait; never steal or delete the lease). Never kill a running `studio:test`: let it finish, its seat frees itself when the process ends. Without a seat or a synced Studio, stop at T1 and report "T2 pending: <ids>".
+
 ## First Studio smoke test
 
 1. Build, open build/starter.rbxlx in a separate Studio window, and connect Rojo on localhost:34873. The file name is distinct on purpose: other projects also build a `game.rbxlx`, and opening the wrong one lets Rojo inject this starter into another game.

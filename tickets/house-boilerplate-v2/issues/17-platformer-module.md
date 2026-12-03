@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Headless service harness and pre-commit check)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] The core game runs with the module removed
 - [ ] Respawn returns the player to the start of the current stage (headless-tested)

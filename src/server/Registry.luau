@@ -29,4 +29,11 @@ local services: { Lifecycle.System } = {
 	require(script.Parent.Services.ComponentService),
 }
 
+-- Optional genre module (docs/features/platformer.md): registered only when its folder exists, so
+-- deleting the module needs no edit here.
+local platformer = script.Parent.Services:FindFirstChild("PlatformerService")
+if platformer and platformer:IsA("ModuleScript") then
+	table.insert(services, (require :: any)(platformer))
+end
+
 return services

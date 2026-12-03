@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Studio scenario runner with a boot-to-menu scenario)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] All game code reports through the one module, never the analytics service directly
 - [ ] Event shaping is covered by a headless test

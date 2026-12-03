@@ -51,6 +51,7 @@ function UIController.Open(_self: any, name: string)
 		end
 	end
 	opened[name] = true
+	Packets.ScreenOpened:Fire(name)
 	if screen.Modal then
 		registry.SoundController:PlaySfx("Open")
 	end

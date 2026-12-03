@@ -1,10 +1,12 @@
 --!strict
 
--- Thin wrapper over Roblox AnalyticsService (results: Creator Dashboard > Analytics).
+-- The one reporting module: all game code reports analytics here, never to AnalyticsService
+-- directly (tests/telemetry.luau fails otherwise). Results: Creator Dashboard > Analytics.
 -- Roblox records these only from published servers. In Studio every event is printed
 -- as "[Analytics] ..." instead, so playtests can check that events fire at the right time.
 local AnalyticsService = game:GetService("AnalyticsService")
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
@@ -14,11 +16,21 @@ local ONBOARDING = { "Joined", "FirstCoin", "OpenedShop", "FirstPurchase" }
 -- Recurring shop funnel: one session per shop opening.
 local SHOP_STEPS = { "Opened", "Purchased" }
 local CURRENCY = "Coins"
+-- Screens a client may report (UIController reports every screen it opens through the ScreenOpened
+-- packet). Unknown names are dropped so clients cannot flood the dashboard with made-up values; add a
+-- screen here when UIController gains one (tests/telemetry.luau checks they match).
+local SCREENS =
+	{ "Hud", "Notifications", "Tutorial", "Shop", "Inventory", "Rewards", "Settings", "DailyReward" }
+local NONE = "None"
+
+-- Where a player is right now, sent as the departure point when the session ends.
+type Session = { Started: number, Screen: string, Stage: string, Step: string }
 
 local TelemetryService = { Name = "TelemetryService", Dependencies = { "DataService" } }
 local services: { [string]: any } = {}
 local sentOnboarding: { [Player]: { [number]: true } } = {}
 local shopSessions: { [Player]: string } = {}
+local sessions: { [Player]: Session } = {}
 local connections: { { Disconnect: (self: any) -> () } } = {}
 local studio = RunService:IsStudio()
 
@@ -42,6 +54,10 @@ function TelemetryService.Onboarding(_self: any, player: Player, stepName: strin
 		return
 	end
 	sent[step] = true
+	local session = sessions[player]
+	if session then
+		session.Step = stepName
+	end
 	send(`onboarding {step} {stepName}`, function()
 		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName)
 	end)
@@ -107,12 +123,78 @@ function TelemetryService.ShopStep(_self: any, player: Player, stepName: string,
 	end)
 end
 
+local function field(index: number): string
+	return (Enum.AnalyticsCustomFieldKeys :: any)[`CustomField0{index}`].Name
+end
+
+local function sessionStart(player: Player)
+	if sessions[player] then
+		return
+	end
+	sessions[player] = { Started = os.time(), Screen = "Loading", Stage = NONE, Step = NONE }
+	send("session start", function()
+		AnalyticsService:LogCustomEvent(player, "SessionStart", 1)
+	end)
+end
+
+-- SessionEnd: value = seconds played; fields = last screen, last stage, last onboarding step.
+local function sessionEnd(player: Player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	sessions[player] = nil
+	local duration = math.max(0, os.time() - session.Started)
+	send(`session end {duration} {session.Screen} {session.Stage} {session.Step}`, function()
+		AnalyticsService:LogCustomEvent(player, "SessionEnd", duration, {
+			[field(1)] = session.Screen,
+			[field(2)] = session.Stage,
+			[field(3)] = session.Step,
+		})
+	end)
+end
+
+-- A screen the player opened. Safe to call with a client-sent name: unknown names are ignored.
+function TelemetryService.ScreenOpened(_self: any, player: Player, screen: string)
+	local session = sessions[player]
+	if not session or not table.find(SCREENS, screen) then
+		return
+	end
+	session.Screen = screen
+	send(`screen {screen}`, function()
+		AnalyticsService:LogCustomEvent(player, "ScreenOpened", 1, { [field(1)] = screen })
+	end)
+end
+
+-- A stage (level, checkpoint) the player reached: progression path "Stage", level = its number.
+function TelemetryService.StageReached(_self: any, player: Player, level: number, stageName: string?)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	session.Stage = if stageName then `{level} {stageName}` else tostring(level)
+	send(`stage {session.Stage}`, function()
+		AnalyticsService:LogProgressionEvent(
+			player,
+			"Stage",
+			Enum.AnalyticsProgressionType.Start,
+			level,
+			stageName
+		)
+	end)
+end
+
 function TelemetryService.Init(_self: any, registry: { [string]: any })
 	services = registry
 end
 
 function TelemetryService.Start(_self: any)
 	local dataService = services.DataService
+	table.insert(connections, Players.PlayerAdded:Connect(sessionStart) :: any)
+	table.insert(connections, Players.PlayerRemoving:Connect(sessionEnd) :: any)
+	for _, player in Players:GetPlayers() do
+		sessionStart(player)
+	end
 	dataService.PlayerLoaded:Connect(function(player: Player)
 		sentOnboarding[player] = {}
 		TelemetryService:Onboarding(player, "Joined")
@@ -128,9 +210,19 @@ function TelemetryService.Start(_self: any)
 			TelemetryService:ShopStep(player, "Opened")
 		end) :: any
 	)
+	table.insert(
+		connections,
+		Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
+			TelemetryService:ScreenOpened(player, screen)
+		end) :: any
+	)
 end
 
 function TelemetryService.Destroy(_self: any)
+	-- Shutdown: close every open session so its duration and departure point are not lost.
+	for player in table.clone(sessions) do
+		sessionEnd(player)
+	end
 	for _, connection in connections do
 		connection:Disconnect()
 	end

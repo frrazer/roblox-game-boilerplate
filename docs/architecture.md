@@ -48,7 +48,8 @@ The starter ships small, working features that cross every layer. Copy them as p
 | Display settings | `SettingsService` (0/1 toggles) | `SettingsController` (LowGraphics, ReduceMotion via `Effects.Reduced`), Settings toggle rows | `Settings.LowGraphics`, `Settings.ReduceMotion` | `ui/Settings.model.json` |
 | Screen fitting | none | `UIController/DeviceScale.luau` resizes every `DeviceScale` UIScale | none | `DesignWidth`/`DesignHeight` attributes from `build_ui.py` |
 | Studio test commands | `Services/DebugService/` | chat | none | none |
-| Analytics | `TelemetryService` (onboarding funnel, Shop funnel, coin economy, custom events) | Shop sends `ShopOpened` | none | none |
+| Analytics | `TelemetryService` (session start/end with departure point, screens, stages, onboarding funnel, Shop funnel, coin economy, custom events; [features/analytics.md](features/analytics.md)) | `UIController:Open` sends `ScreenOpened`; Shop sends `ShopOpened` | `ScreenOpened`, `ShopOpened` packets, `SCREENS` allowlist | none |
+| Platformer (genre module, optional) | `Services/PlatformerService/` (stages, checkpoints, death, respawn; Greybox from level data), calls `TelemetryService:StageReached` | `Controllers/PlatformerController.luau` (current pad outline) | `src/shared/Platformer/` (Config, Stages and Reach pure, `Levels/Sample.luau`), `PlatformerStage` attribute; [features/platformer.md](features/platformer.md) | Greybox built in code; `tools/platformer/` Plans |
 
 **Dependencies between examples.** Delete in this order, or fix the listed references first:
 
@@ -70,7 +71,8 @@ The starter ships small, working features that cross every layer. Copy them as p
 | Playtime gifts | Hud `GiftButton` and its block in `Hud.luau`, `ClaimPlaytimeGift`, `PlaytimeGifts` asserts |
 | Premium bonus | `CoinReward.Bonus` premium argument in `Coin.luau`, Rewards `PremiumRow` |
 | Live moderation, error reporting, soft shutdown | Nothing else; each is self-contained (remove the service, its config and its registry line; `ReportError` and its `AppController` block for errors) |
-| Analytics | Every `services.TelemetryService` call (Coin, ShopService, DailyRewardService, Products) and its Dependencies entries, the `ShopOpened` packet and its call in `Shop.luau`, `tests/telemetry.luau` |
+| Analytics | Every `services.TelemetryService` call (Coin, ShopService, DailyRewardService, Products, PlatformerService) and its Dependencies entries, the `ShopOpened` packet and its call in `Shop.luau`, the `ScreenOpened` packet and its call in `UIController/init.luau`, `tests/telemetry.luau`, `tests/e2e/analytics-session.luau` |
+| Platformer | Nothing else: delete `src/shared/Platformer/`, `Services/PlatformerService/`, `Controllers/PlatformerController.luau`, `tools/platformer/`, the `tests/platformer*.luau` files and their lines in `tests/run.luau`, and the `level:prove`/`platformer:removable` scripts. `pnpm run platformer:removable` proves it |
 | Coins | `Cash` stays: Shop, Daily reward, Leaderboard and Robux packs use it |
 
 After deleting, run `pnpm run check`: a leftover reference fails the strict type check, the Lune tests or the boot-time dependency check. When removing a `PlayerData` field, never reject old saves that still contain it: `Validate` only checks known keys.
@@ -101,8 +103,11 @@ Rules these examples follow, and new features must too:
 | `:ShopStep(player, step, itemId?)` | Funnels, `Shop` | `Opened` (new session per opening), `Purchased` with the item |
 | `:Economy(player, "Source"/"Sink", amount, transactionType, sku)` | Economy, currency `Coins` | coin pickup (Gameplay), daily reward (TimedReward), shop purchase (Shop), coin pack (IAP) |
 | `:Custom(player, name, value?)` | Custom events | `DailyStreak` with the streak day |
+| `SessionStart` / `SessionEnd` (automatic on join and leave, and on shutdown) | Custom events | duration in seconds; fields: last screen, last stage, last onboarding step (departure point) |
+| `:ScreenOpened(player, screen)` | Custom events | every screen `UIController` opens, via the `ScreenOpened` packet; names outside `SCREENS` are dropped |
+| `:StageReached(player, level, name?)` | Progression, `Stage` | each new platformer stage (`PlatformerService:Checkpoint`) |
 
-Log every change of the currency through `:Economy`, or the economy charts drift from reality. Steps are fixed lists at the top of `TelemetryService.luau`; append new steps at the end, never renumber. Calls are server-only, never yield and never throw. Do not send personal data in custom fields.
+Event list, departure point and tests: [features/analytics.md](features/analytics.md). Optional modules call TelemetryService, never the reverse, so they stay removable. Log every change of the currency through `:Economy`, or the economy charts drift from reality. Steps are fixed lists at the top of `TelemetryService.luau`; append new steps at the end, never renumber. Calls are server-only, never yield and never throw. Do not send personal data in custom fields.
 
 ### Studio test commands
 

@@ -19,3 +19,6 @@ work/
 **/LOCAL.md
 **/__pycache__/
 *.pyc
+
+# Studio scenario runs (pnpm run studio:test): reports and captures, per run
+/qa/runs/

@@ -1,0 +1,43 @@
+// Scenario discovery and the content hash of everything a Studio run proves: every Rojo-mapped path plus the
+// runner, scenarios and console policy. `pnpm run studio:test` writes it into each report; the gate (ticket 08)
+// will compare it with the current tree.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Include the policy and every runner: changing the judge invalidates evidence.
+export const QA_PATHS = ['scripts', 'package.json', 'default.project.json', 'tests/e2e', 'qa/console-allow.json'];
+
+export function mappedPaths(project = JSON.parse(readFileSync('default.project.json', 'utf8'))) {
+  const paths = [];
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (typeof node.$path === 'string') paths.push(node.$path);
+    for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child);
+  };
+  walk(project.tree);
+  return paths;
+}
+
+function files(path, out) {
+  if (!existsSync(path)) return;
+  if (statSync(path).isDirectory()) {
+    for (const name of readdirSync(path).sort()) if (name !== '.DS_Store') files(join(path, name), out);
+  } else out.push(path);
+}
+
+export function treeHash() {
+  const list = [];
+  for (const path of [...mappedPaths(), ...QA_PATHS]) files(path, list);
+  const hash = createHash('sha256');
+  for (const file of [...new Set(list)].sort()) hash.update(file).update('\0').update(readFileSync(file)).update('\0');
+  return hash.digest('hex');
+}
+
+// Every tests/e2e/<id>.luau except helpers (leading underscore).
+export function scenarioIds(dir = 'tests/e2e') {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.luau') && !name.startsWith('_'))
+    .map((name) => name.slice(0, -5))
+    .sort();
+}
