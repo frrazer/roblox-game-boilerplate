@@ -18,6 +18,7 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 	local root = props.Root
 	local shown: { Types.Handle } = {}
 	local fit: Types.Fit? = nil
+	local max = props.Max
 
 	local function place()
 		local current = fit
@@ -25,7 +26,7 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 			return
 		end
 		local _, _, capacity = Layout.Toasts(current, #shown)
-		local limit = math.min(capacity, props.Max or capacity)
+		local limit = math.min(capacity, max or capacity)
 		while #shown > limit do
 			local oldest = table.remove(shown, 1) :: Types.Handle
 			oldest:Destroy()
@@ -84,6 +85,10 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 	end
 
 	local toasts = {} :: Types.Toasts
+	function toasts.SetMax(_self: Types.Toasts, count: number)
+		max = count
+		place()
+	end
 	function toasts.Show(_self: Types.Toasts, text: string): Types.Handle
 		local handle = make(text)
 		table.insert(shown, handle)

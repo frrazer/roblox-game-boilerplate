@@ -135,7 +135,7 @@ do
 		local value = tonumber(cash.Text)
 		return value and value > before and value
 	end)
-	H.waitForToastsToClear()
+	H.checkRewardToast(menu, "Quest reward")
 	return {
 		coins = { before, after },
 		row = menu:FindFirstChild("QuestDaily", true):FindFirstChild("Text").Text,

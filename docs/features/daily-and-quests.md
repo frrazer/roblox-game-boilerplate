@@ -7,7 +7,7 @@ state and ask to claim.
 
 - **Daily reward** (`Screens/DailyReward.luau`, kit Shell, pink band): opens by itself once per session when a
   reward is waiting, or from the Hud `DailyButton`. A streak row, then the streak calendar: one row per day of
-  `GameConfig.DailyRewards` (`Day1`..`Day7`): claimed days have a check, today has the `Claim` key, later days a
+  `GameConfig.DailyRewards` (`Day1`..`Day7`): claimed days have a check, today has a gift icon and the streak summary holds the `Claim` key, later days a
   lock. A last row shows today's quest count and the `QuestsButton` key.
 - **Daily quests** (`Screens/Quests.luau`, kit Shell, blue band): the `Reset` row counts down to the next midnight
   UTC, then one row per quest (`Quest<Id>`): its title, `progress/goal` and reward, and a `Claim` key lit only when

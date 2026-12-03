@@ -25,6 +25,7 @@ local modules: { [string]: Types.ScreenModule } = {
 local UIController = {
 	Name = "UIController",
 	Dependencies = { "DataController", "SoundController" },
+	ModalChanged = Signal.new() :: Signal.Signal<boolean>,
 	-- Fired with the text of each toast; the Notifications screen displays them.
 	Notified = Signal.new() :: Signal.Signal<string>,
 }
@@ -58,6 +59,9 @@ function UIController.Open(_self: any, name: string)
 		registry.SoundController:PlaySfx("Open")
 	end
 	screen:Open()
+	if screen.Modal then
+		UIController.ModalChanged:Fire(true)
+	end
 end
 
 function UIController.Close(_self: any, name: string)
@@ -67,10 +71,22 @@ function UIController.Close(_self: any, name: string)
 	end
 	opened[name] = nil
 	screen:Close()
+	if screen.Modal then
+		UIController.ModalChanged:Fire(false)
+	end
 end
 
 function UIController.Notify(_self: any, text: string)
 	UIController.Notified:Fire(text)
+end
+
+function UIController.IsModalOpen(_self: any): boolean
+	for name in opened do
+		if screens[name].Modal then
+			return true
+		end
+	end
+	return false
 end
 
 function UIController.IsOpen(_self: any, name: string): boolean

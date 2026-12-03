@@ -1,7 +1,7 @@
 --!strict
 
 -- Daily login reward on the kit menu shell (docs/design-system.md): a streak row, then the streak calendar (one
--- row per day of GameConfig.DailyRewards: claimed with a check, today with the Claim key, later days locked) and
+-- row per day of GameConfig.DailyRewards: claimed with a check, today with a gift icon, later days locked) and
 -- a row that opens the daily quests. Opens by itself once per session when a reward is waiting. The server decides
 -- the claim; this screen only previews it with the shared rules (Utils/DailyReward).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,6 +72,15 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 				elseif state.Streak == 1 then "Streak: 1 day"
 				else `Streak: {state.Streak} days`,
 			Text = if claimable then "Claim today's reward!" else "Come back tomorrow for your next reward.",
+			Action = if claimable
+				then {
+					Name = "Claim",
+					Text = "Claim",
+					Icon = "Coin",
+					Variant = "Primary",
+					OnClick = claim,
+				}
+				else nil,
 			LayoutOrder = 0,
 		}))
 		for day, amount in GameConfig.DailyRewards do
@@ -82,15 +91,6 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 				Icon = if claimed then "Check" elseif today then "Gift" else "Lock",
 				Title = Locale.Format(nil, "DayLabel", { day }, "Day {1}"),
 				Text = `{amount} coins` .. if claimed then " - claimed" else "",
-				Action = if today
-					then {
-						Name = "Claim",
-						Text = "Claim",
-						Icon = "Coin",
-						Variant = "Primary",
-						OnClick = claim,
-					}
-					else nil,
 				LayoutOrder = day,
 			}))
 		end

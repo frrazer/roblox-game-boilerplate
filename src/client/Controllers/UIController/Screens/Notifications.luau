@@ -18,6 +18,12 @@ function Notifications.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	local trove = Trove.new()
 	local root = trove:Add(UI.Mount(gui, UI.Theme.Layer.Toast))
 	local toasts = trove:Add(UI.Toasts.new({ Root = root, Max = MAX_VISIBLE }))
+	local controller = context.Controllers.UIController
+	local function resize(modalOpen: boolean)
+		toasts:SetMax(if modalOpen then 1 else MAX_VISIBLE)
+	end
+	trove:Connect(controller.ModalChanged, resize)
+	resize(controller:IsModalOpen())
 	-- Live timers only; each removes itself, so nothing accumulates (unlike trove:Add per toast).
 	local timers: { [thread]: true } = {}
 

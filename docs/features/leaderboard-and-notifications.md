@@ -39,7 +39,7 @@ on the kit (`docs/design-system.md`); notifications never cover the touch contro
 - **Placement** (`Layout.Toasts`, pure): low on the screen, newest at the bottom, centred in the free band: right
   of the thumbstick's input frame and left of the Jump button on touch, left of the HUD key column, and under the
   top of the Jump zone on touch (the HUD keys stay above it) or in the lower half without touch. Past the screen's
-  capacity the oldest toast goes: 2 at once on the phone profiles, 4 on tablet and PC.
+  capacity the oldest toast goes: 2 at once on the phone profiles, 4 on tablet and PC. An open menu reserves one slot below its panel for the latest message.
 
 ## Tests
 
@@ -50,6 +50,5 @@ on the kit (`docs/design-system.md`); notifications never cover the touch contro
 - Studio, `--@ devices all`: `tests/e2e/leaderboard.luau` (ranked board and own rank published, walks to the
   board and triggers its prompt, checks the Shell and the rows, capture `leaderboard`, `[Analytics] screen
   Leaderboard`, closes) and `tests/e2e/notifications.luau` (three `/notify` toasts, measured against the real
-  `TouchGui` Jump button and thumbstick frame, the Hud keys and the counter, capture `toasts`). Not yet run live;
-  the `/notify` send through `TextChannel:SendAsync` from a scenario step is unproven.
+  `TouchGui` Jump button and thumbstick frame, the Hud keys and the counter, capture `toasts`).
 - Live only: the cross-server board on a published test universe, real-device touch controls.

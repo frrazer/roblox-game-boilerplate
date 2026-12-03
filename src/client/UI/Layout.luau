@@ -83,13 +83,15 @@ function Layout.Top(fit: Fit, size: Vector2, keys: { Vector2 }): Vector2
 	return Vector2.new(math.floor(math.max(margin, x)), y)
 end
 
--- THE menu panel: Theme.Menu.Width wide (narrower on a narrower area), the full height between Top and Bottom,
+-- THE menu panel: Theme.Menu.Width wide (narrower on a narrower area), with room for reward feedback below,
 -- centred, and clear of the Jump button at both sides so it stays symmetric. Returns top-left and size.
 function Layout.Panel(fit: Fit): (Vector2, Vector2)
 	local menu = Theme.Menu
 	local side = math.max(menu.Side, fit.Jump.X)
 	local width = math.min(menu.Width, fit.Area.X - 2 * side)
-	local height = fit.Area.Y - menu.Top - menu.Bottom
+	-- Leave one feedback slot below the panel, even before a reward arrives, so controls stay still.
+	local bottom = math.max(menu.Bottom, Theme.Hud.Margin + Theme.Size.Display + Theme.Hud.Gap)
+	local height = fit.Area.Y - menu.Top - bottom
 	return Vector2.new(math.floor((fit.Area.X - width) / 2), menu.Top), Vector2.new(width, height)
 end
 

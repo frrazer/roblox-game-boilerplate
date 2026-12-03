@@ -1,7 +1,7 @@
 --!strict
 
 -- THE menu shell: a modal screen is data only. The kit draws a warm scrim, the cream panel (one thick cocoa
--- outline and a hard drop edge, Layout.Panel: full safe height, never under the notch or beside the Jump button),
+-- outline and a hard drop edge, Layout.Panel: above the toast slot, clear of the notch and Jump button),
 -- a coloured title band with its icon, the white title and the red close key, and a scrolling body that stacks
 -- the handles added to it (Rows, Buttons) in LayoutOrder.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

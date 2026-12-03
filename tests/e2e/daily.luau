@@ -105,7 +105,7 @@ do
 	local text = H.check(day1:FindFirstChild("Text"), "Day1 row has no text line")
 	H.check(string.find(text.Text, "claimed", 1, true), `Day1 reads "{text.Text}", not claimed`)
 	H.check(daily:FindFirstChild("Claim", true) == nil, "a Claim key is still shown after the claim")
-	H.waitForToastsToClear()
+	H.checkRewardToast(daily, `reward: +{after - before} coins`)
 	return { coins = { before, after }, day1 = text.Text }
 end
 --@ capture claimed

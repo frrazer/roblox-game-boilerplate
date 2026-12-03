@@ -150,11 +150,36 @@ function H.tap(button)
 	input:SendMouseButton(center, Enum.UserInputType.MouseButton1, false, 0)
 end
 
-function H.waitForToastsToClear()
-	local notifications = H.player().PlayerGui:FindFirstChild("Notifications")
-	H.waitFor("toasts clear of the menu", 6, function()
-		return not notifications or not notifications:FindFirstChild("Toast", true)
+function H.checkRewardToast(menu, prefix)
+	local notifications = H.player().PlayerGui.Notifications
+	local panel = menu:FindFirstChild("Panel", true)
+	H.waitFor("visible reward notification", 3, function()
+		for _, toast in notifications:GetDescendants() do
+			if toast.Name == "Toast" and H.shown(toast) then
+				local label = toast:FindFirstChild("Label", true)
+				if label and string.find(label.Text, prefix, 1, true) then
+					return true
+				end
+			end
+		end
+		return false
 	end)
+	for _, toast in notifications:GetDescendants() do
+		if toast.Name == "Toast" and H.shown(toast) then
+			H.check(
+				toast.AbsolutePosition.Y >= panel.AbsolutePosition.Y + panel.AbsoluteSize.Y,
+				"reward toast overlaps menu"
+			)
+			for _, control in H.touchControls() do
+				local a, b = toast.AbsolutePosition, control.AbsolutePosition
+				local s, t = toast.AbsoluteSize, control.AbsoluteSize
+				H.check(
+					a.X >= b.X + t.X or b.X >= a.X + s.X or a.Y >= b.Y + t.Y or b.Y >= a.Y + s.Y,
+					"reward toast overlaps " .. control.Name
+				)
+			end
+		end
+	end
 end
 
 function H.closeDaily()

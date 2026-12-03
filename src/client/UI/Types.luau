@@ -100,6 +100,7 @@ export type ToastsProps = {
 }
 
 export type Toasts = {
+	SetMax: (self: Toasts, max: number) -> (),
 	Show: (self: Toasts, text: string) -> Handle, -- a new toast at the bottom; Destroy it to remove it
 	Destroy: (self: Toasts) -> (),
 }

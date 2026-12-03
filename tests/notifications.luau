@@ -218,8 +218,22 @@ assert(third.Instance.Position == UDim2.fromOffset(two[2].X, two[2].Y), "newest 
 first:Destroy() -- already dropped: a second Destroy is harmless
 third:Destroy()
 assert(second.Instance.Position == UDim2.fromOffset(two[2].X, two[2].Y), "the stack does not reflow")
+local latest = toasts:Show("New reward")
+toasts:SetMax(1)
+assert(
+	second.Instance.Parent == nil and latest.Instance.Parent ~= nil,
+	"opening a menu keeps the latest toast"
+)
+local panelAt, panelSize = Layout.Panel(fitNow)
+assert(panelAt.Y + panelSize.Y < slots[#slots].Y, "menu overlaps its feedback slot")
+toasts:SetMax(MAX)
+local nextToast = toasts:Show("Next")
+assert(
+	latest.Instance.Parent ~= nil and nextToast.Instance.Parent ~= nil,
+	"closing a menu restores the stack"
+)
 toasts:Destroy()
-assert(second.Instance.Parent == nil, "Destroy leaves toasts behind")
+assert(latest.Instance.Parent == nil and nextToast.Instance.Parent == nil, "Destroy leaves toasts behind")
 root:Destroy()
 
 print("PASS notifications: toasts clear of the touch controls, HUD keys and counter on 4 devices; kit stack")
