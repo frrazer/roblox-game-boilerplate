@@ -7,19 +7,20 @@
 --   Coin packs: developer products, Game passes: permanent perks (Config/Monetization, Robux).
 -- Robux prices come from Roblox at runtime; a placeholder id (0) or a missing price shows "Soon" and never
 -- prompts. The server decides every purchase: coin buys go through BuyItem, Robux prompts through PromptOffer.
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyDeal = require(ReplicatedStorage.Utils.DailyDeal)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
-local Monetization = require(ReplicatedStorage.Config.Monetization)
 local Packets = require(ReplicatedStorage.Packets)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
+-- feature: robux
+local MarketplaceService = game:GetService("MarketplaceService")
+local Monetization = require(ReplicatedStorage.Config.Monetization)
+-- end feature: robux
 
-local ROBUX = "\u{E002}"
 local MESSAGES: { [string]: string } = {
 	Ok = "Purchased!",
 	NotEnoughCash = "Not enough coins.",
@@ -32,15 +33,18 @@ local MESSAGES: { [string]: string } = {
 	TooFast = "One moment, then try again.",
 	PromptFailed = "The purchase window could not open, try again.",
 }
+
+local function clock(seconds: number): string
+	return string.format("%02d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
+end
+
+-- feature: robux
+local ROBUX = "\u{E002}"
 local NO_PRICE = "Price unavailable, try again later."
 
 type Kind = "Product" | "Pass"
 type Offer =
 	{ Kind: Kind, Name: string, Id: number, Title: string, Text: string?, Icon: string, Order: number }
-
-local function clock(seconds: number): string
-	return string.format("%02d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
-end
 
 -- The Robux offers of one Monetization list, in Order.
 local function offers(kind: Kind): { Offer }
@@ -82,6 +86,7 @@ local function offers(kind: Kind): { Offer }
 	end)
 	return list
 end
+-- end feature: robux
 
 local Shop = {}
 
@@ -103,8 +108,6 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 
 	local busy = false
 	local timerThread: thread? = nil
-	-- Robux prices by offer key, fetched once per offer: a number, false when Roblox gave none, nil while loading.
-	local prices: { [string]: number | false } = {}
 	-- Re-renders every row's button from current data; rebuilt with the body.
 	local refreshers: { () -> () } = {}
 	local dealRow: UI.Row? = nil
@@ -122,9 +125,6 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	end
 	local function owns(itemId: string): boolean
 		return data:Get({ "Inventory", itemId }) == true
-	end
-	local function ownsPass(name: string): boolean
-		return player:GetAttribute(`Pass_{name}`) == true
 	end
 	local function refreshAll()
 		for _, refresh in refreshers do
@@ -209,7 +209,13 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		return row
 	end
 
+	-- feature: robux
 	-- Robux offers ----------------------------------------------------------
+	-- Robux prices by offer key, fetched once per offer: a number, false when Roblox gave none, nil while loading.
+	local prices: { [string]: number | false } = {}
+	local function ownsPass(name: string): boolean
+		return player:GetAttribute(`Pass_{name}`) == true
+	end
 	local function key(offer: Offer): string
 		return `{offer.Kind}_{offer.Name}`
 	end
@@ -281,6 +287,7 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			end))
 		end
 	end
+	-- end feature: robux
 
 	-- Body ------------------------------------------------------------------
 	local function randomAllowed(): boolean
@@ -308,6 +315,7 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 				itemRow(`Item_{item.Id}`, item, item.Name, item.Rarity)
 			end
 		end
+		-- feature: robux
 		section("ProductsSection", "Coin", "Coin packs", "Robux, as often as you like")
 		for _, offer in offers("Product") do
 			offerRow(offer)
@@ -316,13 +324,16 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		for _, offer in offers("Pass") do
 			offerRow(offer)
 		end
+		-- end feature: robux
 	end
 	build()
 	trove:Connect(player:GetAttributeChangedSignal("PaidRandomItemsRestricted"), build)
 	trove:Connect(player:GetAttributeChangedSignal("PolicyLoaded"), build)
+	-- feature: robux
 	for name in Monetization.GamePasses do
 		trove:Connect(player:GetAttributeChangedSignal(`Pass_{name}`), refreshAll)
 	end
+	-- end feature: robux
 	trove:Add(data:Observe({ "Cash" }, refreshAll))
 	trove:Add(data:Observe({ "Inventory" }, refreshAll))
 

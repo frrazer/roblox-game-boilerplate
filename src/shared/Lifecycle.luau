@@ -4,6 +4,9 @@ export type System = {
 	Name: string,
 	-- Names of systems this one calls ({} if none). Each must be registered earlier in the registry.
 	Dependencies: { string },
+	-- Optional = { ... } (not typed, so systems without it still match): systems it calls only when the game
+	-- keeps them (removable starter features, tools/features/features.json). Each one registered must come
+	-- earlier; the caller checks it exists first: `local x = systems.X if x then ... end`.
 	-- All three hooks are required, empty when unused, so cleanup is never forgotten by omission.
 	Init: (self: any, systems: { [string]: any }) -> (),
 	Start: (self: any) -> (),
@@ -15,6 +18,10 @@ Lifecycle.__index = Lifecycle
 
 function Lifecycle.new(systems: { System })
 	local byName: { [string]: any } = {}
+	local present: { [string]: boolean } = {}
+	for _, system in systems do
+		present[system.Name] = true
+	end
 	for _, system in systems do
 		assert(type(system.Name) == "string" and #system.Name > 0, "System needs a Name")
 		assert(byName[system.Name] == nil, `Duplicate system: {system.Name}`)
@@ -33,6 +40,17 @@ function Lifecycle.new(systems: { System })
 			assert(
 				byName[dependency] ~= nil,
 				`{system.Name} depends on {dependency}, which must be registered before it`
+			)
+		end
+		local optionals = (system :: any).Optional
+		assert(
+			optionals == nil or type(optionals) == "table",
+			`{system.Name} Optional must be a table of system names`
+		)
+		for _, optional in optionals or {} do
+			assert(
+				byName[optional] ~= nil or not present[optional],
+				`{system.Name} optionally uses {optional}, which must be registered before it`
 			)
 		end
 		byName[system.Name] = system

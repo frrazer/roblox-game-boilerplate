@@ -101,14 +101,19 @@ local player = {}
 local shopType = { Name = "Shop" }
 
 -- Live server: onboarding steps are sent once, the shop funnel needs an opening first.
-local service, data, shopOpened, calls, printed = load(false)
+local service, data, _, calls, printed = load(false)
+-- What ShopService does on the ShopOpened packet (the shop feature owns it, so analytics never names it).
+local function openShop(target: any, who: any)
+	target:Onboarding(who, "OpenedShop")
+	target:ShopStep(who, "Opened")
+end
 data.PlayerLoaded:Fire(player)
 service:Onboarding(player, "FirstCoin")
 service:Onboarding(player, "FirstCoin")
 assert(#calls == 2 and calls[1][3] == 1 and calls[1][4] == "Joined" and calls[2][4] == "FirstCoin")
 service:ShopStep(player, "Purchased", "RedHat")
 assert(#calls == 2, "Purchased before Opened is ignored")
-shopOpened.OnServerEvent:Fire(player)
+openShop(service, player)
 service:ShopStep(player, "Purchased", "RedHat")
 assert(
 	calls[4][1] == "LogFunnelStepEvent"
@@ -117,7 +122,7 @@ assert(
 		and calls[4][5] == 1
 )
 assert(calls[5][4] == "guid1" and calls[5][5] == 2 and calls[5][7].Item == "RedHat")
-shopOpened.OnServerEvent:Fire(player)
+openShop(service, player)
 assert(calls[6][4] == "guid2", "each opening starts a new funnel session")
 service:Economy(player, "Sink", 3, shopType, "RedHat")
 local economy = calls[#calls]
@@ -152,7 +157,7 @@ assert(#warned == 2)
 
 -- Session: start on join, screens and stages tracked, end with duration and departure point.
 do
-	local sessionService, sessionData, sessionShop, sessionCalls, _, _, sessionScreen = load(false)
+	local sessionService, sessionData, _, sessionCalls, _, _, sessionScreen = load(false)
 	local leaver = {}
 	clock.Now = 5000
 	playersService.PlayerAdded:Fire(leaver)
@@ -163,16 +168,16 @@ do
 	)
 	sessionData.PlayerLoaded:Fire(leaver)
 	sessionService:Onboarding(leaver, "FirstCoin")
-	sessionShop.OnServerEvent:Fire(leaver)
+	openShop(sessionService, leaver)
 	local before = #sessionCalls
 	-- The client's ScreenOpened packet (UIController, every screen it opens) is forwarded to telemetry.
-	sessionScreen.OnServerEvent:Fire(leaver, "Shop")
+	sessionScreen.OnServerEvent:Fire(leaver, "Hud")
 	local screen = sessionCalls[#sessionCalls]
 	assert(
 		#sessionCalls == before + 1
 			and screen[1] == "LogCustomEvent"
 			and screen[3] == "ScreenOpened"
-			and screen[5].CustomField01 == "Shop",
+			and screen[5].CustomField01 == "Hud",
 		"a ScreenOpened packet from the client reports the screen"
 	)
 	before = #sessionCalls
@@ -197,7 +202,7 @@ do
 		"session end carries the duration in seconds"
 	)
 	assert(
-		ending[5].CustomField01 == "Shop"
+		ending[5].CustomField01 == "Hud"
 			and ending[5].CustomField02 == "3 Lava"
 			and ending[5].CustomField03 == "OpenedShop",
 		"session end carries the departure point: last screen, stage and onboarding step"

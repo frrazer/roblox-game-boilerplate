@@ -1,6 +1,6 @@
 # Feature catalog
 
-Every feature the starter ships, for agents who need to use, change or remove one. Each entry says what it does, where it lives, what to configure, how to test it in Studio and what only works on a published game. Architecture rules (services decide, controllers display, pure modules tested) are in [architecture.md](architecture.md); removal order and cross-references are in its Example features tables; art and layout rules are in [assets.md](assets.md).
+Every feature the starter ships, for agents who need to use, change or remove one. Each entry says what it does, where it lives, what to configure, how to test it in Studio and what only works on a published game. Architecture rules (services decide, controllers display, pure modules tested) are in [architecture.md](architecture.md); remove one with `pnpm run feature:remove <name>` (the list is `tools/features/features.json`; [architecture.md](architecture.md#example-features)); art and layout rules are in [assets.md](assets.md).
 
 Conventions used below: **Server** files are under `src/server`, **Client** under `src/client`, **Shared** under `src/shared`. "Inert at 0" means an id of 0 keeps the feature present but disabled until a real Creator Dashboard id is pasted.
 
@@ -53,7 +53,7 @@ The Hud dock on the right opens Shop, Inventory, Daily, Rewards and Settings (`S
 - **Server:** `ShopService` (`BuyItem` packet, `Purchasing.luau` pure; `PromptOffer` packet, `Offers.luau` pure). It checks ownership, price and the regional policy, then charges and grants in the same frame; a Robux key only asks the server to show the Roblox prompt.
 - **Also reports:** `TelemetryService:Purchase` once per granted purchase (coin item, developer product or game pass).
 - **Config:** `Config/ShopCatalog.luau` items: `Id`, `Name`, `Price`, `Order`, `Icon`, `Rarity`, optional `Effect` (see Inventory) and `Random` (see Regional policy). `GameConfig.ShopDealDiscount` sets the discount.
-- **Also triggers:** shop funnel analytics, `FirstPurchase` onboarding, badge `FirstPurchase`, quest `FirstPurchase`.
+- **Also triggers:** shop funnel analytics, `FirstPurchase` onboarding, badge `FirstPurchase`. `ShopService` also forwards the Shop's `ShopOpened` packet (shop funnel `Opened`, onboarding `OpenedShop`).
 - **Test:** `/cash 100`, buy, `/unlock`, `/reset`. Headless `tests/shop.luau`, `tests/purchases.luau`; scenario `shop` (four devices).
 
 ## Robux offers
@@ -74,14 +74,14 @@ The Hud dock on the right opens Shop, Inventory, Daily, Rewards and Settings (`S
 
 - **What:** collect pets, equip up to `EquipSlots` (3) out of an inventory of `Capacity` (50) copies; equipped pets follow their player, seen by everyone. A starter Pup is granted and equipped once on the first join. Full rules: [features/pets.md](features/pets.md).
 - **Server:** `PetService:Grant(player, id)` is the collect API for rewards, eggs and quests (returns `ok, reason`); the `EquipPet(id, on)` packet equips or unequips one copy; the team is the `EquippedPets` player attribute. Saved in `PlayerData.Pets`.
-- **Client:** `PetController` builds followers for every player from the attribute (models from `ReplicatedStorage.PetModels`, else primitive placeholders) and glides them with an idle bob.
-- **Test:** headless `tests/pets.luau`, `tests/pets-service.luau`; scenarios `inventory` (four devices) and `pet-follow`.
+- **Client:** `PetController` builds followers for every player from the attribute (models from `ReplicatedStorage.Pets.Models`, else primitive placeholders) and moves them with living motion ([features/pets.md](features/pets.md)).
+- **Test:** headless `tests/pets.luau`, `tests/pets-service.luau`, `tests/pets-living.luau`; scenarios `inventory` (four devices), `pet-follow` and `pet-closeup`.
 - **Live only:** other players seeing your pets (multi-client) and saving across rejoins (DataStores).
 
 ## Daily reward
 
 - **What:** a kit Shell window that opens by itself when a reward is waiting. A streak row, then one calendar row per day (claimed with a check, today with the Claim key, later days locked), then a row opening Daily quests. It pays `GameConfig.DailyRewards[day]`. Missing a day restarts the streak.
-- **Server:** `DailyRewardService` (`ClaimDaily`, server clock, `Utils/DailyReward.luau` pure). It also completes quest `ClaimedDaily`, awards badge `Streak7` at 7 days and reports `TelemetryService:DailyClaimed`.
+- **Server:** `DailyRewardService` (`ClaimDaily`, server clock, `Utils/DailyReward.luau` pure). It also awards badge `Streak7` at 7 days and reports `TelemetryService:DailyClaimed`.
 - **Test:** `/daily` makes it claimable again with the streak continuing. Headless: `tests/daily-reward-service.luau`; Studio: `tests/e2e/daily.luau`. Details: [features/daily-and-quests.md](features/daily-and-quests.md).
 
 ## Daily quests
@@ -183,9 +183,9 @@ Kit screens (Hud, Shop, Inventory, Daily reward, Quests, Settings, Leaderboard, 
 An omittable obby module: stages built from level data, checkpoints, death below `KillY` or on hazards, respawn at the start of the current stage. The core never names it: `Registry.luau` registers `PlatformerService` and `PlatformerController` only when their files exist, and the module depends on the core one way (`NotificationService`, `TelemetryService:StageReached`).
 
 - Files: `src/shared/Platformer/` (Config, Stages, Reach, Levels), `src/server/Services/PlatformerService/` (init, Greybox), `src/client/Controllers/PlatformerController.luau`, `tools/platformer/` (offline check and Plans).
-- Commands: `pnpm run level:prove [level] [out]` (every jump reachable, Plans SVGs into `build/plans/`), `pnpm run platformer:removable` (the core passes `check` with the module deleted).
+- Commands: `pnpm run level:prove [level] [out]` (every jump reachable, Plans SVGs into `build/plans/`), `pnpm run platformer:removable` (alias of `pnpm run feature:removable platformer`: the core passes `check` with the module removed).
 - Tests: `tests/platformer.luau`, `tests/platformer-service.luau`, `tests/platformer-fixture-impossible.luau` (headless). No Studio scenario yet.
-- Remove: delete the files above; nothing else to edit.
+- Remove: `pnpm run feature:remove platformer`.
 - Details: [features/platformer.md](features/platformer.md).
 
 ## Playtime gifts

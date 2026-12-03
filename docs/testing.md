@@ -67,10 +67,10 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
    [Roblox House Starter] Client controllers ready
    [Roblox House Starter] Player data loaded
    [Roblox House Starter] Packet round trip <n> ms
-   [DebugService] Studio commands ready: ...
+   [DebugService] Studio commands ready: cash, daily, notify, pass, pet, reset, unlock
    ```
 
-   Any `[System.Init]`/`[System.Start]` error, `[UIController] ... screen disabled` or missing line is a failure. `DataStores unavailable ... using mock data` is expected in an unpublished place.
+   With features removed, the commands line lists only the kept ones (`/cash`, `/notify`, `/reset` always). Any `[System.Init]`/`[System.Start]` error, `[UIController] ... screen disabled` or missing line is a failure. `DataStores unavailable ... using mock data` is expected in an unpublished place.
 3. Feature pass, using the Studio test commands (docs/architecture.md):
    - The loading screen fades out, then the daily reward window opens by itself. Claim it: a notification shows the coins and the counter rises.
    - Walk into a gold coin with `character_navigation`: the counter rises by one and the coin reappears after ten seconds.
@@ -80,12 +80,12 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
    - Robux keys show `Soon` while ids are 0 and tapping them notifies; with real ids they show the Roblox price and open the Roblox prompt.
    - `/pass DoubleCoins`, then pick up a coin: plus two.
    - Settings: tap Music's key; it steps to the next level (50% to 75%, 100% wraps to Off) and the music volume follows. Stop and replay: with mock data it resets, which is expected.
-   - Starter quests (top-left): claiming the daily reward and opening the shop tick their rows, notify `Quest complete` and pay; the counter reads 2/5.
+   - Tutorial (a fresh profile, or `/reset` and rejoin): the low card walks move, grab a coin (gold beam), equip a pet in Items (arrow on the Hud key, then its Equip key) and open the shop, then notifies `Tutorial complete` and pays 25 once (docs/features/tutorial.md).
    - Inventory: the starter Pup is listed and equipped and follows you. `/pet <id>` adds another; equip it and it follows too. `/unlock`, equip Speed Boots; its key reads Equipped and `Humanoid.WalkSpeed` is 24.
    - Rewards: redeem `welcome` (+50), then again (`You already used that code.`).
    - The board beside the spawn lists you with a gold medal (refreshes every minute); its `View all` prompt opens the Leaderboard menu with your rank first.
    - `/daily`, reopen Daily: day 2 is claimable. Its Quests key opens Daily quests: the `Daily` quest is done after the claim; claim it and the counter rises.
-   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `daily claimed 1`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `shop 1 Opened`, `onboarding 3 OpenedShop`, `economy Sink <price> Shop RedHat`, `purchase Item RedHat <price> Coins`, `shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
+   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `daily claimed 1`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `onboarding 3 OpenedShop`, `shop 1 Opened`, `economy Sink <price> Shop RedHat`, `purchase Item RedHat <price> Coins`, `shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
    Take a `screen_capture` of the Hud, Shop and Settings, including a narrow (mobile) viewport.
 4. Verify spawn, camera, reset and server/client startup. Stop Play afterwards.
 5. Use Studio's multi-client server test for replication, independent player data and disconnect cleanup. A solo test cannot certify multiplayer behavior.

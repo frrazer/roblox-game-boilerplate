@@ -3,11 +3,17 @@
 -- coin purchases and Robux prompts (validated, rate-limited, reported), GamePassService ownership and
 -- TelemetryService:Purchase shaping. No real prompt or purchase happens: MarketplaceService is a stub.
 local H = require("./lib/harness")
-local Offers = require("../src/server/Services/ShopService/Offers")
 local Purchasing = require("../src/server/Services/ShopService/Purchasing")
 local DailyDeal = require("../src/shared/Utils/DailyDeal")
 local RateLimit = require("../src/shared/Utils/RateLimit")
 local ShopCatalog = require("../src/shared/Config/ShopCatalog")
+
+local DAY = 86400
+local scripts: { [string]: any } = { Purchasing = Purchasing }
+local config: { [string]: any } = { GameConfig = { ShopDealDiscount = 0.3 }, ShopCatalog = ShopCatalog }
+
+-- feature: robux
+local Offers = require("../src/server/Services/ShopService/Offers")
 local Monetization = require("../src/shared/Config/Monetization")
 
 -- Test ids: the shipped config holds placeholders (0) only.
@@ -52,8 +58,9 @@ do
 		end
 	end
 end
-
-local DAY = 86400
+scripts.Offers = Offers
+config.Monetization = monetization
+-- end feature: robux
 
 local function shop(cash: number?)
 	local data = { Cash = cash or 0, Inventory = {} }
@@ -64,25 +71,20 @@ local function shop(cash: number?)
 	function passes.Owns(_self, _player, name: string): boolean
 		return passes.Owned[name] == true
 	end
-	local packets = { BuyItem = {}, PromptOffer = {} }
+	local packets = { BuyItem = {}, PromptOffer = {}, ShopOpened = { OnServerEvent = H.signal() } }
 	local clock = H.clock(DAY * 200 + 60)
 	local service = H.load("src/server/Services/ShopService/init.luau", {
 		MarketplaceService = market,
 		ReplicatedStorage = {
 			Packets = packets,
 			Utils = { DailyDeal = DailyDeal, RateLimit = RateLimit },
-			Config = {
-				GameConfig = { ShopDealDiscount = 0.3 },
-				ShopCatalog = ShopCatalog,
-				Monetization = monetization,
-			},
+			Config = config,
 		},
-	}, { os = clock.os, script = { Purchasing = Purchasing, Offers = Offers } })
+	}, { os = clock.os, script = scripts })
 	service:Init({
 		DataService = dataService,
 		TelemetryService = telemetry,
 		AchievementService = H.spy(),
-		TutorialService = H.spy(),
 		ComplianceService = H.spy(),
 		GamePassService = passes,
 	})
@@ -104,10 +106,14 @@ end
 do
 	local service, data, _, telemetry, _, packets = shop(0)
 	local player = H.player()
-	assert(
-		packets.BuyItem.OnServerInvoke and packets.PromptOffer.OnServerInvoke,
-		"both shop packets are served"
-	)
+	assert(packets.BuyItem.OnServerInvoke, "coin purchases are served")
+	-- feature: robux
+	assert(packets.PromptOffer.OnServerInvoke, "Robux prompts are served")
+	-- end feature: robux
+	packets.ShopOpened.OnServerEvent:Fire(player)
+	local opened = calls(telemetry, "ShopStep")
+	assert(#opened == 1 and opened[1][2] == "Opened", "opening the shop starts a shop funnel session")
+	assert(calls(telemetry, "Onboarding")[1][2] == "OpenedShop", "and reports the onboarding step")
 	local ok, reason = service:Buy(player, "RedHat")
 	assert(not ok and reason == "NotEnoughCash" and data.Cash == 0)
 	assert(select(2, service:Buy(player, "Nope")) == "UnknownItem")
@@ -123,6 +129,7 @@ do
 	assert(purchases[1][2] == "Item" and purchases[1][3] == "GoldenCrown" and purchases[1][4] == price)
 end
 
+-- feature: robux
 -- Robux prompts: only a known, created offer the player does not own reaches MarketplaceService.
 do
 	local service, _, market, _, passes = shop()
@@ -141,10 +148,10 @@ do
 	assert(#calls(market, "PromptGamePassPurchase") == 1)
 end
 
--- Rate limit: a burst of shop requests from one player is cut off on the server, other players are not.
+-- A burst of Robux prompts is cut off too, and shares the budget with coin purchases.
 do
-	local service, data, market, _, _, _, dataService = shop(1000)
-	local spammer, other = H.player(1), H.player(2)
+	local service, data, market = shop(1000)
+	local spammer = H.player(1)
 	local refused = 0
 	for _ = 1, 20 do
 		local _, reason = service:Prompt(spammer, "Product", "Coins100")
@@ -156,12 +163,30 @@ do
 	assert(#calls(market, "PromptProductPurchase") == 20 - refused)
 	assert(select(2, service:Buy(spammer, "RedHat")) == "TooFast", "buying shares the shop budget")
 	assert(data.Inventory.RedHat == nil)
-	assert(service:Prompt(other, "Product", "Coins100"), "the limit is per player")
+end
+-- end feature: robux
+
+-- Rate limit: a burst of shop requests from one player is cut off on the server, other players are not.
+do
+	local service, data, _, _, _, _, dataService = shop(1000)
+	local spammer, other = H.player(1), H.player(2)
+	local refused = 0
+	for _ = 1, 20 do
+		local _, reason = service:Buy(spammer, "Nope")
+		if reason == "TooFast" then
+			refused += 1
+		end
+	end
+	assert(refused >= 10, `only {refused} of 20 burst requests were refused`)
+	assert(select(2, service:Buy(spammer, "RedHat")) == "TooFast", "every shop request shares the budget")
+	assert(data.Inventory.RedHat == nil)
+	assert(select(2, service:Buy(other, "Nope")) == "UnknownItem", "the limit is per player")
 	dataService.PlayerReleasing:Fire(spammer)
-	assert(service:Prompt(spammer, "Product", "Coins100"), "a leaving player's budget is dropped")
+	assert(select(2, service:Buy(spammer, "Nope")) == "UnknownItem", "a leaving player's budget is dropped")
 	service:Destroy()
 end
 
+-- feature: robux
 -- Game passes: ownership comes from Roblox on the server, a purchase is granted and reported once.
 local function passService(ownsOnJoin: boolean, checkFails: boolean?)
 	local market = {
@@ -249,6 +274,7 @@ do
 	market.PromptGamePassPurchaseFinished:Fire(player, 11, true)
 	assert(service:Owns(player, "DoubleCoins") and #calls(telemetry, "Purchase") == 1)
 end
+-- end feature: robux
 
 -- TelemetryService:Purchase: one custom event per purchase, Robux or coins, printed in Studio.
 do

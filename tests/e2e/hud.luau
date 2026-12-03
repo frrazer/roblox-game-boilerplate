@@ -51,7 +51,28 @@ do
 
 	-- Dock order, top first (Hud.luau KEYS after the playtime gift). Keys wrap into columns on short screens, so
 	-- order is checked as reading order: a later key is lower in the same column, or in a column further left.
-	local order = { "ShopButton", "InventoryButton", "DailyButton", "RewardsButton", "SettingsButton" }
+	-- Each removable feature's key sits in its marked block (tools/features/features.json).
+	local order = {
+		-- feature: shop
+		"ShopButton",
+		-- end feature: shop
+		-- feature: inventory
+		"InventoryButton",
+		-- end feature: inventory
+		-- feature: daily
+		"DailyButton",
+		-- end feature: daily
+		-- feature: rewards
+		"RewardsButton",
+		-- end feature: rewards
+		-- feature: settings
+		"SettingsButton",
+		-- end feature: settings
+	}
+	H.check(
+		hud:GetAttribute("DockKeys") == table.concat(order, ","),
+		`Hud DockKeys {hud:GetAttribute("DockKeys")} differ from the expected keys`
+	)
 	local found = {}
 	local previous = nil
 	for _, name in order do
@@ -73,11 +94,14 @@ do
 		previous = key
 		table.insert(found, { name, size.X, size.Y })
 	end
+	-- feature: playtime
 	local gift = hud:FindFirstChild("GiftButton", true)
 	H.check(gift and gift:IsA("GuiButton"), "Hud GiftButton missing")
 	if H.shown(gift) then
 		H.check(inside(gift), "GiftButton leaves the safe area")
 	end
+	-- end feature: playtime
+	-- feature: shop
 	local sale = false
 	for _, label in hud:FindFirstChild("ShopButton", true):GetDescendants() do
 		if label:IsA("TextLabel") and label.Text == "SALE" and H.shown(label) then
@@ -85,6 +109,7 @@ do
 		end
 	end
 	H.check(sale, "Shop key has no SALE badge before the shop is opened")
+	-- end feature: shop
 	local cash = H.check(hud:FindFirstChild("CashDisplay", true), "coin counter missing")
 	H.check(H.shown(cash) and inside(cash), "coin counter not shown inside the safe area")
 	for _, control in controls do

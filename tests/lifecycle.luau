@@ -45,5 +45,15 @@ assert(not pcall(Lifecycle.new, { undeclared }))
 assert(not pcall(Lifecycle.new, { system("B", { "A" }), system("A", {}) }))
 assert(not pcall(Lifecycle.new, { system("A", {}), system("A", {}) }))
 
-print("PASS lifecycle: order, rollback, required hooks and dependency order")
+-- Optional systems may be absent; when present they must come first, like a dependency.
+local caller = system("E", { "A" })
+caller.Optional = { "Missing", "A2" }
+assert(pcall(Lifecycle.new, { system("A", {}), system("A2", {}), caller }))
+assert(pcall(Lifecycle.new, { system("A", {}), caller }))
+assert(not pcall(Lifecycle.new, { system("A", {}), caller, system("A2", {}) }))
+local badOptional = system("F", {})
+badOptional.Optional = "A" :: any
+assert(not pcall(Lifecycle.new, { badOptional }))
+
+print("PASS lifecycle: order, rollback, required hooks, dependency order and optional systems")
 return true

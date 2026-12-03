@@ -5,12 +5,14 @@
 -- a row that opens the daily quests. Opens by itself once per session when a reward is waiting. The server decides
 -- the claim; this screen only previews it with the shared rules (Utils/DailyReward).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local DailyQuests = require(ReplicatedStorage.Utils.DailyQuests)
 local DailyReward = require(ReplicatedStorage.Utils.DailyReward)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local Locale = require(ReplicatedStorage.Utils.Locale)
 local Packets = require(ReplicatedStorage.Packets)
+-- feature: quests
+local DailyQuests = require(ReplicatedStorage.Utils.DailyQuests)
 local Quests = require(ReplicatedStorage.Config.Quests)
+-- end feature: quests
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
@@ -31,7 +33,6 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	}))
 	local autoOpened = false
 	local busy = false
-	local shown = false
 
 	local function claim()
 		if busy then
@@ -92,6 +93,7 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 				LayoutOrder = day,
 			}))
 		end
+		-- feature: quests
 		local quests = controllers.DataController:Get({ "Quests" })
 		local done = 0
 		for _, entry in DailyQuests.View(quests, DailyQuests.Today(now), Quests.Daily) do
@@ -113,6 +115,7 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			},
 			LayoutOrder = days + 1,
 		}))
+		-- end feature: quests
 		if claimable and not autoOpened then
 			autoOpened = true
 			-- Deferred: UIController registers this screen only after new() returns.
@@ -125,23 +128,23 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			render()
 		end
 	end))
+	-- feature: quests
 	-- The quests row's count follows quest progress while the window is open.
 	trove:Add(controllers.DataController:Observe({ "Quests" }, function()
-		if shown then
+		if controllers.UIController:IsOpen("DailyReward") then
 			render()
 		end
 	end))
+	-- end feature: quests
 
 	return {
 		Modal = true,
 		StartsOpen = false,
 		Open = function(_self: Types.Screen)
-			shown = true
 			render()
 			shell:Open()
 		end,
 		Close = function(_self: Types.Screen)
-			shown = false
 			shell:Close()
 		end,
 		Destroy = function(_self: Types.Screen)

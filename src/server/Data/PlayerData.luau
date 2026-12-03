@@ -1,23 +1,36 @@
 --!strict
 
+-- Each removable feature's fields sit in its marked blocks (tools/features/features.json). Removing a field never
+-- breaks old saves: Validate only checks known keys.
 export type Data = {
 	SchemaVersion: number,
 	Cash: number,
 	LastSeenAt: number,
 	Receipts: { [string]: number },
-	Inventory: { [string]: boolean },
+	-- Volumes and display toggles; SoundController reads them even without the Settings menu.
 	Settings: { [string]: number },
-	Daily: { LastClaimDay: number, Streak: number },
-	-- Shop item id currently equipped, "" for none.
-	Equipped: string,
-	-- Promo codes and one-time social rewards already granted (code or reward name -> true).
+	-- One-time grants already given (promo codes, social rewards, the starter pet: name -> true).
 	Redeemed: { [string]: boolean },
+	-- feature: inventory
+	-- Owned catalog items (Config/ShopCatalog id -> true) and the one equipped, "" for none.
+	Inventory: { [string]: boolean },
+	Equipped: string,
+	-- end feature: inventory
+	-- feature: daily
+	Daily: { LastClaimDay: number, Streak: number },
+	-- end feature: daily
+	-- feature: tutorial
 	-- First-minute tutorial (Config/Tutorial): step ids done, PetGiven, and Done once finished (never shown again).
 	Tutorial: { [string]: boolean },
+	-- end feature: tutorial
+	-- feature: pets
 	-- Pets (src/shared/Pets): owned copies per pet id, equipped ids in slot order (one entry per copy).
 	Pets: { Owned: { [string]: number }, Equipped: { string } },
+	-- end feature: pets
+	-- feature: quests
 	-- Daily quests of one UTC day (Utils/DailyQuests): progress and claims per Config/Quests id.
 	Quests: { Day: number, Progress: { [string]: number }, Claimed: { [string]: boolean } },
+	-- end feature: quests
 }
 
 local PlayerData = {}
@@ -27,15 +40,25 @@ PlayerData.Template = {
 	Cash = 0,
 	LastSeenAt = 0,
 	Receipts = {},
-	Inventory = {},
 	-- Volumes are 0..1; toggles (LowGraphics, ReduceMotion) are 0 or 1.
 	Settings = { MusicVolume = 0.5, SfxVolume = 0.8, LowGraphics = 0, ReduceMotion = 0 },
-	Daily = { LastClaimDay = 0, Streak = 0 },
-	Equipped = "",
 	Redeemed = {},
+	-- feature: inventory
+	Inventory = {},
+	Equipped = "",
+	-- end feature: inventory
+	-- feature: daily
+	Daily = { LastClaimDay = 0, Streak = 0 },
+	-- end feature: daily
+	-- feature: tutorial
 	Tutorial = {},
+	-- end feature: tutorial
+	-- feature: pets
 	Pets = { Owned = {}, Equipped = {} },
+	-- end feature: pets
+	-- feature: quests
 	Quests = { Day = 0, Progress = {}, Claimed = {} },
+	-- end feature: quests
 } :: Data
 
 local function natural(value: any): boolean
@@ -102,6 +125,7 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
+	-- feature: inventory
 	if data.Inventory ~= nil then
 		if type(data.Inventory) ~= "table" then
 			return false
@@ -115,6 +139,8 @@ function PlayerData.Validate(data: any): boolean
 	if data.Equipped ~= nil and type(data.Equipped) ~= "string" then
 		return false
 	end
+	-- end feature: inventory
+	-- feature: pets
 	-- Pets: PetService cleans unknown or over-equipped entries on load; only the shape is checked here.
 	if data.Pets ~= nil then
 		local pets = data.Pets
@@ -136,7 +162,12 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
-	for _, key in { "Redeemed", "Tutorial" } do
+	-- end feature: pets
+	local sets = { "Redeemed" }
+	-- feature: tutorial
+	table.insert(sets, "Tutorial")
+	-- end feature: tutorial
+	for _, key in sets do
 		local set = data[key]
 		if set ~= nil then
 			if type(set) ~= "table" then
@@ -160,6 +191,7 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
+	-- feature: daily
 	if data.Daily ~= nil then
 		if type(data.Daily) ~= "table" then
 			return false
@@ -170,6 +202,8 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
+	-- end feature: daily
+	-- feature: quests
 	if data.Quests ~= nil then
 		local quests = data.Quests
 		if type(quests) ~= "table" or (quests.Day ~= nil and not natural(quests.Day)) then
@@ -190,6 +224,7 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
+	-- end feature: quests
 	return true
 end
 

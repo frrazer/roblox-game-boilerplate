@@ -2,13 +2,9 @@
 
 local ComponentService = {
 	Name = "ComponentService",
-	Dependencies = {
-		"DataService",
-		"GamePassService",
-		"TelemetryService",
-		"CommunityService",
-		"TutorialService",
-	},
+	Dependencies = { "DataService", "TelemetryService" },
+	-- Coin.luau's bonuses and tutorial step, from removable features (tools/features/features.json).
+	Optional = { "GamePassService", "CommunityService", "TutorialService" },
 }
 local factories: { (services: { [string]: any }) -> any } = {
 	require(script.Parent.Parent.Components.Coin),

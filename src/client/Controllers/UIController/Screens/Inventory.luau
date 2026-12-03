@@ -7,12 +7,13 @@
 -- assets/ui/Inventory.model.json is an empty ScreenGui.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
-local PetConfig = require(ReplicatedStorage.Pets.Config)
-local PetRules = require(ReplicatedStorage.Pets.Rules)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
 local Types = require(script.Parent.Parent.Types)
+-- feature: pets
+local PetConfig = require(ReplicatedStorage.Pets.Config)
+local PetRules = require(ReplicatedStorage.Pets.Rules)
 
 -- What a refused pet request tells the player (Pets.Rules results).
 local REFUSED: { [string]: string } = {
@@ -21,6 +22,7 @@ local REFUSED: { [string]: string } = {
 	NotOwned = "You do not own this pet.",
 	NotEquipped = "This pet is not equipped.",
 }
+-- end feature: pets
 
 local Inventory = {}
 
@@ -68,6 +70,7 @@ function Inventory.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			return order
 		end
 
+		-- feature: pets
 		local saved = data:Get({ "Pets" })
 		local pets = if type(saved) == "table" then PetRules.Clean(saved, PetConfig) else PetRules.New()
 		shell:Add(UI.Row.new({
@@ -109,6 +112,7 @@ function Inventory.new(context: Types.Context, gui: ScreenGui): Types.Screen
 				},
 			}))
 		end
+		-- end feature: pets
 
 		local owned = data:Get({ "Inventory" })
 		local equipped = data:Get({ "Equipped" })
@@ -151,7 +155,9 @@ function Inventory.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		end
 	end
 
+	-- feature: pets
 	trove:Add(data:Observe({ "Pets" }, render))
+	-- end feature: pets
 	trove:Add(data:Observe({ "Inventory" }, render))
 	trove:Add(data:Observe({ "Equipped" }, render))
 

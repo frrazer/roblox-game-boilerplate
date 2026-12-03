@@ -8,7 +8,6 @@ local Config = require("../src/shared/Platformer/Config")
 local Reach = require("../src/shared/Platformer/Reach")
 local Route = require("../src/shared/Platformer/Route")
 local Sample = require("../src/shared/Platformer/Levels/Sample")
-local ShopCatalog = require("../src/shared/Config/ShopCatalog")
 
 local tester = Config.Tester
 local speeds = tester.Speeds
@@ -20,8 +19,10 @@ end
 
 -- Both speeds are a player's: the base speed and the SpeedBoots speed.
 assert(speeds.Slow == Config.Movement.WalkSpeed, "slow is the base walk speed")
-local boots = ShopCatalog.ById.SpeedBoots
+-- feature: inventory
+local boots = require("../src/shared/Config/ShopCatalog").ById.SpeedBoots
 assert(boots and boots.Effect and speeds.Fast == boots.Effect.WalkSpeed, "fast is the SpeedBoots walk speed")
+-- end feature: inventory
 assert(speeds.Fast > speeds.Slow)
 assert(
 	(Reach.Range(Route.AtSpeed(Config.Movement, speeds.Fast), 0) :: number)

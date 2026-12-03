@@ -190,8 +190,11 @@ test('scenarios are discovered from tests/e2e and parse, and the core list names
   for (const id of ids) {
     const scenario = parseScenario(id, readFileSync(`tests/e2e/${id}.luau`, 'utf8'));
     for (const step of scenario.items.filter((item) => item.kind === 'step')) {
-      const body = step.code.join('\n').trim();
-      assert.match(body, /^do\n[\s\S]*\nend$/, `${id} ${step.label}: body must be one do ... end block`);
+      // Comment lines around the block are allowed (a feature's `-- end feature: <name>` marker after its last step).
+      const lines = step.code.map((line) => line.trimEnd());
+      while (lines.length && (lines[0] === '' || /^--/.test(lines[0]))) lines.shift();
+      while (lines.length && (lines.at(-1) === '' || /^--/.test(lines.at(-1)))) lines.pop();
+      assert.match(lines.join('\n'), /^do\n[\s\S]*\nend$/, `${id} ${step.label}: body must be one do ... end block`);
     }
   }
   const boot = parseScenario('boot-to-menu', readFileSync('tests/e2e/boot-to-menu.luau', 'utf8'));

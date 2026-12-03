@@ -108,9 +108,9 @@ The five scenarios each start a fresh Play and take about a minute; they are not
 
 ## Removing it
 
-Delete `src/shared/Platformer`, `src/server/Services/PlatformerService`, `src/client/Controllers/PlatformerController.luau`, `tools/platformer`, `tests/platformer*.luau`, `tests/e2e/stage-play-*.luau`, the `./platformer` lines in `tests/run.luau`, the three Platformer sections at the end of `tests/e2e/_harness.luau`, the `level:prove` and `platformer:removable` scripts in `package.json`, and this page. Both `Registry.luau` files register the module only if its folder exists, so they need no edit.
+`pnpm run feature:remove platformer` deletes `src/shared/Platformer`, `src/server/Services/PlatformerService`, `src/client/Controllers/PlatformerController.luau`, `tools/platformer`, `tests/platformer*.luau`, `tests/e2e/stage-play-*.luau`, this page, the `./platformer` lines in `tests/run.luau`, the marked `platformer` block in `tests/e2e/_harness.luau` and the `level:prove` and `platformer:removable` scripts (`tools/features/features.json`). Both `Registry.luau` files register the module only if its folder exists, so they need no edit.
 
-`pnpm run platformer:removable` proves this: it copies the repository to a temporary folder, deletes the module there, and runs the full `check` (format, strict type check, tests, Rojo build).
+`pnpm run platformer:removable` (alias of `pnpm run feature:removable platformer`) proves this: it copies the repository to a temporary folder, removes the module there, checks the core scenarios name nothing removed, and runs the full `check` (format, strict type check, tests, Rojo build).
 
 ## Studio test (T2, pending)
 

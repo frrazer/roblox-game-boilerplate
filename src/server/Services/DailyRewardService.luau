@@ -7,13 +7,9 @@ local Packets = require(ReplicatedStorage.Packets)
 
 local DailyRewardService = {
 	Name = "DailyRewardService",
-	Dependencies = {
-		"DataService",
-		"NotificationService",
-		"TelemetryService",
-		"AchievementService",
-		"TutorialService",
-	},
+	Dependencies = { "DataService", "NotificationService", "TelemetryService" },
+	-- The Streak7 badge, when the game keeps badges (tools/features/features.json).
+	Optional = { "AchievementService" },
 }
 local services: { [string]: any } = {}
 
@@ -43,9 +39,9 @@ function DailyRewardService.Claim(_self: any, player: Player): (boolean, number)
 		`DailyDay{streak}`
 	)
 	services.TelemetryService:DailyClaimed(player, streak)
-	services.TutorialService:Reached(player, "ClaimedDaily")
-	if streak >= 7 then
-		services.AchievementService:Award(player, "Streak7")
+	local achievements = services.AchievementService
+	if achievements and streak >= 7 then
+		achievements:Award(player, "Streak7")
 	end
 	return true, reward
 end

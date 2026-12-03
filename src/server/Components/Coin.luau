@@ -1,7 +1,6 @@
 --!strict
 
--- Example feature: delete this file, its factory in ComponentService, the Hud screen,
--- assets/world/Coins and GameConfig.Coin to start a game from a clean slate.
+-- Coins (core): touching a tagged Coin part on the server pays GameConfig.Coin.Value, bonuses included.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Component = require(ReplicatedStorage.Packages.Component)
@@ -46,10 +45,11 @@ return function(services: { [string]: any })
 			if not player or not humanoid or humanoid.Health <= 0 then
 				return
 			end
-			local multiplier = if services.GamePassService:Owns(player, "DoubleCoins") then 2 else 1
+			-- Optional features (tools/features/features.json): robux passes and the rewards window's friend bonus.
+			local passes, community = services.GamePassService, services.CommunityService
+			local multiplier = if passes and passes:Owns(player, "DoubleCoins") then 2 else 1
 			local bonus = CoinReward.Bonus(
-				services.CommunityService:FriendsInServer(player),
-				GameConfig.Community,
+				if community then community:FriendBonus(player) else 0,
 				player.MembershipType == Enum.MembershipType.Premium,
 				GameConfig.PremiumBonus
 			)
@@ -65,7 +65,10 @@ return function(services: { [string]: any })
 				"Coin"
 			)
 			services.TelemetryService:Onboarding(player, "FirstCoin")
-			services.TutorialService:Reached(player, "FirstCoin")
+			local tutorial = services.TutorialService
+			if tutorial then
+				tutorial:Reached(player, "FirstCoin")
+			end
 			self._collected = true
 			setVisible(part, false)
 			-- A plain field, not trove:Add: adding a thread per pickup would grow the Trove forever.

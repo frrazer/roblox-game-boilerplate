@@ -26,7 +26,8 @@ A worker edits only the paths its brief names. Any other change it needs (a sign
 | `tests/e2e/_harness.luau` | Integrator only | Prepended to every scenario step by `scripts/studio-test.mjs` |
 | `tests/e2e/<id>.luau` | Worker on a brief that names the scenario id | One scenario per file; a new feature adds its own |
 | `src/shared/Platformer/**`, `src/server/Services/PlatformerService/**`, `src/client/Controllers/PlatformerController.luau`, `tests/platformer*.luau` | Worker on a platformer brief that names them | Optional genre module: the core never requires it; keep `pnpm run platformer:removable` green |
-| `tools/platformer/**` | Integrator, or a platformer brief that names it | `level:prove` offline check and Plans; `removable` lists the module's paths |
+| `tools/platformer/**` | Integrator, or a platformer brief that names it | `level:prove` offline check and Plans |
+| `tools/features/**` | Integrator; a feature brief edits its own entry and `-- feature:` blocks | The removal list (`features.json`), `feature:remove`/`feature:removable` and its completeness tests; a new file or shared-file block joins it in the same change |
 | `tools/validation/**`, `qa/rounds/*/{round,answers}.json` | Integrator (orchestrator publishes rounds) | Owner validation page generator and read-back; a screen is approved only when every device capture is a yes (`docs/validation.md`) |
 | `src/server/Services/<System>.luau`, `src/server/Services/<System>/**`, `src/client/Controllers/<Name>.luau`, `src/client/Controllers/UIController/Screens/<Name>.luau` | Worker on a brief that names it | Shared API changes go to the integrator |
 | `src/server/Components/<Name>.luau`, `src/client/Components/<Name>.luau`, `src/server/Config/<Feature>.luau`, `src/shared/Config/<Feature>.luau`, `src/shared/Utils/<Helper>.luau`, `tests/<suite>.luau` | Worker on a brief that names it | |

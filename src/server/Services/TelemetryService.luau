@@ -258,13 +258,6 @@ function TelemetryService.Start(_self: any)
 	end)
 	table.insert(
 		connections,
-		Packets.ShopOpened.OnServerEvent:Connect(function(player: Player)
-			TelemetryService:Onboarding(player, "OpenedShop")
-			TelemetryService:ShopStep(player, "Opened")
-		end) :: any
-	)
-	table.insert(
-		connections,
 		Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
 			TelemetryService:ScreenOpened(player, screen)
 		end) :: any

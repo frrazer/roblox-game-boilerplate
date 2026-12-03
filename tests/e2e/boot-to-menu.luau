@@ -101,7 +101,11 @@ do
 				table.insert(keys, object.Name)
 			end
 		end
-		H.check(#keys >= 5, `only {#keys} menu keys shown`)
+		-- Every Dock key the Hud lists (DockKeys: the keys of the features this game kept) is shown.
+		local listed = hud:GetAttribute("DockKeys")
+		H.check(type(listed) == "string", "Hud has no DockKeys attribute")
+		local expected = if listed == "" then 0 else #string.split(listed, ",")
+		H.check(#keys >= expected, `only {#keys} of {expected} menu keys shown`)
 		local cash = hud:FindFirstChild("CashDisplay", true)
 		H.check(cash and inside(cash, area), "coin counter leaves the safe area")
 		for _, control in controls do

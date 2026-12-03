@@ -23,7 +23,6 @@ local function setup()
 		NotificationService = notifications,
 		TelemetryService = telemetry,
 		AchievementService = H.spy(),
-		TutorialService = H.spy(),
 	})
 	service:Start()
 	return service, data, clock, notifications, telemetry, packets

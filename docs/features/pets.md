@@ -93,6 +93,9 @@ that rewards it.
 
 ## Remove
 
-Delete `src/shared/Pets/`, `assets/source/pets/`, `PetService/`, `PetController.luau`, the three test suites and
-their lines in `tests/run.luau`, the three scenarios, the `EquipPet` packet, `Pets` in `PlayerData` (old saves keep it harmlessly),
-the registry lines, and the Pets section of `Screens/Inventory.luau`.
+`pnpm run feature:remove pets --dry-run`, then without `--dry-run`, then `pnpm run check`. The list
+(`tools/features/features.json`) deletes `src/shared/Pets/`, `assets/source/pets/`, `PetService/`,
+`PetController.luau`, the suites and scenarios with their `tests/run.luau` and `qa/affected.json` lines, the registry
+lines, and the marked `pets` blocks (`EquipPet`, `PlayerData.Pets`, the Pets section of `Screens/Inventory.luau`,
+`/pet` and the pets reset in `DebugService`). It removes the tutorial too (it equips a pet). Old saves keep `Pets`
+harmlessly.

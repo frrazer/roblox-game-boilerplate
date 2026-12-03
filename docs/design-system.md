@@ -55,7 +55,8 @@ A screen keeps its data, packets and busy logic and declares its content with th
 | `UI.Row.new{Name?, Icon?, Title, Text?, Action?, LayoutOrder?}` | A menu row: icon, title, a Small line, one trailing Button (`Action` is its props); `Update(patch)` merges only the fields given (`RowPatch`, every field optional) |
 | `UI.Shell.new{Gui, Title, Icon?, Colour?, OnClose}` | THE menu: scrim, cream panel (`Layout.Panel`), coloured title band with icon, title and the close key, scrolling body. `Add(handle)`, `Clear`, `SetTitle`, `Open`, `Close`, `Destroy`. A colour outside `Theme.Menu.Colours` is refused |
 | `UI.Toasts.new{Root, Max?}` | THE notification stack on a `Theme.Layer.Toast` screen: `Show(text)` adds a cream card (two Small lines, never takes taps) at the bottom of `Layout.Toasts` and returns its handle; destroying it reflows the rest; past the screen's capacity (or `Max`) the oldest goes. The screen owns the timing |
-| `UI.Layout` | Pure geometry (`Scale`, `Fit`, `JumpPx`, `Thumb`, `Keys`, `Top`, `Panel`, `Toasts`, `Overlaps`), tested headlessly |
+| `UI.Guide.new{Root}` | THE tutorial overlay on a `Theme.Layer.Toast` screen (so it shows over menus): `Show(card)` draws the card (`GuideCard`: `Icon`, `Title`, `Text`; nil hides it) at `Layout.Guide` in the toast band; `Point(target, avoid?)` puts the gold arrow beside a key on any kit screen, clear of `avoid` and the touch controls (nil hides it; call again when the target moves). Neither takes taps; the screen decides what to show |
+| `UI.Layout` | Pure geometry (`Scale`, `Fit`, `JumpPx`, `Thumb`, `Keys`, `Top`, `Panel`, `Toasts`, `Guide`, `Pointer`, `Overlaps`), tested headlessly |
 | `UI.Motion` | `SetReduced` (SettingsController only), `IsReduced`, `Tween`, `Press`, `Pop`; reduced motion lands every change at once |
 | `UI.Theme` | Read-only values for the rare screen decision (a layer, an icon name) |
 

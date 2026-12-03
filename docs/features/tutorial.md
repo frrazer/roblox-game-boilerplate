@@ -65,9 +65,8 @@ step numbers are 5, 2, 6, 3, 7 (after `Joined` 1 and `FirstPurchase` 4); the Stu
 
 ## Remove
 
-Delete `TutorialService.luau` and its registry line, `Screens/Tutorial.luau` and its `UIController` line,
-`Config/Tutorial.luau`, `Utils/TutorialSteps.luau`, the `TutorialService` calls and Dependencies in `Coin.luau`
-(`ComponentService`), `ShopService`, `DailyRewardService` and `InventoryService`, `ui/Tutorial.model.json`
-(`build_ui.py`), `Tutorial` in the `TelemetryService` `SCREENS` list, both suites and their lines in `tests/run.luau`,
-`tests/e2e/tutorial.luau` and its `qa/affected.json` entry. `PlayerData.Tutorial` can stay (old saves keep it
-harmlessly). `UI.Guide` stays in the kit.
+`pnpm run feature:remove tutorial --dry-run`, then without `--dry-run`, then `pnpm run check`. The list
+(`tools/features/features.json`) deletes the files above, the registry and `UIController` lines, the `Tutorial`
+`SCREENS` entry, the `build_ui.py` line, the suites' `tests/run.luau` lines and the `qa/affected.json` entry, and the
+marked `tutorial` blocks (`PlayerData`, the guarded calls in `Coin.luau`). Removing `pets` or `shop` removes the
+tutorial too. Old saves keep `PlayerData.Tutorial` harmlessly. `UI.Guide` stays in the kit.

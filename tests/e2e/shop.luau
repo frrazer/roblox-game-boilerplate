@@ -61,7 +61,12 @@ do
 	end
 
 	-- One section per kind of offer, then one row per offer from config.
-	for _, name in { "ItemsSection", "ProductsSection", "PassesSection" } do
+	local sections = { "ItemsSection" }
+	-- feature: robux
+	table.insert(sections, "ProductsSection")
+	table.insert(sections, "PassesSection")
+	-- end feature: robux
+	for _, name in sections do
 		H.check(body:FindFirstChild(name, true), `Shop section {name} missing`)
 	end
 	local function key(row)
@@ -78,8 +83,9 @@ do
 			H.check(key(row), `item row {item.Id} has no key`)
 		end
 	end
-	local monetization = H.config("Monetization")
 	local soon = {}
+	-- feature: robux
+	local monetization = H.config("Monetization")
 	for kind, list in { Product = monetization.CoinPacks, Pass = monetization.GamePasses } do
 		for name, offer in list do
 			local row = H.check(body:FindFirstChild(`{kind}_{name}`, true), `offer row {kind}_{name} missing`)
@@ -89,6 +95,7 @@ do
 			end
 		end
 	end
+	-- end feature: robux
 
 	-- Every key on screen is a thumb target, and the keys in the visible part of the body stay clear of the touch
 	-- controls (rows scrolled out of view are clipped by the body).
@@ -123,6 +130,7 @@ do
 	return "screen Shop and shop funnel Opened reported"
 end
 --@ capture shop
+-- feature: robux
 --@ step Client placeholder never prompts
 do
 	local gui = H.player().PlayerGui
@@ -171,3 +179,4 @@ do
 	H.check(not string.find(H.log(), "[ShopService] Prompt", 1, true), "a prompt was attempted")
 	return "no prompt attempted"
 end
+-- end feature: robux

@@ -18,6 +18,8 @@
     "gate": "node scripts/gate.mjs",
     "validation:round": "node tools/validation/cli.mjs",
     "level:prove": "node tools/platformer/cli.mjs prove",
-    "platformer:removable": "node tools/platformer/cli.mjs removable"
+    "feature:remove": "node tools/features/cli.mjs remove",
+    "feature:removable": "node tools/features/cli.mjs removable",
+    "platformer:removable": "node tools/features/cli.mjs removable platformer"
   }
 }

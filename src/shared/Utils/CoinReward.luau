@@ -7,15 +7,14 @@ local CoinReward = {}
 
 export type Community = { FriendBonus: number, MaxFriends: number }
 
--- Extra share from friends in the server (capped) plus the Premium bonus when it applies.
-function CoinReward.Bonus(
-	friends: number,
-	community: Community,
-	premium: boolean,
-	premiumBonus: number
-): number
-	local fromFriends = math.min(math.max(friends, 0), community.MaxFriends) * community.FriendBonus
-	return fromFriends + if premium then premiumBonus else 0
+-- Extra share from friends in the server, capped (CommunityService, the rewards feature).
+function CoinReward.FriendBonus(friends: number, community: Community): number
+	return math.min(math.max(friends, 0), community.MaxFriends) * community.FriendBonus
+end
+
+-- The friend share plus the Premium bonus when it applies.
+function CoinReward.Bonus(friendBonus: number, premium: boolean, premiumBonus: number): number
+	return friendBonus + if premium then premiumBonus else 0
 end
 
 function CoinReward.Amount(base: number, multiplier: number, bonus: number, roll: number): number

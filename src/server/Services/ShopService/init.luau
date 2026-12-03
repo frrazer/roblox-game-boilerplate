@@ -3,34 +3,32 @@
 -- Every shop request from a client lands here: coin purchases (BuyItem) and Robux prompts (PromptOffer). Each is
 -- validated against config and the player's data and rate-limited per player before anything happens; Robux
 -- rewards are granted by PurchaseService (receipts) and GamePassService (passes), never on a client request.
-local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
 local DailyDeal = require(ReplicatedStorage.Utils.DailyDeal)
 local RateLimit = require(ReplicatedStorage.Utils.RateLimit)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
-local Monetization = require(ReplicatedStorage.Config.Monetization)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
-local Offers = require(script.Offers)
 local Purchasing = require(script.Purchasing)
+-- feature: robux
+local MarketplaceService = game:GetService("MarketplaceService")
+local Monetization = require(ReplicatedStorage.Config.Monetization)
+local Offers = require(script.Offers)
+-- end feature: robux
 
 -- One budget per player shared by every shop request, on top of each packet's own limit.
 local REQUESTS, WINDOW = 6, 3
 
 local ShopService = {
 	Name = "ShopService",
-	Dependencies = {
-		"DataService",
-		"TelemetryService",
-		"AchievementService",
-		"TutorialService",
-		"ComplianceService",
-		"GamePassService",
-	},
+	Dependencies = { "DataService", "TelemetryService", "ComplianceService" },
+	-- Removable features (tools/features/features.json): the FirstPurchase badge and Robux pass ownership.
+	Optional = { "AchievementService", "GamePassService" },
 }
 local services: { [string]: any } = {}
 local limiter = RateLimit.new(REQUESTS, WINDOW)
 local releasing: { Disconnect: (self: any) -> () }? = nil
+local opened: { Disconnect: (self: any) -> () }? = nil
 
 function ShopService.Buy(_self: any, player: Player, itemId: any): (boolean, string)
 	if not limiter:Allow(player) then
@@ -65,11 +63,14 @@ function ShopService.Buy(_self: any, player: Player, itemId: any): (boolean, str
 	telemetry:Purchase(player, "Item", itemId, price)
 	telemetry:ShopStep(player, "Purchased", itemId)
 	telemetry:Onboarding(player, "FirstPurchase")
-	services.AchievementService:Award(player, "FirstPurchase")
-	services.TutorialService:Reached(player, "FirstPurchase")
+	local achievements = services.AchievementService
+	if achievements then
+		achievements:Award(player, "FirstPurchase")
+	end
 	return true, "Ok"
 end
 
+-- feature: robux
 -- Shows the Roblox purchase prompt for a created offer the player may buy. The prompt is the only effect:
 -- the reward arrives through ProcessReceipt or the pass purchase event once Roblox confirms payment.
 function ShopService.Prompt(_self: any, player: Player, kind: any, name: any): (boolean, string)
@@ -77,7 +78,8 @@ function ShopService.Prompt(_self: any, player: Player, kind: any, name: any): (
 		return false, "TooFast"
 	end
 	local result, id = Offers.Check(Monetization, kind, name, function(passName: string): boolean
-		return services.GamePassService:Owns(player, passName)
+		local passes = services.GamePassService
+		return passes ~= nil and passes:Owns(player, passName)
 	end)
 	if result ~= "Ok" then
 		return false, result
@@ -92,6 +94,7 @@ function ShopService.Prompt(_self: any, player: Player, kind: any, name: any): (
 	end
 	return true, "Ok"
 end
+-- end feature: robux
 
 function ShopService.Init(_self: any, registry: { [string]: any })
 	services = registry
@@ -101,6 +104,7 @@ function ShopService.Start(_self: any)
 	Packets.BuyItem.OnServerInvoke = function(player: Player, itemId: string): (boolean, string)
 		return ShopService:Buy(player, itemId)
 	end
+	-- feature: robux
 	Packets.PromptOffer.OnServerInvoke = function(
 		player: Player,
 		kind: string,
@@ -108,6 +112,13 @@ function ShopService.Start(_self: any)
 	): (boolean, string)
 		return ShopService:Prompt(player, kind, name)
 	end
+	-- end feature: robux
+	-- Analytics only: the onboarding step and the start of a shop funnel session.
+	opened = Packets.ShopOpened.OnServerEvent:Connect(function(player: Player)
+		local telemetry = services.TelemetryService
+		telemetry:Onboarding(player, "OpenedShop")
+		telemetry:ShopStep(player, "Opened")
+	end) :: any
 	releasing = services.DataService.PlayerReleasing:Connect(function(player: Player)
 		limiter:Remove(player)
 	end)
@@ -115,7 +126,13 @@ end
 
 function ShopService.Destroy(_self: any)
 	Packets.BuyItem.OnServerInvoke = nil
+	-- feature: robux
 	Packets.PromptOffer.OnServerInvoke = nil
+	-- end feature: robux
+	if opened then
+		opened:Disconnect()
+		opened = nil
+	end
 	if releasing then
 		releasing:Disconnect()
 		releasing = nil

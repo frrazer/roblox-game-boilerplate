@@ -1,6 +1,7 @@
 --!strict
 
-local ComponentController = { Name = "ComponentController", Dependencies = {} }
+-- Components open screens (the leaderboard board's View all prompt) through UIController.
+local ComponentController = { Name = "ComponentController", Dependencies = { "UIController" } }
 local factories: { (controllers: { [string]: any }) -> any } = {
 	require(script.Parent.Parent.Components.Spinner),
 	require(script.Parent.Parent.Components.Leaderboard),

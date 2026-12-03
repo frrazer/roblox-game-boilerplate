@@ -2,13 +2,15 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ScriptContext = game:GetService("ScriptContext")
 local TextChatService = game:GetService("TextChatService")
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local Locale = require(ReplicatedStorage.Utils.Locale)
 local Packets = require(ReplicatedStorage.Packets)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 type TroveInstance = typeof(Trove.new())
+-- feature: errors
+local ScriptContext = game:GetService("ScriptContext")
+-- end feature: errors
 
 type State = {
 	Name: string,
@@ -31,8 +33,10 @@ end
 function AppController.Start(self: State)
 	print(`[{GameConfig.Name}] Client controllers ready`)
 	Locale.Prepare(Players.LocalPlayer)
-	-- The starter quests sit top-left, so the chat window moves to the bottom-left.
+	-- The chat window sits bottom-left instead of Roblox's default top-left. Nothing on the Hud needs the move
+	-- (the tutorial card is low and centred, Layout.Guide); a game may drop this line.
 	TextChatService.ChatWindowConfiguration.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	-- feature: errors
 	-- Forward client script errors to ErrorReportService, each distinct message once a minute.
 	-- Keyed without numbers so a looping error with a changing value counts once; capped size.
 	local reported: { [string]: number } = {}
@@ -55,6 +59,7 @@ function AppController.Start(self: State)
 			Packets.ReportError:Fire(string.sub(message, 1, 200))
 		end)
 	end
+	-- end feature: errors
 	local dataController = registry.DataController
 	local function loaded()
 		print(`[{GameConfig.Name}] Player data loaded`)

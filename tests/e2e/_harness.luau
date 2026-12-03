@@ -152,6 +152,7 @@ function H.safeInsets()
 	}
 end
 
+-- feature: platformer
 -- === Platformer course fixture (ticket 18): moves a Greybox platform, never a character. The out-of-reach
 -- variant (tests/e2e/stage-play-out-of-reach.luau) uses it. Server only.
 function H.moveCoursePlatform(name, offset)
@@ -589,3 +590,4 @@ function H.disableCoursePickup(name, disabled)
 	return `{name} CanTouch {pickup.CanTouch}`
 end
 -- === end Platformer mechanics fixtures
+-- end feature: platformer
