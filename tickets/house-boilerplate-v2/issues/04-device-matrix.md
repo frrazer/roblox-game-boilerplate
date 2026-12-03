@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Studio scenario runner with a boot-to-menu scenario)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] The four device profiles are defined once and reusable by any scenario
 - [ ] The phone capture shows the notch area and the touch controls

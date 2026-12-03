@@ -13,8 +13,10 @@ Live run (owner or integrator; macOS):
 1. `pnpm run build`, then open `build/starter.rbxlx` in Studio yourself (logged in) and confirm the window holds this starter (step 1 below). No other place may be connected, or pass `--studio <part of its name>`. Leave it in Edit mode.
 2. `pnpm run dev` in this checkout and connect the Studio Rojo plugin to localhost:34873. Do not edit mapped scripts in Studio afterwards.
 3. Check nobody holds the seat: `pnpm run studio:test seat status` prints `null`, or the holder to wait for.
-4. `pnpm run studio:test --only boot-to-menu`. Expect `sync OK: ...`, `PASS boot-to-menu ... captures: qa/runs/<run>/boot-to-menu-menu.png` and `PASS run <run>`; the runner stops the Play it started.
-5. Open the capture: the loading screen is gone and the Hud (coin counter, buttons) is on screen; the daily reward window may be open on top. Report the run id and capture path.
+4. `pnpm run studio:test --only boot-to-menu`. Expect `sync OK: ...`, then one `PASS boot-to-menu@<device> [<preset>] ... captures: qa/runs/<run>/boot-to-menu-<device>-menu.png` per device (phone, android, tablet, pc, in that order), the `device <profile> [<preset>]: <capture>` summary and `PASS run <run>`; the runner stops the Play it started and puts the Device Simulator back as it found it.
+5. Open the four captures: the loading screen is gone and the Hud (coin counter, buttons) is on screen; the daily reward window may be open on top. On phone the notch side is inset and the touch thumbstick and Jump button show; android and tablet show the touch controls; pc shows none. Report the run id and the capture paths from `report.devices`.
+
+Devices are defined once in `qa/devices.json`; a scenario opts in with `--@ devices all` or `--@ device phone,pc` ([roblox-qa](../.agents/skills/roblox-qa/SKILL.md)). Studio's Device Simulator emulates screen size, safe area and touch UI only: performance, real GPUs and the OS keyboard need a real phone (docs/release.md).
 
 A refusal names its cause: `No Roblox Studio is running`, `in Play mode` (stop Play yourself; the runner never stops a Play it did not start), `connected Studio places` (pick one with `--studio`), `auto-recovery copy`, `not running the files on disk` (reconnect Rojo to this checkout), `Studio seat held by` (wait; never steal or delete the lease). Never kill a running `studio:test`: let it finish, its seat frees itself when the process ends. Without a seat or a synced Studio, stop at T1 and report "T2 pending: <ids>".
 

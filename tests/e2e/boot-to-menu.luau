@@ -1,8 +1,9 @@
 --@ scenario boot-to-menu
 --@ fresh
+--@ devices all
 -- Clean boot to the main menu: the startup markers of docs/testing.md print on both sides, the loading screen
--- clears and the Hud is on screen, then a capture. The runner also fails on any new console error/warning not
--- listed in qa/console-allow.json.
+-- clears and the Hud is on screen, then a capture, once per device profile (qa/devices.json, phone first). The
+-- runner also fails on any new console error/warning not listed in qa/console-allow.json.
 --@ step Server markers
 do
 	local log = H.log()
@@ -34,5 +35,28 @@ do
 	H.check(cash and H.shown(cash), "Hud coin counter not shown")
 	task.wait(1) -- let opening tweens (daily reward window) settle before the capture
 	return { hud = hud.Name, cash = cash.Text }
+end
+--@ step Client device
+do
+	-- Touch profiles show Roblox's touch controls; the notched phone has a non-zero safe-area inset.
+	local device = H.device
+	if not device then
+		return "no device profile"
+	end
+	local touchEnabled = game:GetService("UserInputService").TouchEnabled
+	H.check(touchEnabled == device.touch, `TouchEnabled {touchEnabled} on {device.name}`)
+	if device.touch then
+		H.waitFor("touch Jump button shown", 15, H.touchJump)
+	else
+		H.check(H.touchJump() == nil, `touch controls shown on {device.name}`)
+	end
+	local insets = H.safeInsets()
+	if device.notch then
+		local widest = math.max(insets.left, insets.top, insets.right, insets.bottom)
+		H.check(widest > 0, `no safe-area inset on {device.name}`)
+	end
+	local viewport = workspace.CurrentCamera.ViewportSize
+	task.wait(0.5) -- let the touch controls settle before the capture
+	return { device = device.name, viewport = { viewport.X, viewport.Y }, insets = insets }
 end
 --@ capture menu

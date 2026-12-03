@@ -20,10 +20,11 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 // --- Scenario files. Directives: `--@ scenario <id>` (first line), `--@ fresh` (restart Play first),
 // `--@ leaves` (a step disconnects the player, e.g. a Kick: Play is stopped after the scenario so the next starts clean),
 // `--@ step <Edit|Server|Client> <label>` (the Luau up to the next directive, run in that datamodel),
-// `--@ capture <name>` (screenshot saved into the run). Each step body is a `do ... end` block so the file stays
+// `--@ capture <name>` (screenshot saved into the run), `--@ device <keys>` / `--@ devices all` (run the whole
+// scenario once per qa/devices.json profile, phone first). Each step body is a `do ... end` block so the file stays
 // valid Luau for StyLua.
-export function parseScenario(id, text) {
-  const scenario = { id, fresh: false, leaves: false, items: [] };
+export function parseScenario(id, text, profiles = deviceProfiles()) {
+  const scenario = { id, fresh: false, leaves: false, devices: [], items: [] };
   let current = null;
   const lines = text.split('\n');
   if (lines[0].trim() !== `--@ scenario ${id}`) throw new Error(`${id}: first line must be "--@ scenario ${id}"`);
@@ -36,6 +37,7 @@ export function parseScenario(id, text) {
     const [, kind, rest] = directive;
     if (kind === 'fresh') scenario.fresh = true;
     else if (kind === 'leaves') scenario.leaves = true;
+    else if (kind === 'device' || kind === 'devices') scenario.devices = parseDevices(id, rest, profiles);
     else if (kind === 'capture') {
       if (!/^[\w-]+$/.test(rest.trim())) throw new Error(`${id}: bad capture name "${rest.trim()}"`);
       scenario.items.push({ kind: 'capture', name: rest.trim() });
@@ -49,6 +51,72 @@ export function parseScenario(id, text) {
   if (!scenario.items.length) throw new Error(`${id}: no step or capture`);
   scenario.play = scenario.items.some((item) => item.kind === 'capture' || (item.kind === 'step' && item.dm !== 'Edit'));
   return scenario;
+}
+
+// --- Device profiles (qa/devices.json), defined once. Order is report order and phone comes first.
+export function loadProfiles(json) {
+  const profiles = json.profiles ?? [];
+  if (profiles[0]?.key !== 'phone') throw new Error('qa/devices.json: phone must be the first profile');
+  const keys = new Set();
+  for (const p of profiles) {
+    if (!/^[a-z0-9-]+$/.test(p.key ?? '') || p.key === 'all') throw new Error(`qa/devices.json: bad profile key "${p.key}"`);
+    if (keys.has(p.key)) throw new Error(`qa/devices.json: duplicate profile ${p.key}`);
+    keys.add(p.key);
+    if (typeof p.touch !== 'boolean') throw new Error(`qa/devices.json: ${p.key} needs touch true|false`);
+    if (p.simulator === false) continue;
+    if (!['Phone', 'Tablet', 'Desktop', 'Console', 'VR'].includes(p.form)) throw new Error(`qa/devices.json: ${p.key} has bad form ${p.form}`);
+    if (!['newest', 'smallest'].includes(p.pick)) throw new Error(`qa/devices.json: ${p.key} pick must be newest or smallest`);
+    new RegExp(p.match);
+  }
+  return profiles.map((p) => ({ orientation: 'LandscapeLeft', notch: false, ...p, simulator: p.simulator !== false }));
+}
+let cachedProfiles;
+export function deviceProfiles() {
+  return (cachedProfiles ??= loadProfiles(JSON.parse(readFileSync('qa/devices.json', 'utf8'))));
+}
+
+// `phone,pc`, `tablet phone` or `all`: the named profiles, always in qa/devices.json order.
+export function parseDevices(id, text, profiles) {
+  const names = text.split(/[\s,]+/).filter(Boolean);
+  if (!names.length) throw new Error(`${id}: --@ device needs profile keys or "all"`);
+  const known = profiles.map((p) => p.key);
+  const unknown = names.filter((name) => name !== 'all' && !known.includes(name));
+  if (unknown.length) throw new Error(`${id}: unknown device ${unknown.join(', ')} (have: all, ${known.join(', ')})`);
+  return profiles.filter((p) => names.includes('all') || names.includes(p.key));
+}
+
+// The Studio preset for a simulated profile, from GetDeviceInfoAsync rows ({ id, name, width, height, form }).
+const generation = (name) => {
+  const number = name.match(/\d+/);
+  return number ? Number(number[0]) : /\bX[RS]?\b/.test(name) ? 10 : 0;
+};
+export function pickDevice(profile, devices) {
+  const pattern = new RegExp(profile.match, 'i');
+  const matches = devices.filter((d) => d.form === profile.form && pattern.test(d.name));
+  if (!matches.length) throw new Error(`device ${profile.key}: no Studio preset is a ${profile.form} matching /${profile.match}/ (have: ${devices.map((d) => d.name).join(', ') || 'none'})`);
+  const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  const order =
+    profile.pick === 'smallest'
+      ? (a, b) => a.width * a.height - b.width * b.height || byName(a, b)
+      : (a, b) => generation(b.name) - generation(a.name) || /\bPro\b/.test(b.name) - /\bPro\b/.test(a.name) || byName(a, b);
+  return [...matches].sort(order)[0];
+}
+
+// One entry per profile that ran, in profile order, with every capture taken on it.
+export function deviceSummary(results, profiles = deviceProfiles()) {
+  return profiles
+    .map((p) => {
+      const runs = results.filter((r) => r.device?.profile === p.key);
+      if (!runs.length) return null;
+      return { profile: p.key, label: p.label, device: runs[0].device.name, captures: runs.flatMap((r) => r.captures) };
+    })
+    .filter(Boolean);
+}
+
+// PNG width/height from the IHDR chunk (0 when the bytes are not a PNG).
+export function pngSize(bytes) {
+  if (bytes.length < 24 || bytes.toString('latin1', 12, 16) !== 'IHDR') return { width: 0, height: 0 };
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
 // --- Refusals before anything talks to Studio.
@@ -124,10 +192,11 @@ export class StudioClient {
 
 // --- Luau transport. Every step is wrapped with the harness and returns a marked JSON result.
 let harnessText;
-function wrap(code) {
+function wrap(code, device) {
   harnessText ??= readFileSync('tests/e2e/_harness.luau', 'utf8');
+  const profile = device ? `H.device = game:GetService("HttpService"):JSONDecode([==[${JSON.stringify(device)}]==])\n` : '';
   return `${harnessText}
-local __ok, __value = pcall(function()
+${profile}local __ok, __value = pcall(function()
 ${code}
 end)
 local HttpService = game:GetService("HttpService")
@@ -139,8 +208,55 @@ export function decode(text) {
   if (!match) return { ok: false, error: `no result marker in: ${text.slice(0, 500)}` };
   return JSON.parse(match[1]);
 }
-async function luau(client, dm, code, timeoutMs = 180000) {
-  return decode((await client.call('execute_luau', { datamodel_type: dm, code: wrap(code) }, timeoutMs)).text);
+async function luau(client, dm, code, device, timeoutMs = 180000) {
+  return decode((await client.call('execute_luau', { datamodel_type: dm, code: wrap(code, device) }, timeoutMs)).text);
+}
+
+// --- Device Simulator (StudioDeviceSimulatorService, plugin context, Edit only: its setters error in PlayServer).
+// The owner's simulator state (active device, orientation, scaling mode: the mode persists forever) is read first
+// and restored after the scenario.
+const SIM = `local svc = game:GetService("StudioDeviceSimulatorService")\n`;
+const DEVICE_LIST = `${SIM}local rows = {}
+for _, id in svc:GetDeviceListAsync() do
+	local info = svc:GetDeviceInfoAsync(id)
+	table.insert(rows, { id = id, name = info.Name, width = info.Width, height = info.Height, form = info.DeviceForm.Name })
+end
+return { current = svc:GetDeviceAsync(), orientation = svc:GetOrientationAsync().Name, devices = rows }`;
+// Fills `previous` as soon as the owner's state is known, so a failure halfway through still gets it restored.
+async function setDevice(client, profile, previous) {
+  const listed = await luau(client, 'Edit', DEVICE_LIST);
+  if (!listed.ok) throw new Error(`device ${profile.key}: cannot read the Device Simulator: ${listed.error}`);
+  Object.assign(previous, { device: listed.value.current, orientation: listed.value.orientation });
+  if (!profile.simulator) {
+    const stopped = await luau(client, 'Edit', `${SIM}svc:StopSimulationAsync()\ntask.wait(0.3)\nlocal v = workspace.CurrentCamera.ViewportSize\nreturn { v.X, v.Y }`);
+    if (!stopped.ok) throw new Error(`device ${profile.key}: ${stopped.error}`);
+    return { profile: profile.key, label: profile.label, name: 'Studio viewport (no simulator)', viewport: stopped.value };
+  }
+  const preset = pickDevice(profile, listed.value.devices ?? []);
+  const applied = await luau(
+    client,
+    'Edit',
+    `${SIM}svc:SetOrientationAsync(Enum.ScreenOrientation.${profile.orientation}) -- orientation first, then the device
+svc:SetDeviceAsync(${JSON.stringify(preset.id)})
+task.wait(0.3)
+local scaling = svc:GetScalingModeAsync().Name
+-- Actual resolution: captures at the device's own pixel size, not a thumbnail scaled into the Studio window.
+svc:SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.ActualResolution)
+task.wait(0.5)
+H.check(svc:GetDeviceAsync() == ${JSON.stringify(preset.id)}, "device not active")
+local v = workspace.CurrentCamera.ViewportSize
+return { scaling = scaling, viewport = { v.X, v.Y } }`,
+  );
+  if (!applied.ok) throw new Error(`device ${profile.key} (${preset.name}): ${applied.error}`);
+  previous.scaling = applied.value.scaling;
+  return { profile: profile.key, label: profile.label, name: preset.name, width: preset.width, height: preset.height, viewport: applied.value.viewport };
+}
+async function restoreDevice(client, previous) {
+  const scaling = previous.scaling ? `if svc:GetDeviceAsync() ~= "default" then svc:SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.${previous.scaling}) end\n` : '';
+  const device = previous.device && previous.device !== 'default' ? `svc:SetDeviceAsync(${JSON.stringify(previous.device)})` : 'svc:StopSimulationAsync()';
+  const orientation = previous.orientation ? `svc:SetOrientationAsync(Enum.ScreenOrientation.${previous.orientation})\n` : '';
+  const done = await luau(client, 'Edit', `${SIM}${scaling}${orientation}${device}\ntask.wait(0.3)\nreturn svc:GetDeviceAsync()`);
+  if (!done.ok) throw new Error(`device reset: ${done.error}`);
 }
 
 // Bulk results go through Studio's log file, not the execute_luau reply (size-capped) and not localhost HTTP
@@ -241,12 +357,21 @@ const allowed = (entry, patterns) => patterns.some((pattern) => new RegExp(patte
 async function runScenario(client, scenario, context) {
   const started = Date.now();
   const result = { id: scenario.id, status: 'pass', durationMs: 0, steps: [], errors: { Server: [], Client: [] }, captures: [] };
+  const profile = context.device;
+  let previous = null;
   const fail = (message) => {
     result.status = 'fail';
     result.failure ??= message;
     (result.failures ??= []).push(message);
   };
   try {
+    // A device is set in Edit with Play stopped (the simulator refuses setters during Play), so it always restarts Play.
+    if (profile) {
+      await setPlay(client, false);
+      previous = {};
+      result.device = await setDevice(client, profile, previous);
+    }
+    const device = result.device && { ...result.device, touch: profile.touch, notch: profile.notch };
     // Leading Edit steps run before Play starts (the Edit datamodel is gone during Play).
     const lead = scenario.items.findIndex((item) => item.kind !== 'step' || item.dm !== 'Edit');
     const first = lead === -1 ? scenario.items.length : lead;
@@ -264,13 +389,20 @@ async function runScenario(client, scenario, context) {
           fail(`capture ${item.name}: no image returned`);
           continue;
         }
-        const path = `${context.dir}/${scenario.id}-${item.name}.png`;
-        writeFileSync(path, Buffer.from(image.data, 'base64'));
+        const path = `${context.dir}/${scenario.id}${profile ? `-${profile.key}` : ''}-${item.name}.png`;
+        const bytes = Buffer.from(image.data, 'base64');
+        writeFileSync(path, bytes);
         result.captures.push(path);
+        if (profile?.simulator) {
+          // A device shot must be the device's own size (ActualResolution), not a thumbnail of it.
+          const size = pngSize(bytes);
+          (result.device.shots ??= []).push({ path, ...size });
+          if (size.width < result.device.width / 2) fail(`capture ${item.name}: ${size.width} px wide on ${result.device.name} (${result.device.width} px); the simulator is not at actual resolution`);
+        }
         continue;
       }
       const stepStarted = Date.now();
-      const outcome = await luau(client, item.dm, item.code.join('\n'));
+      const outcome = await luau(client, item.dm, item.code.join('\n'), device);
       result.steps.push({ dm: item.dm, label: item.label, ok: outcome.ok, ms: Date.now() - stepStarted, value: outcome.value, error: outcome.error });
       if (!outcome.ok) {
         fail(`${item.dm} ${item.label}: ${outcome.error}`);
@@ -291,6 +423,15 @@ async function runScenario(client, scenario, context) {
     }
   } catch (error) {
     fail(error.message);
+  } finally {
+    if (previous?.device) {
+      try {
+        await setPlay(client, false);
+        await restoreDevice(client, previous);
+      } catch (error) {
+        fail(`device reset: ${error.message}`);
+      }
+    }
   }
   result.durationMs = Date.now() - started;
   return result;
@@ -309,7 +450,7 @@ export function isAssetAuthFlake(result) {
 // The run itself, on a connected MCP client. Nothing before the sync proof changes Studio: list (read), select
 // (refuses Play / ambiguity), sync proof (read-only Edit Luau). Play is started only after a passing proof, and
 // stopped at the end only because the target was in Edit when the run began.
-export async function run({ client, scenarios, studioName, dir, allow, sync = syncCheck, log = console.log }) {
+export async function run({ client, scenarios, studioName, dir, allow, sync = syncCheck, log = console.log, profiles = deviceProfiles() }) {
   const report = { status: 'pass', studio: null, sync: null, scenarios: [] };
   let started = false;
   try {
@@ -325,9 +466,11 @@ export async function run({ client, scenarios, studioName, dir, allow, sync = sy
       throw new Error(`Studio is not running the files on disk (open roblox-starter, connect Rojo to this checkout): ${sample.slice(0, 8).join('; ')}`);
     }
     started = true;
-    for (const scenario of scenarios) {
+    // A scenario with devices runs once per profile, in qa/devices.json order (phone first).
+    const runs = scenarios.flatMap((scenario) => (scenario.devices?.length ? scenario.devices.map((device) => ({ scenario, device })) : [{ scenario }]));
+    for (const { scenario, device } of runs) {
       const attempt = async () => {
-        const outcome = await runScenario(client, scenario, { dir, allow });
+        const outcome = await runScenario(client, scenario, { dir, allow, device });
         // The player is gone: never hand a disconnected session to the next scenario or retry.
         if (scenario.leaves) await setPlay(client, false);
         return outcome;
@@ -344,7 +487,7 @@ export async function run({ client, scenarios, studioName, dir, allow, sync = sy
       report.scenarios.push(result);
       writeFileSync(`${dir}/report.json`, JSON.stringify({ ...report, status: 'incomplete' }, null, 2));
       const label = result.status === 'pass' ? 'PASS' : result.classification === 'infra' ? 'FAIL(infra)' : 'FAIL';
-      log(`${label} ${result.id} (${(result.durationMs / 1000).toFixed(1)} s)${result.failure ? `: ${result.failure}` : ''}${result.captures.length ? ` captures: ${result.captures.join(', ')}` : ''}`);
+      log(`${label} ${result.id}${result.device ? `@${result.device.profile} [${result.device.name}]` : ''} (${(result.durationMs / 1000).toFixed(1)} s)${result.failure ? `: ${result.failure}` : ''}${result.captures.length ? ` captures: ${result.captures.join(', ')}` : ''}`);
     }
   } catch (error) {
     report.status = 'fail';
@@ -359,7 +502,10 @@ export async function run({ client, scenarios, studioName, dir, allow, sync = sy
       }
     }
   }
-  if (report.scenarios.some((s) => s.status !== 'pass') || report.scenarios.length !== scenarios.length) report.status = 'fail';
+  const expected = scenarios.reduce((n, s) => n + (s.devices?.length || 1), 0);
+  if (report.scenarios.some((s) => s.status !== 'pass') || report.scenarios.length !== expected) report.status = 'fail';
+  report.devices = deviceSummary(report.scenarios, profiles);
+  for (const d of report.devices) log(`device ${d.profile} [${d.device}]: ${d.captures.join(', ') || 'no capture'}`);
   return report;
 }
 

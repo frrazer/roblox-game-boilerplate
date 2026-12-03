@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Studio scenario runner with a boot-to-menu scenario), 17 (Platformer genre module with a sample stage)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] No teleport or stage-skip command is used during the run
 - [ ] The run passes on the sample stage at both speeds

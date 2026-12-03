@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Captures on the four-device matrix)
 
-**Status:** ready-for-agent
+**Status:** built — T2 pending (Studio)
 
 - [ ] A round for the main menu captures can be published and opened on a phone
 - [ ] Each image has yes, no and a comment field

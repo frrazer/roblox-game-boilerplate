@@ -22,3 +22,6 @@ work/
 
 # Studio scenario runs (pnpm run studio:test): reports and captures, per run
 /qa/runs/
+
+# Owner validation rounds (pnpm run validation:round): the page embeds every image; round.json and answers.json are the record
+/qa/rounds/*/page.html

@@ -1,0 +1,9 @@
+{
+  "why": "The four device profiles every scenario can opt into with `--@ devices all` or `--@ device phone,pc`. Report order is this array's order; phone stays first. Simulated profiles pick a Studio Device Simulator preset at run time (presets change with Studio): form + name pattern, then newest (highest number in the name, Pro preferred) or smallest (fewest pixels). pc runs without the simulator.",
+  "profiles": [
+    { "key": "phone", "label": "Recent iPhone (notch, touch)", "form": "Phone", "match": "iPhone", "pick": "newest", "touch": true, "notch": true },
+    { "key": "android", "label": "Small Android (touch)", "form": "Phone", "match": "Samsung|Galaxy|Pixel|Android|Motorola|Xiaomi|Redmi|OnePlus", "pick": "smallest", "touch": true },
+    { "key": "tablet", "label": "Tablet (touch)", "form": "Tablet", "match": "iPad", "pick": "newest", "touch": true },
+    { "key": "pc", "label": "PC (mouse and keyboard)", "simulator": false, "touch": false }
+  ]
+}

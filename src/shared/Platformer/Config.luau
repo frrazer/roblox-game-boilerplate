@@ -23,4 +23,27 @@ return table.freeze({
 	KillY = -30,
 	-- Studs above a stage's start pad where the respawned character is placed.
 	RespawnHeight = 3,
+	-- The Tester (Route.luau, tests/e2e/stage-play-*.luau): plays the course with player inputs only.
+	Tester = table.freeze({
+		-- Walk speeds it plays at, both a player's: the base speed (GameConfig.WalkSpeed) and the
+		-- SpeedBoots speed (ShopCatalog Effect.WalkSpeed).
+		Speeds = table.freeze({ Slow = 16, Fast = 24 }),
+		-- A stage is refused when the character gets no `Progress` studs closer to its target for this long.
+		StuckSeconds = 3,
+		Progress = 0.5,
+		-- A stage that takes longer than this is refused.
+		StageSeconds = 40,
+		-- Jump when the root is this close to the takeoff platform's edge.
+		EdgeInset = 0.5,
+		-- Straight run before a takeoff edge, in studs.
+		RunUp = 2.5,
+		-- Landing aims stay this far from hazards.
+		HazardClearance = 3,
+		-- Attempts at one jump (landing back on the takeoff platform) before the stage is refused.
+		JumpAttempts = 3,
+		-- Deaths on a designed hazard tolerated per stage (respawn at its start, replay it) before refusal.
+		HazardRetries = 1,
+		-- The out-of-reach variant: this platform moved by Offset, far beyond any jump.
+		OutOfReach = table.freeze({ Platform = "Step3", Offset = table.freeze({ -20, 0, 0 }) }),
+	}),
 })

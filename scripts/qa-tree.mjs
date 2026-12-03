@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Include the policy and every runner: changing the judge invalidates evidence.
-export const QA_PATHS = ['scripts', 'package.json', 'default.project.json', 'tests/e2e', 'qa/console-allow.json'];
+export const QA_PATHS = ['scripts', 'package.json', 'default.project.json', 'tests/e2e', 'qa/console-allow.json', 'qa/devices.json'];
 
 export function mappedPaths(project = JSON.parse(readFileSync('default.project.json', 'utf8'))) {
   const paths = [];
