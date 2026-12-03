@@ -1,0 +1,303 @@
+{
+  "round": "screens-2026-12-03b",
+  "createdAt": "2026-12-03T13:42:54.758Z",
+  "source": "manual",
+  "collection": "answers",
+  "capabilities": {
+    "db": {}
+  },
+  "artifactUrl": "https://claude.ai/artifact/3hcPWBYepxXP2WEk8xDnU7",
+  "themeHash": "a39804dd1c4827a47e8ec60a5578851321c57ecc0b1bd954a321aacd9b029e4d",
+  "screens": [
+    {
+      "screen": "menu",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/menu-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~menu~phone",
+          "sha256": "5334aab4e58db64aff0a166bf42f01ab119fed271285bed88ec862e7770c6d1b",
+          "bytes": 68695,
+          "embeddedBytes": 68695,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/menu-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~menu~android",
+          "sha256": "6c176ebd54840488183a948e35cb330e779add3cac0ec587290d9b76fbd7184e",
+          "bytes": 72577,
+          "embeddedBytes": 72577,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "hud",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/hud-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~hud~phone",
+          "sha256": "ed36f9676c1fd6b13aede44096d939619efbe4efc49651c2a06f1378a3c4b91f",
+          "bytes": 95864,
+          "embeddedBytes": 95864,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/hud-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~hud~android",
+          "sha256": "a67ed8a433ec9bb1f944f0c841557659d0320b31dbe1e8a9513850e9f811ce55",
+          "bytes": 99880,
+          "embeddedBytes": 99880,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "shop",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/shop-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~shop~phone",
+          "sha256": "73052a954207f0a860eb19897e21cef8e95df42a1522db78e06371512c498078",
+          "bytes": 71740,
+          "embeddedBytes": 71740,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/shop-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~shop~android",
+          "sha256": "60266a722984a56498497a7bce7f6568785aee7b3d3381efefdd9038b9e0cb70",
+          "bytes": 74715,
+          "embeddedBytes": 74715,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "settings",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/settings-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~settings~phone",
+          "sha256": "46330862179e70b2bf362440b6fa7436e6aba5917438fd76bbff4586ea21e724",
+          "bytes": 77417,
+          "embeddedBytes": 77417,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/settings-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~settings~android",
+          "sha256": "a48a561d9d7eafaca3f196d0e1615ecba3728a287e942d661a4fb0d45b1df791",
+          "bytes": 78147,
+          "embeddedBytes": 78147,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "inventory",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/inventory-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~inventory~phone",
+          "sha256": "915723d40efc99cdcbcea7f2b3f509b9a95eede51c0ab23b08e4a11fbcb490fe",
+          "bytes": 69626,
+          "embeddedBytes": 69626,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/inventory-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~inventory~android",
+          "sha256": "53188d700be5cc693a8bee36a3aedc6c8023f50cf0fc6e533609b2769e87fcaf",
+          "bytes": 70034,
+          "embeddedBytes": 70034,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "leaderboard",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/leaderboard-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~leaderboard~phone",
+          "sha256": "6a19d8d8aa46619a9625600aa5b13d634c6cf8f7b4b1450e8474b7d5637aa6cd",
+          "bytes": 59822,
+          "embeddedBytes": 59822,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/leaderboard-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~leaderboard~android",
+          "sha256": "23d73880c9e916071cf1f6834617915adcca8620df16eb2e24a2aae8a10829bc",
+          "bytes": 65242,
+          "embeddedBytes": 65242,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "daily",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/daily-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~daily~phone",
+          "sha256": "88fdf967e0eef37c4e55fc1d82cfb5bb53b6999b206a8be979a6bd278757cd4f",
+          "bytes": 68324,
+          "embeddedBytes": 68324,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/daily-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~daily~android",
+          "sha256": "a125d2b6d86c4b2c2c8dadccc800133532bc7c8074a4a40f0857f0737da09514",
+          "bytes": 72179,
+          "embeddedBytes": 72179,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "quests",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/quests-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~quests~phone",
+          "sha256": "210b6576f183813879c78935e477bddcc7c3970b25e2cd9eaac35c1862d1e19a",
+          "bytes": 76874,
+          "embeddedBytes": 76874,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/quests-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~quests~android",
+          "sha256": "77561470328e8460e948dcd8610c04112399074dfeaa95d17be46c6a81e80670",
+          "bytes": 77250,
+          "embeddedBytes": 77250,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "notifications",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/notifications-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~notifications~phone",
+          "sha256": "d28c8a8ae4852eeb9f0faf68dc62ccc0d918067714847b822ffa69bc157f2aa0",
+          "bytes": 101715,
+          "embeddedBytes": 101715,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/notifications-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~notifications~android",
+          "sha256": "4d9a50ebb5370ee57cb6ec78089b2f2b7172fed4478f1cd15dd8f3651e691777",
+          "bytes": 104942,
+          "embeddedBytes": 104942,
+          "resized": false
+        },
+        {
+          "device": "tablet",
+          "path": "qa/rounds/screens-2026-12-03b/captures/notifications-tablet.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~notifications~tablet",
+          "sha256": "7b291b76ffee203a8d56cae62d1c1d69a9d4d3813d85df9418684697e2dfa23c",
+          "bytes": 152037,
+          "embeddedBytes": 152037,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/rounds/screens-2026-12-03b/captures/notifications-pc.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~notifications~pc",
+          "sha256": "c643c3dc29a90116cf5c55deac3f896decb2b102db3c1822e6929183ab857512",
+          "bytes": 102594,
+          "embeddedBytes": 102594,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "tutorial",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/rounds/screens-2026-12-03b/captures/tutorial-phone.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~tutorial~phone",
+          "sha256": "b5a42a156bbe1aa1b028195e066ea092828a72988329f710f62623a2b93dd789",
+          "bytes": 95469,
+          "embeddedBytes": 95469,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/rounds/screens-2026-12-03b/captures/tutorial-android.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~tutorial~android",
+          "sha256": "82734dbf95be36ba8ad03034dd35b36d0ca835d553bf0d4cd5097f03afdf0d25",
+          "bytes": 99325,
+          "embeddedBytes": 99325,
+          "resized": false
+        },
+        {
+          "device": "tablet",
+          "path": "qa/rounds/screens-2026-12-03b/captures/tutorial-tablet.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~tutorial~tablet",
+          "sha256": "72ad2780342dd22daafd71e970017209f4720512451ad3064c1772fba92a969a",
+          "bytes": 143101,
+          "embeddedBytes": 143101,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/rounds/screens-2026-12-03b/captures/tutorial-pc.jpg",
+          "scenario": null,
+          "docId": "screens-2026-12-03b~tutorial~pc",
+          "sha256": "ffbb7099699e5a5986ede9fed59dcb41e5b57a28c2c6decf2103b03d6e081f2b",
+          "bytes": 99072,
+          "embeddedBytes": 99072,
+          "resized": false
+        }
+      ]
+    }
+  ]
+}
