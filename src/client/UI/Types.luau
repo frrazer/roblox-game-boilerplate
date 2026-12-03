@@ -104,6 +104,26 @@ export type Toasts = {
 	Destroy: (self: Toasts) -> (),
 }
 
+export type GuideProps = {
+	Root: Root, -- the mounted screen (Theme.Layer.Toast, so the pointer shows over menus) it draws on
+}
+
+-- The guide card: a Theme.Icon name, a Body title and a Small hint.
+export type GuideCard = {
+	Icon: string,
+	Title: string,
+	Text: string,
+}
+
+export type Guide = {
+	Instance: Frame,
+	Show: (self: Guide, card: GuideCard?) -> (), -- nil hides the card
+	-- Points at a GuiObject on any kit screen, clear of `avoid` (other keys) and the touch controls; nil hides it.
+	-- Call again whenever the target may have moved; a new target pops the pointer.
+	Point: (self: Guide, target: GuiObject?, avoid: { GuiObject }?) -> (),
+	Destroy: (self: Guide) -> (),
+}
+
 export type ShellProps = {
 	Gui: ScreenGui,
 	Title: string,

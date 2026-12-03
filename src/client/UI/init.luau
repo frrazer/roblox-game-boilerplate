@@ -5,6 +5,7 @@
 local Button = require(script.Components.Button)
 local Display = require(script.Components.Display)
 local Dock = require(script.Components.Dock)
+local Guide = require(script.Components.Guide)
 local Layout = require(script.Layout)
 local Motion = require(script.Motion)
 local Row = require(script.Components.Row)
@@ -19,6 +20,8 @@ export type ButtonProps = Types.ButtonProps
 export type Display = Types.Display
 export type Dock = Types.Dock
 export type Fit = Types.Fit
+export type Guide = Types.Guide
+export type GuideCard = Types.GuideCard
 export type Root = Types.Root
 export type Row = Types.Row
 export type RowPatch = Types.RowPatch
@@ -35,6 +38,7 @@ return table.freeze({
 	Button = Button,
 	Display = Display,
 	Dock = Dock,
+	Guide = Guide,
 	Row = Row,
 	Shell = Shell,
 	Toasts = Toasts,

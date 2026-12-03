@@ -8,8 +8,6 @@ type Settings = {
 	Distance: number,
 	Spacing: number,
 	PerRow: number,
-	Bob: number,
-	BobSpeed: number,
 	Smoothing: number,
 	Teleport: number,
 }
@@ -26,11 +24,6 @@ end
 -- Share of the remaining distance to cover this frame: frame-rate independent exponential smoothing.
 function Follow.Alpha(dt: number, rate: number): number
 	return 1 - math.exp(-rate * math.max(dt, 0))
-end
-
--- Idle bob height; each slot is out of step with its neighbours.
-function Follow.Bob(time: number, index: number, follow: Settings): number
-	return follow.Bob * math.sin((time * follow.BobSpeed + index * 0.31) * 2 * math.pi)
 end
 
 -- Too far to glide (respawn, teleport): jump straight to the slot.

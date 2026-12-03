@@ -1,0 +1,170 @@
+{
+  "className": "Model",
+  "properties": {
+    "WorldPivot": {
+      "CFrame": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "orientation": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "attributes": {
+    "Source": "Quaternius Animal Pack Vol.2 Dog (CC0), assets/source/pets/Pup",
+    "Upload": "PupBody.glb, PupTail.glb, palette.png: fill MeshId/TextureID after the owner-authorized upload"
+  },
+  "children": [
+    {
+      "name": "Body",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "",
+        "TextureID": "",
+        "Size": [
+          0.7348,
+          1.7116,
+          2.2181
+        ],
+        "CFrame": {
+          "CFrame": {
+            "position": [
+              0.0,
+              0.0,
+              -0.191
+            ],
+            "orientation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CanQuery": false,
+        "CastShadow": true,
+        "InitialSize": [
+          0.7348,
+          1.7116,
+          2.2181
+        ]
+      },
+      "children": []
+    },
+    {
+      "name": "Tail",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "",
+        "TextureID": "",
+        "Size": [
+          0.3912,
+          0.4822,
+          0.4509
+        ],
+        "CFrame": {
+          "CFrame": {
+            "position": [
+              0.0003,
+              0.2509,
+              1.0746
+            ],
+            "orientation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CanQuery": false,
+        "CastShadow": true,
+        "InitialSize": [
+          0.3912,
+          0.4822,
+          0.4509
+        ]
+      },
+      "children": [
+        {
+          "name": "Pivot",
+          "className": "Attachment",
+          "properties": {
+            "CFrame": {
+              "CFrame": {
+                "position": [
+                  0.007,
+                  -0.0707,
+                  -0.2121
+                ],
+                "orientation": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ]
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

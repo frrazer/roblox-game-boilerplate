@@ -11,6 +11,14 @@
 
 Every 3D model and animation starts from a rigged CC0 base (Kenney, Quaternius) that agents pick, assemble, reshape and recolour; nothing is sculpted from scratch or made by text/image-to-3D (`docs/adr/0001-3d-from-cc0-bases-not-from-scratch.md`). Astra paints Concepts only (look, never distances); a level's Concept lives in `assets/source/levels/<Level>/concept.png` and levels follow `docs/level-pipeline.md`.
 
+### CC0 bases in use
+
+Each base keeps its unchanged download and a `SOURCE.md` (page text, licence) in `assets/source/<family>/<Id>/base/`; the job script beside it only recolours, scales and lightly reshapes it. Upload ids land in `assets/catalog.json` and `THIRD_PARTY.md` (integrator) once the owner authorizes the upload.
+
+| Asset | Base | Author | Source | Licence | Fetched | Job | Upload status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pet `Pup` | `Dog` from Animal Pack Vol.2 ("Animated Animales Low Poly"): 303 vertices, 20-bone rig, `Idle` and `Walking` clips | Quaternius | https://opengameart.org/content/animated-animales-low-poly | CC0 1.0 | 2026-12-03 | `assets/source/pets/Pup/build_pup.py`: candy recolour (5-colour palette texture), head x1.3, 2.6 studs long, front -Z, split into `Body` and `Tail` (wag pivot); render `out/closeup.png` | Not uploaded: `out/PupBody.glb`, `out/PupTail.glb`, `out/palette.png` wait for owner authorization; `src/shared/Pets/Models/Pup.model.json` keeps empty MeshId/TextureID (primitive placeholder in game) |
+
 Import assets using connected tools or the selected art skill. Inspect third-party model scripts before integrating. Record tool/model provenance and commercial usage rights. Test scale, pivot, orientation, collisions and mobile performance in Studio. UI needs desktop and narrow mobile screenshots, readable text and usable touch targets.
 
 ## Illustrated UI kits

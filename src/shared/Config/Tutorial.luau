@@ -1,43 +1,67 @@
 --!strict
 
--- Starter quests shown top-left until all are done. Each pays Reward coins once.
--- Id is the milestone a system reports (TutorialService:Reached); quests can be done in any
--- order. Icon is shown on the quest's row; Target names a Hud button the arrow points at.
-export type Step = { Id: string, Text: string, Reward: number, Icon: string, Target: string? }
+-- The first-minute tutorial (docs/features/tutorial.md): the steps a new player is walked through, in order.
+-- TutorialService (server) decides when each step is done and saves it in PlayerData.Tutorial; the Tutorial
+-- screen shows the current step's card and points at its key.
+export type Step = {
+	Id: string, -- saved once done (PlayerData.Tutorial); the milestone systems report. Never rename one.
+	Funnel: string, -- the TelemetryService onboarding step it reports (append new names there, never renumber)
+	Title: string,
+	Text: string, -- the hint under the title (mouse and keyboard)
+	TouchText: string?, -- the hint on touch screens, when it differs
+	Icon: string, -- a UI Theme.Icon name
+	Target: string?, -- the Hud key the pointer points at
+	-- While this screen is open, the pointer points at its first shown key named Key whose label reads Text.
+	Inside: { Screen: string, Key: string, Text: string }?,
+	Pet: string?, -- a Pets/Config id given once when the step starts and the player has no pet left to equip
+}
+
+export type Config = {
+	Steps: { Step },
+	MoveDistance: number, -- studs walked (horizontally) from where the character stood
+	Reward: number, -- coins paid once when every step is done
+}
+
+local function step(value: Step): Step
+	return table.freeze(value)
+end
 
 return table.freeze({
-	table.freeze({
-		Id = "FirstCoin",
-		Text = "Collect a coin",
-		Reward = 10,
-		Icon = "rbxassetid://139143238004862",
+	MoveDistance = 8,
+	Reward = 25,
+	Steps = table.freeze({
+		step({
+			Id = "Move",
+			Funnel = "Moved",
+			Title = "Move",
+			Text = "Walk with W A S D",
+			TouchText = "Drag the stick",
+			Icon = "Star",
+		}),
+		step({
+			Id = "FirstCoin",
+			Funnel = "FirstCoin",
+			Title = "Grab a coin",
+			Text = "Follow the beam",
+			Icon = "Coin",
+		}),
+		step({
+			Id = "EquipPet",
+			Funnel = "EquippedPet",
+			Title = "Equip your Pup",
+			Text = "Items, then Equip",
+			Icon = "Inventory",
+			Target = "InventoryButton",
+			Inside = { Screen = "Inventory", Key = "Action", Text = "Equip" },
+			Pet = "Pup",
+		}),
+		step({
+			Id = "OpenedShop",
+			Funnel = "OpenedShop",
+			Title = "Open the Shop",
+			Text = "Tap the Shop key",
+			Icon = "Shop",
+			Target = "ShopButton",
+		}),
 	}),
-	table.freeze({
-		Id = "ClaimedDaily",
-		Text = "Claim your daily reward",
-		Reward = 10,
-		Icon = "rbxassetid://93885493960847",
-		Target = "DailyButton",
-	}),
-	table.freeze({
-		Id = "OpenedShop",
-		Text = "Open the shop",
-		Reward = 10,
-		Icon = "rbxassetid://102733044039684",
-		Target = "ShopButton",
-	}),
-	table.freeze({
-		Id = "FirstPurchase",
-		Text = "Buy an item",
-		Reward = 20,
-		Icon = "rbxassetid://99582097435009",
-		Target = "ShopButton",
-	}),
-	table.freeze({
-		Id = "Equipped",
-		Text = "Equip an item",
-		Reward = 20,
-		Icon = "rbxassetid://101111661935537",
-		Target = "InventoryButton",
-	}),
-}) :: { Step }
+}) :: Config

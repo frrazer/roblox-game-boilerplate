@@ -55,7 +55,8 @@
       ],
       "scenarios": [
         "inventory",
-        "pet-follow"
+        "pet-follow",
+        "pet-closeup"
       ]
     },
     {
@@ -86,6 +87,7 @@
         "src/client/Controllers/UIController/Screens/Tutorial.luau",
         "src/server/Services/TutorialService.luau",
         "src/shared/Config/Tutorial.luau",
+        "src/shared/Utils/TutorialSteps.luau",
         "assets/ui/Tutorial.model.json"
       ],
       "scenarios": [

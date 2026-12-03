@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Studio scenario runner with a boot-to-menu scenario), 14 (Pet inventory)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs pending (20: mesh upload needs owner OK)
 
 - [ ] The pet's base, source and licence are recorded in the asset docs
 - [ ] A close-up scenario shows idle motion and the reaction

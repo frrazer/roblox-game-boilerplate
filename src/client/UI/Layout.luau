@@ -119,6 +119,59 @@ function Layout.Toasts(fit: Fit, count: number): ({ Vector2 }, Vector2, number)
 	return positions, Vector2.new(width, height), capacity
 end
 
+-- THE guide card (UI.Guide, the tutorial): one toast slot wide (Layout.Toasts: right of the thumbstick, left of
+-- the Jump button and the HUD keys, under the Jump zone's top on touch), Theme.Size.Row tall, standing on the
+-- band's bottom edge. Returns its top-left and size.
+function Layout.Guide(fit: Fit): (Vector2, Vector2)
+	local positions, size = Layout.Toasts(fit, 1)
+	local height = Theme.Size.Row
+	return Vector2.new(positions[1].X, positions[1].Y + size.Y - height), Vector2.new(size.X, height)
+end
+
+export type Rect = { At: Vector2, Size: Vector2 }
+
+-- THE guide pointer: a Theme.Size.RowIcon square arrow beside a target rect, on the first side (left, below,
+-- above, right) that stays inside the area and clear of every `avoid` rect and the touch controls. A key boxed in
+-- by others (a phone's key grid) gets it on its own top-left corner instead, pointing in at its centre, so it never
+-- covers another key. Returns its top-left and the way it points in degrees (0 = right, the arrow's drawn
+-- direction; 90 = down).
+function Layout.Pointer(fit: Fit, target: Rect, avoid: { Rect }): (Vector2, number)
+	local side, gap = Theme.Size.RowIcon, Theme.Hud.Gap
+	local at, size = target.At, target.Size
+	local middle = at + size / 2
+	local candidates = {
+		{ At = Vector2.new(at.X - gap - side, middle.Y - side / 2), Angle = 0 },
+		{ At = Vector2.new(middle.X - side / 2, at.Y + size.Y + gap), Angle = -90 },
+		{ At = Vector2.new(middle.X - side / 2, at.Y - gap - side), Angle = 90 },
+		{ At = Vector2.new(at.X + size.X + gap, middle.Y - side / 2), Angle = 180 },
+	}
+	local blocked = table.clone(avoid)
+	if fit.Touch then
+		table.insert(blocked, { At = fit.Area - fit.Jump, Size = fit.Jump })
+		local thumbAt, thumbSize = Layout.Thumb(fit)
+		if thumbAt and thumbSize then
+			table.insert(blocked, { At = thumbAt, Size = thumbSize })
+		end
+	end
+	local square = Vector2.new(side, side)
+	for _, candidate in candidates do
+		local spot = candidate.At
+		local free = spot.X >= 0
+			and spot.Y >= 0
+			and spot.X + side <= fit.Area.X
+			and spot.Y + side <= fit.Area.Y
+		for _, rect in blocked do
+			if free and Layout.Overlaps(spot, square, rect.At, rect.Size) then
+				free = false
+			end
+		end
+		if free then
+			return spot, candidate.Angle
+		end
+	end
+	return at, 45
+end
+
 -- True when two rectangles (top-left, size) overlap.
 function Layout.Overlaps(a: Vector2, aSize: Vector2, b: Vector2, bSize: Vector2): boolean
 	return a.X < b.X + bSize.X and b.X < a.X + aSize.X and a.Y < b.Y + bSize.Y and b.Y < a.Y + aSize.Y

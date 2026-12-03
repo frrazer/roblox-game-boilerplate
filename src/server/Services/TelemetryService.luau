@@ -11,8 +11,10 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
 
--- First-session funnel. Steps are logged at most once per player per server.
-local ONBOARDING = { "Joined", "FirstCoin", "OpenedShop", "FirstPurchase" }
+-- First-session funnel. Steps are logged at most once per player per server. Moved, EquippedPet and
+-- TutorialDone come from the first-minute tutorial (TutorialService); append, never renumber.
+local ONBOARDING =
+	{ "Joined", "FirstCoin", "OpenedShop", "FirstPurchase", "Moved", "EquippedPet", "TutorialDone" }
 -- Recurring shop funnel: one session per shop opening.
 local SHOP_STEPS = { "Opened", "Purchased" }
 local CURRENCY = "Coins"

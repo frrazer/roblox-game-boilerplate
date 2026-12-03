@@ -2,19 +2,23 @@
 
 -- Pet followers (docs/features/pets.md): presentation only. PetService decides the team and mirrors it as each
 -- player's EquippedPets attribute; this client builds those pets for every player (so everyone sees everyone's
--- pets) and glides them behind their owner every frame with an idle bob. Models are looked up by data
--- (Pets.Config: a Model in ReplicatedStorage[ModelFolder], else a primitive placeholder). Nothing here is saved
--- or sent to the server; followers never collide, touch or block raycasts.
+-- pets) and glides them behind their owner every frame. Nothing is static (Pets.Living): each pet plays its
+-- idle motion (bob, sway, tail wag) and reacts with a hop and a spin when it is equipped and when its owner
+-- jumps; Reduce motion turns both off. Models are looked up by data (Pets.Config: a Model in
+-- ReplicatedStorage.Pets[ModelFolder] whose meshes are uploaded, else a primitive placeholder). Nothing here is
+-- saved or sent to the server; followers never collide, touch or block raycasts.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Pets.Config)
 local Follow = require(ReplicatedStorage.Pets.Follow)
+local Living = require(ReplicatedStorage.Pets.Living)
 local Rules = require(ReplicatedStorage.Pets.Rules)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
-type Follower = { Model: Model, Position: Vector3? }
+type Wag = { Part: BasePart, Rest: CFrame, Pivot: CFrame }
+type Follower = { Model: Model, Motion: Config.Motion, Position: Vector3?, Reacted: number?, Wag: Wag? }
 type Owner = { Trove: any, Followers: { Follower } }
 
 local PetController = { Name = "PetController", Dependencies = {} }
@@ -39,7 +43,7 @@ local function part(
 	return made
 end
 
--- A stand-in built from primitives until a rigged model is in ReplicatedStorage[Config.ModelFolder].
+-- A stand-in built from primitives until the pet's model is in ReplicatedStorage.Pets[Config.ModelFolder].
 local function placeholder(spec: Config.Placeholder): Model
 	local model = Instance.new("Model")
 	local s = spec.Size
@@ -61,12 +65,25 @@ local function placeholder(spec: Config.Placeholder): Model
 	return model
 end
 
+-- A file-backed model is used once every mesh in it is uploaded: its MeshId is empty until then.
+local function uploaded(model: Instance): boolean
+	if not model:IsA("Model") then
+		return false
+	end
+	for _, item in model:GetDescendants() do
+		if item:IsA("MeshPart") and item.MeshId == "" then
+			return false
+		end
+	end
+	return true
+end
+
 local function build(id: string): Model
 	local pet = Config.Pets[id]
-	local source = ReplicatedStorage:FindFirstChild(Config.ModelFolder)
+	local source = ReplicatedStorage.Pets:FindFirstChild(Config.ModelFolder)
 	local authored = source and source:FindFirstChild(pet.Model)
-	local model = if authored and authored:IsA("Model")
-		then authored:Clone()
+	local model = if authored and uploaded(authored)
+		then (authored :: Model):Clone()
 		else placeholder(Config.Placeholders[pet.Model])
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") then
@@ -81,23 +98,74 @@ local function build(id: string): Model
 	return model
 end
 
+-- The wagging part (a tail) and its rest pose, when the model has one with a Pivot attachment.
+local function wagOf(model: Model, motion: Config.Motion): Wag?
+	local idle = motion.Idle
+	local part = idle and model:FindFirstChild(idle.WagPart)
+	local pivot = part and part:FindFirstChild("Pivot")
+	if part and part:IsA("BasePart") and pivot and pivot:IsA("Attachment") then
+		return { Part = part, Rest = model:GetPivot():ToObjectSpace(part.CFrame), Pivot = pivot.CFrame }
+	end
+	return nil
+end
+
+local function react(owner: Owner)
+	local now = os.clock()
+	for _, follower in owner.Followers do
+		follower.Reacted = now
+	end
+end
+
 local function watch(player: Player)
 	local own = Trove.new()
 	local owner: Owner = { Trove = own, Followers = {} }
 	owners[player] = owner
 	local models = own:Extend()
 	local function refresh()
+		-- The pets already shown, per id: a copy that stays keeps its glide and any reaction under way.
+		local before: { [string]: { Follower } } = {}
+		for _, follower in owner.Followers do
+			local id = follower.Model.Name
+			before[id] = before[id] or {}
+			table.insert(before[id], follower)
+		end
 		models:Clean()
 		table.clear(owner.Followers)
 		for index, id in Rules.Decode(player:GetAttribute("EquippedPets"), Config) do
 			local model = models:Add(build(id))
 			model:SetAttribute("PetOwner", player.UserId)
 			model:SetAttribute("PetSlot", index)
-			table.insert(owner.Followers, { Model = model, Position = nil })
+			local motion = Config.Motion[Config.Pets[id].Model] or {}
+			-- A copy that was not shown before was just equipped: it greets its owner.
+			local previous = before[id] and table.remove(before[id], 1)
+			table.insert(owner.Followers, {
+				Model = model,
+				Motion = motion,
+				Position = previous and previous.Position,
+				Reacted = if previous then previous.Reacted else os.clock(),
+				Wag = wagOf(model, motion),
+			})
+		end
+	end
+	local body = own:Extend()
+	local function character(model: Model?)
+		body:Clean()
+		local humanoid = model and model:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			body:Connect(
+				humanoid.StateChanged,
+				function(_old: Enum.HumanoidStateType, new: Enum.HumanoidStateType)
+					if new == Enum.HumanoidStateType.Jumping then
+						react(owner)
+					end
+				end
+			)
 		end
 	end
 	own:Connect(player:GetAttributeChangedSignal("EquippedPets"), refresh)
+	own:Connect(player.CharacterAdded, character)
 	refresh()
+	task.spawn(character, player.Character)
 end
 
 local function unwatch(player: Player)
@@ -137,8 +205,34 @@ local function step(dt: number)
 				then last:Lerp(target, alpha)
 				else target
 			follower.Position = position
-			local bob = if reduced then 0 else Follow.Bob(now, index, settings)
-			follower.Model:PivotTo(CFrame.new(position + Vector3.new(0, bob, 0)) * CFrame.Angles(0, yaw, 0))
+			local bob, sway, wag, hop, spin = 0, 0, 0, 0, 0
+			local idle, reaction = follower.Motion.Idle, follower.Motion.React
+			if reduced then
+				follower.Reacted = nil
+			else
+				if idle then
+					bob, sway, wag = Living.Idle(now, index, idle)
+				end
+				if reaction and follower.Reacted then
+					local done: boolean
+					hop, spin, done = Living.React(now - follower.Reacted, reaction)
+					if done then
+						follower.Reacted = nil
+					end
+				end
+			end
+			local pose = CFrame.new(position + Vector3.new(0, bob + hop, 0))
+				* CFrame.Angles(0, yaw + spin, 0)
+				* CFrame.Angles(0, 0, sway)
+			follower.Model:PivotTo(pose)
+			local tail = follower.Wag
+			if tail then
+				tail.Part.CFrame = pose
+					* tail.Rest
+					* tail.Pivot
+					* CFrame.Angles(0, wag, 0)
+					* tail.Pivot:Inverse()
+			end
 			if follower.Model.Parent ~= folder then
 				follower.Model.Parent = folder
 			end

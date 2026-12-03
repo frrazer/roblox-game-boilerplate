@@ -15,7 +15,7 @@ Conventions used below: **Server** files are under `src/server`, **Client** unde
 | [Pets](#pets) | pets that follow you, Equip/Unequip in Inventory | `PetService/`, `PetController`, `src/shared/Pets/`, `Screens/Inventory.luau` | `Pets/Config.luau` |
 | [Daily reward](#daily-reward) | 7-day streak window | `DailyRewardService`, `Screens/DailyReward.luau` | `GameConfig.DailyRewards` |
 | [Daily quests](#daily-quests) | Quests window: a few quests a day, claim each once | `QuestService`, `Screens/Quests.luau` | `Config/Quests.luau` |
-| [Starter quests](#starter-quests) | checklist top-left, paid once each | `TutorialService`, `Screens/Tutorial.luau` | `Config/Tutorial.luau` |
+| [First-minute tutorial](#first-minute-tutorial) | move, coin, equip a pet, open the shop; once per account | `TutorialService`, `Screens/Tutorial.luau` | `Config/Tutorial.luau` |
 | [Rewards: codes](#promo-codes) | code box | `CodesService/`, `Screens/Rewards.luau` | `src/server/Config/Codes.luau` |
 | [Rewards: community](#community-rewards) | group reward, invite, favorite, friend bonus | `CommunityService`, `Screens/Rewards.luau` | `GameConfig.Community` |
 | [Animated models](#animated-models) | treasure chest that opens with a prompt | `Utils/Rig.luau`, `Components/Rig.luau`, `Components/Openable.luau`, client `Components/Motion.luau` | part attributes `OpenAngle`, `Wave`, `Axis` |
@@ -44,7 +44,7 @@ The Hud dock on the right opens Shop, Inventory, Daily, Rewards and Settings (`S
 
 - **What:** tagged `Coin` parts in `assets/world/Coins.model.json`. Touching one on the server pays coins and hides it for `RespawnSeconds`.
 - **Payout:** `Utils/CoinReward.luau` (pure, tested): `Value` × 2 with the `DoubleCoins` pass × (1 + 10% per friend in the server, max 3, + `PremiumBonus` for Roblox Premium). The fractional part becomes a chance of one extra coin.
-- **Also triggers:** economy analytics (`Gameplay`), onboarding funnel `FirstCoin`, starter quest `FirstCoin`.
+- **Also triggers:** economy analytics (`Gameplay`), onboarding funnel `FirstCoin`, tutorial step `FirstCoin`.
 - **Test:** walk into a coin; `/pass DoubleCoins` then pick one up for 2.
 
 ## Shop
@@ -91,14 +91,11 @@ The Hud dock on the right opens Shop, Inventory, Daily, Rewards and Settings (`S
 - **Data:** `PlayerData.Quests` (`Day`, `Progress`, `Claimed`).
 - **Test:** headless `tests/quests*.luau`; Studio `tests/e2e/quests.luau`. Details: [features/daily-and-quests.md](features/daily-and-quests.md).
 
-## Starter quests
+## First-minute tutorial
 
-- **What:** a "STARTER QUESTS" checklist top-left. Default quests: collect a coin, claim the daily reward, open the shop, buy an item, equip an item. They can be done in any order, and each pays its reward once. The first open quest is highlighted, and an arrow points at its Hud button (`Target`) or a golden beam leads to the nearest coin. The list hides when all are done. The chat window is moved bottom-left (`AppController`) to free the corner.
-- **Data:** `PlayerData.Tutorial` is the set of completed quest ids.
-- **Trust:** `OpenedShop` comes from a client event. That is acceptable for a small once-per-account reward; never pay a large reward for a client-reported milestone.
-- **Server:** `TutorialService:Reached(player, milestone)` never yields. It pays, saves, notifies and logs economy `Onboarding`. Milestones are reported by `Coin.luau`, `DailyRewardService`, the `ShopOpened` packet, `ShopService` and `InventoryService`.
-- **Add a quest:** add `{ Id, Text, Reward, Icon, Target? }` to `Config/Tutorial.luau`, then call `services.TutorialService:Reached(player, "<Id>")` where it happens (add `TutorialService` to that system's Dependencies).
-- **Test:** `/reset` clears quests.
+- **What:** a card low on the screen and a gold arrow walk a new player through move, grab a coin (a gold beam leads to it), equip a pet in Items (a second Pup is given when every pet already follows) and open the shop, then pay 25 coins once. A returning player never sees it again. Kit-built on `UI.Guide`.
+- **Server:** `TutorialService` decides each step (walk distance, coin pickup via `Reached`, one more pet following, `ShopOpened`), saves it in `PlayerData.Tutorial` (`Done` at the end) and publishes the `TutorialStep` attribute; funnel steps go through `TelemetryService:Onboarding`.
+- **Test:** `/reset` starts it over. Headless `tests/tutorial.luau`, `tests/tutorial-guide.luau`; scenario `tutorial` (four devices). Details: [features/tutorial.md](features/tutorial.md).
 
 ## Promo codes
 
@@ -167,14 +164,14 @@ Built in code in ReplicatedFirst (it runs before StarterGui replicates): a tropi
 
 ## Screen fitting
 
-Kit screens (Hud, Shop, Inventory, Daily reward, Quests, Settings, Leaderboard, Notifications) fit themselves: `UI.Root` re-lays them out on every resize ([design-system.md](design-system.md)). The older illustrated windows (Rewards, Tutorial) have a fixed design size in pixels: their `DeviceScale` UIScale carries `DesignWidth`/`DesignHeight` attributes, and `UIController/DeviceScale.luau` scales it to fit the viewport, between 0.5 (phones) and 1.3 (big monitors and Retina windows). Open animations ease toward the `Fitted` attribute, never toward 1.
+Kit screens (Hud, Shop, Inventory, Daily reward, Quests, Settings, Leaderboard, Notifications, Tutorial) fit themselves: `UI.Root` re-lays them out on every resize ([design-system.md](design-system.md)). The older illustrated window (Rewards) has a fixed design size in pixels: its `DeviceScale` UIScale carries `DesignWidth`/`DesignHeight` attributes, and `UIController/DeviceScale.luau` scales it to fit the viewport, between 0.5 (phones) and 1.3 (big monitors and Retina windows). Open animations ease toward the `Fitted` attribute, never toward 1.
 
 - **New menu:** build it on the kit Shell; its model is an empty ScreenGui from `empty_menu()` in `build_ui.py`.
 - **Test:** the Studio device emulator.
 
 ## Analytics
 
-`TelemetryService` is the one reporting module. It covers `SessionStart` and `SessionEnd` (duration and departure point: last screen, stage and onboarding step), `ScreenOpened` (every screen `UIController` opens, sent by the `ScreenOpened` packet and checked against the `SCREENS` allowlist), `StageReached` (called by optional modules such as the platformer), the onboarding funnel (Joined, FirstCoin, OpenedShop, FirstPurchase), the shop funnel, `Purchase` (every granted purchase: coin item, developer product, game pass), `DailyClaimed`, `QuestCompleted` and `QuestClaimed`, the coin economy (every source and sink, including codes, group reward and quests) and custom events. In Studio events print as `[Analytics] ...`; in a published game they appear in the Creator Dashboard.
+`TelemetryService` is the one reporting module. It covers `SessionStart` and `SessionEnd` (duration and departure point: last screen, stage and onboarding step), `ScreenOpened` (every screen `UIController` opens, sent by the `ScreenOpened` packet and checked against the `SCREENS` allowlist), `StageReached` (called by optional modules such as the platformer), the onboarding funnel (Joined, FirstCoin, OpenedShop, FirstPurchase, and the tutorial's Moved, EquippedPet, TutorialDone), the shop funnel, `Purchase` (every granted purchase: coin item, developer product, game pass), `DailyClaimed`, `QuestCompleted` and `QuestClaimed`, the coin economy (every source and sink, including codes, group reward and quests) and custom events. In Studio events print as `[Analytics] ...`; in a published game they appear in the Creator Dashboard.
 
 - Files: `src/server/Services/TelemetryService.luau`, `ScreenOpened` in `src/shared/Packets.luau`, the `Open` path of `UIController/init.luau`.
 - Tests: `tests/telemetry.luau` (headless), `tests/e2e/analytics-session.luau` (Studio: session start, `screen Hud`, session end after a kick).
@@ -232,7 +229,7 @@ Chat commands exist only when `RunService:IsStudio()`. They need `TextChatServic
 | Command | Effect |
 | --- | --- |
 | `/cash <n>` | add or remove coins |
-| `/reset` | coins, inventory, equipped item, redeemed codes, daily streak, starter quests and pets (the starter pet is granted again on the next join) back to zero |
+| `/reset` | coins, inventory, equipped item, redeemed codes, daily streak, tutorial and pets (the starter pet is granted again on the next join) back to zero |
 | `/pet <id>` | collect one pet of `Pets/Config` (through `PetService:Grant`) |
 | `/unlock` | own every shop item |
 | `/daily` | daily reward claimable again |
@@ -246,10 +243,10 @@ Agents type them through `user_keyboard_input`. If synthetic chat input does not
 ## Illustrated UI kit
 
 - **Art kits:** generated by a delegated image model, uploaded with the Studio MCP and recorded per kit in `assets/source/ui/<kit>/` (`manifest.json`, `prompts.json`, `roblox-ids.json`, `verify.py`, `contact_sheet.png`):
-  - `shop`: windows, buttons, tabs, slots, daily tiles, settings controls, dock, loading (the kit screens no longer use most of it; Rewards, Tutorial and the loading screen still do);
+  - `shop`: windows, buttons, tabs, slots, daily tiles, settings controls, dock, loading (the kit screens no longer use most of it; Rewards and the loading screen still do);
   - `promo`: discount tag, banners, VIP and premium badges, premium icons;
   - `social`: group, invite, heart, trophy, medals, backpack, input field, hint banner, board.
-- **Layouts:** `assets/source/ui/shop/build_ui.py` generates `assets/ui/*.model.json` (the Rewards and Tutorial layouts, and an empty ScreenGui for every kit screen), `assets/world/Leaderboard.model.json`, `Config/UiImages.luau` and `src/first/LoadingImages.luau`. Edit the builder, never the outputs.
+- **Layouts:** `assets/source/ui/shop/build_ui.py` generates `assets/ui/*.model.json` (the Rewards layout, and an empty ScreenGui for every kit screen), `assets/world/Leaderboard.model.json`, `Config/UiImages.luau` and `src/first/LoadingImages.luau`. Edit the builder, never the outputs.
 - **Checks:** `pnpm run check` fails if a model uses an image id no kit records, or writes attributes with a capital `Attributes` (Rojo only reads `attributes`).
 - **Motion** is deliberately calm (`UIController/Effects.luau`): a small press dip, short fades, no hover growth, no bounce, no pulsing.
 

@@ -98,7 +98,8 @@ do
 	assert(entries[2].Name == "Cat")
 end
 
--- Follow: slots sit behind the player, spread side to side, rows wrap; smoothing and bob stay in range.
+-- Follow: slots sit behind the player, spread side to side, rows wrap; smoothing stays in range (the idle bob is
+-- tests/pets-living.luau).
 do
 	local follow = Config.Follow
 	local x1, z1 = Follow.Slot(1, 1, follow)
@@ -113,13 +114,6 @@ do
 		assert(alpha >= 0 and alpha <= 1)
 	end
 	assert(Follow.Alpha(1 / 60, follow.Smoothing) > 0)
-	local low, high = math.huge, -math.huge
-	for step = 0, 200 do
-		local bob = Follow.Bob(step / 50, 1, follow)
-		low, high = math.min(low, bob), math.max(high, bob)
-	end
-	assert(high <= follow.Bob + 1e-9 and low >= -follow.Bob - 1e-9 and high - low > follow.Bob)
-	assert(Follow.Bob(0.3, 1, follow) ~= Follow.Bob(0.3, 2, follow), "pets bob out of step")
 	assert(Follow.Snap(follow.Teleport + 1, follow) and not Follow.Snap(follow.Teleport - 1, follow))
 end
 

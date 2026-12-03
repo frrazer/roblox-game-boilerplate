@@ -4,7 +4,7 @@
 
 **Blocked by:** 10 (HUD and settings), 12 (Daily rewards and quests), 14 (Pet inventory)
 
-**Status:** ready-for-agent
+**Status:** built — Studio runs pending (20: mesh upload needs owner OK)
 
 - [ ] A scenario plays the tutorial end to end as a fresh player
 - [ ] Tutorial steps are reported as a funnel through the analytics module

@@ -9,7 +9,6 @@ local Redeeming = require("../src/server/Services/CodesService/Redeeming")
 local Equipping = require("../src/server/Services/InventoryService/Equipping")
 local Ranking = require("../src/server/Services/LeaderboardService/Ranking")
 local CoinReward = require("../src/shared/Utils/CoinReward")
-local TutorialSteps = require("../src/shared/Utils/TutorialSteps")
 local PlaytimeGifts = require("../src/shared/Utils/PlaytimeGifts")
 local Moderation = require("../src/server/Services/AdminService/Moderation")
 local Errors = require("../src/server/Services/ErrorReportService/Errors")
@@ -239,21 +238,8 @@ local tied = Ranking.Merge(
 )
 assert(#tied == 2 and tied[1].UserId == 3 and tied[2].UserId == 9)
 
--- Starter quests: any order, each pays once
-local steps = {
-	{ Id = "FirstCoin", Reward = 10 },
-	{ Id = "OpenedShop", Reward = 10 },
-	{ Id = "FirstPurchase", Reward = 20 },
-}
-assert(TutorialSteps.Find({}, steps, "FirstPurchase") == steps[3])
-assert(TutorialSteps.Find({ FirstPurchase = true }, steps, "FirstPurchase") == nil)
-assert(TutorialSteps.Find({}, steps, "Unknown") == nil)
-assert(TutorialSteps.Current({ FirstCoin = true }, steps) == steps[2])
-assert(TutorialSteps.Current({ FirstCoin = true, OpenedShop = true, FirstPurchase = true }, steps) == nil)
-assert(TutorialSteps.Count({ FirstCoin = true, Other = true }, steps) == 1)
-
 print(
-	"PASS player data validation, settings, daily streak, debug commands, shop rules, rate limiting, codes, equipping, leaderboard, coin bonus, starter quests, playtime gifts, moderation and error grouping"
+	"PASS player data validation, settings, daily streak, debug commands, shop rules, rate limiting, codes, equipping, leaderboard, coin bonus, playtime gifts, moderation and error grouping"
 )
 -- Motion: the spring settles on its target without overshoot, whatever the frame rate.
 for _, dt in { 1 / 240, 1 / 60, 1 / 10, 1 } do
@@ -285,3 +271,6 @@ assert(require("./leaderboard"))
 assert(require("./notifications"))
 assert(require("./pets"))
 assert(require("./pets-service"))
+assert(require("./tutorial"))
+assert(require("./tutorial-guide"))
+assert(require("./pets-living"))

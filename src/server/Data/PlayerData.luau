@@ -12,7 +12,7 @@ export type Data = {
 	Equipped: string,
 	-- Promo codes and one-time social rewards already granted (code or reward name -> true).
 	Redeemed: { [string]: boolean },
-	-- Starter quests completed (Config/Tutorial id -> true); each paid its reward once.
+	-- First-minute tutorial (Config/Tutorial): step ids done, PetGiven, and Done once finished (never shown again).
 	Tutorial: { [string]: boolean },
 	-- Pets (src/shared/Pets): owned copies per pet id, equipped ids in slot order (one entry per copy).
 	Pets: { Owned: { [string]: number }, Equipped: { string } },
