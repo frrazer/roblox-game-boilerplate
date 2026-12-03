@@ -128,7 +128,7 @@ function Screen.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		line.Attachment1 = attachment1
 		line.Width0, line.Width1 = 0.6, 0.6
 		line.FaceCamera = true
-		line.Color = ColorSequence.new(Color3.fromRGB(255, 214, 64))
+		line.Color = ColorSequence.new(UI.Theme.World.GuideBeam)
 		line.Transparency = NumberSequence.new(0.2)
 		line.LightEmission = 0.6
 		return function()

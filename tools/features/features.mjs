@@ -3,9 +3,9 @@
 // (`feature:remove`, `feature:removable`) and tools/features/features.test.mjs (part of `pnpm run check`).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { loadProfiles, parseScenario } from '../../scripts/studio-test.mjs';
+import { tool, toolchainEnv } from '../../scripts/toolchain.mjs';
 
 export const LIST = 'tools/features/features.json';
 // Every file under these roots belongs to exactly one feature or to core.
@@ -230,8 +230,7 @@ export function applyRemoval(root, plan) {
   for (const [path, value] of Object.entries(plan.edits)) writeFileSync(join(root, path), value);
   const luau = Object.keys(plan.edits).filter((path) => path.endsWith('.luau'));
   if (luau.length) {
-    const env = { ...process.env, PATH: resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH };
-    const result = spawnSync('stylua', luau, { cwd: root, env, encoding: 'utf8' });
+    const result = spawnSync(tool('stylua'), luau, { cwd: root, env: toolchainEnv(), encoding: 'utf8' });
     if (result.error || result.status !== 0) throw new Error(`stylua failed: ${result.error?.message ?? result.stderr}`);
   }
 }

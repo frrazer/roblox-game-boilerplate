@@ -86,13 +86,24 @@ for _, speed in { speeds.Slow, speeds.Fast } do
 	local first = route.Stages[1].Legs[1]
 	assert(first.Kind == "Approach" and first.Checkpoint == 1 and first.To.Name == "Stage1Start")
 
-	-- Headless verdict: every stage passes, the hazard and the ball the Tester avoids are owner tests.
+	-- The hazard strip lies on HazardDeck: the Tester touches it once on purpose (a Probe), aiming at its top.
+	local probes = route.Stages[2].Probes
+	assert(
+		#probes == 1 and probes[1].Hazard == "HazardStrip" and probes[1].On == "HazardDeck",
+		"stage 2 probe"
+	)
+	assert(probes[1].Aim[1] == -3 and probes[1].Aim[3] == 154 and math.abs(probes[1].Aim[2] - 7.2) < 1e-9)
+	assert(#route.Stages[1].Probes == 0 and #route.Stages[3].Probes == 0)
+
+	-- Headless verdict: every stage passes; only the ball the Tester avoids stays an owner test.
 	local verdict = Route.Judge(route, {}, false)
 	assert(verdict.Ok, table.concat(verdict.Lines, "\n"))
 	local owner = table.concat(verdict.OwnerTests, "\n")
-	assert(#verdict.OwnerTests == 2 and string.find(owner, "HazardStrip", 1, true), owner)
+	assert(#verdict.OwnerTests == 1 and not string.find(owner, "HazardStrip", 1, true), owner)
 	assert(string.find(owner, "stage 1: Ball kills on touch", 1, true), owner)
-	assert(string.find(table.concat(verdict.Lines, "\n"), "owner test needed: stage 2", 1, true))
+	local lines = table.concat(verdict.Lines, "\n")
+	assert(not string.find(lines, "owner test needed: stage 2", 1, true), lines)
+	assert(string.find(lines, "Stage 2 PASS at speed %d+: %d+ legs planned, 1 hazard touch"), lines)
 end
 
 -- Moving one platform out of reach fails the route (at both speeds) and the offline check.
@@ -117,7 +128,7 @@ assert(not pcall(Route.Moved, Sample, "Nowhere", { 0, 0, 0 }), "moving an unknow
 -- Live outcomes: a refused stage names its failure, the ones after it are not reached, a missing one fails.
 local route = plan(Sample, speeds.Slow)
 local live = Route.Judge(route, {
-	{ Stage = 1, Ok = true, Deaths = { "hazard HazardStrip on Bridge -> HazardDeck" } },
+	{ Stage = 1, Ok = true, Deaths = { "hazard Ball on Step1 -> Step2" } },
 	{ Stage = 2, Ok = false, Kind = "UndesignedDeath", Detail = "fell below KillY (-30) on Rise1 -> Rise2" },
 }, true)
 assert(
@@ -131,9 +142,58 @@ assert(
 assert(live.Stages[3].Status == "not reached")
 local missing = Route.Judge(route, { { Stage = 1, Ok = true } }, true)
 assert(not missing.Ok and missing.Stages[2].Status == "fail" and missing.Stages[3].Status == "not reached")
-local passed =
-	Route.Judge(route, { { Stage = 1, Ok = true }, { Stage = 2, Ok = true }, { Stage = 3, Ok = true } }, true)
+local passed = Route.Judge(route, {
+	{ Stage = 1, Ok = true },
+	{ Stage = 2, Ok = true, Probed = { "HazardStrip" } },
+	{ Stage = 3, Ok = true },
+}, true)
 assert(passed.Ok and string.find(passed.Lines[1], "Stage 1 PASS at speed 16", 1, true), passed.Lines[1])
+assert(
+	string.find(passed.Stages[2].Reason, "HazardStrip touched: killed, respawned at the stage start", 1, true),
+	passed.Stages[2].Reason
+)
+-- A live stage 2 that never touched its hazard is refused; a harmless hazard or a missing respawn too.
+local unprobed =
+	Route.Judge(route, { { Stage = 1, Ok = true }, { Stage = 2, Ok = true }, { Stage = 3, Ok = true } }, true)
+assert(not unprobed.Ok and unprobed.Stages[2].Status == "fail")
+assert(string.find(unprobed.Stages[2].Reason, "Probe: HazardStrip never touched", 1, true))
+for _, kind in { "HarmlessHazard", "NoRespawn" } do
+	local refused = Route.Judge(route, {
+		{ Stage = 1, Ok = true },
+		{ Stage = 2, Ok = false, Kind = kind, Detail = "HazardStrip" },
+	}, true)
+	assert(not refused.Ok and string.find(refused.Stages[2].Reason, kind, 1, true))
+end
+-- A hazard on no platform cannot be walked onto: it stays an owner test.
+local floating = Route.Plan(
+	{
+		Name = "Floating",
+		Stages = {
+			{
+				Platforms = {
+					{ Name = "A", Position = { 0, -0.5, 0 }, Size = { 10, 1, 10 } },
+					{ Name = "B", Position = { 0, -0.5, 10 }, Size = { 10, 1, 10 } },
+				},
+				Hazards = { { Name = "Air", Position = { 0, 20, 5 }, Size = { 2, 2, 2 } } },
+			},
+		},
+	},
+	Reach.Check({
+		Name = "Floating",
+		Stages = {
+			{
+				Platforms = {
+					{ Name = "A", Position = { 0, -0.5, 0 }, Size = { 10, 1, 10 } },
+					{ Name = "B", Position = { 0, -0.5, 10 }, Size = { 10, 1, 10 } },
+				},
+			},
+		},
+	}, Config.Movement, Config.Comfort),
+	tester,
+	speeds.Slow
+)
+assert(#floating.Stages[1].Probes == 0 and #floating.Stages[1].OwnerTests == 1)
+assert(string.find(floating.Stages[1].OwnerTests[1], "lies on no platform", 1, true))
 
 -- Deaths: a hazard is designed, a fall or anything else is not.
 local strip = hazards[1]
@@ -225,10 +285,11 @@ for name, text in sources do
 	end
 end
 local driver = sources["_harness.luau Tester driver"]
+assert(string.find(driver, "touchHazard(entry, probe)", 1, true), "the driver touches each Probe hazard")
 assert(string.find(driver, ":Move(input.direction, false)", 1, true), "the driver steers with Humanoid:Move")
 assert(string.find(driver, ".Jump = input.jump", 1, true), "the driver jumps with Humanoid.Jump")
 
 print(
-	"PASS platformer tester: route at both speeds, verdicts, out-of-reach fixture, owner tests, inputs-only guard"
+	"PASS platformer tester: route at both speeds, verdicts, hazard probe, out-of-reach fixture, owner tests, inputs-only guard"
 )
 return true

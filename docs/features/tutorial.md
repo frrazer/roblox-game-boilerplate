@@ -16,20 +16,24 @@ always shows the first open one.
 | `Move` | Move: "Walk with W A S D" / touch "Drag the stick" | the character walked `MoveDistance` (8) studs horizontally from where it stood (`TutorialService` checks every 0.25 s; a respawn starts the count over) | none | `Moved` |
 | `FirstCoin` | Grab a coin: "Follow the beam" | a coin pickup (`Coin.luau` calls `Reached`) | a gold beam from the character to the nearest coin | `FirstCoin` |
 | `EquipPet` | Equip your Pup: "Items, then Equip" | one more pet follows than before (PetService saved `Pets`) | the Hud `InventoryButton`; with Items open, its first `Equip` key | `EquippedPet` |
-| `OpenedShop` | Open the Shop: "Tap the Shop key" | the `ShopOpened` packet | the Hud `ShopButton` | `OpenedShop` |
+| `OpenedShop` | Open the Shop: "Tap the Shop key" | the `ShopOpened` packet (`Client = true`: client-reported) | the Hud `ShopButton` | `OpenedShop` |
 
 - **The pet.** The starter Pup (`Pets/Config.StarterPet`) is granted and already following on the first join, so
   there is nothing to equip. When `EquipPet` starts and every owned copy already follows, the step's `Pet` (a Pup)
   is given once through `PetService:Grant`, recorded as `PlayerData.Tutorial.PetGiven` in the same frame. Items
   then lists a second Pup with an Equip key; two Pups follow afterwards.
-- **The finish.** When every step is done the server pays `Reward` (25) coins once, saves `Done` in the same
-  frame, logs economy `Source` `Onboarding` `Tutorial` and funnel `TutorialDone`, and notifies "Tutorial complete".
-- **Trust.** `Move` reads the character's replicated position and `OpenedShop` a client event: fine for tutorial
-  steps (no reward of their own, once per account). Never pay a large reward for a client-reported milestone.
+- **The reward.** When the last server-observed step is done (every step without `Client`; `EquipPet` in the
+  shipped order) the server pays `Reward` (25) coins once, saves `Rewarded` in the same frame and logs economy
+  `Source` `Onboarding` `Tutorial` (`TutorialSteps.Earned`). A `Client` step never gates or pays it, so no client
+  event can release coins. A save that has every server step but no `Rewarded` (older saves) is paid on join.
+- **The finish.** When every step is done (the shop included) the server saves `Done`, logs funnel
+  `TutorialDone` and notifies "Tutorial complete" (with the coins when they went out in the same step).
+- **Trust.** `Move` reads the character's replicated position and `OpenedShop` a client event: fine for a
+  tutorial step, which only moves the card on. Mark any step that a client reports `Client = true`.
 
 ## Saved state and returning players
 
-`PlayerData.Tutorial` holds the done step ids, `PetGiven` and `Done`. `Done` ends the tutorial for good: on every
+`PlayerData.Tutorial` holds the done step ids, `PetGiven`, `Rewarded` and `Done`. `Done` ends the tutorial for good: on every
 later join the `TutorialStep` attribute is `Done` at once, nothing is watched, given or reported. A player who left
 mid-way resumes at the first open step on the next join (the pet is not given twice).
 
@@ -58,7 +62,7 @@ step numbers are 5, 2, 6, 3, 7 (after `Joined` 1 and `FirstPurchase` 4); the Stu
 
 - **Text or icons:** edit the step in `Config/Tutorial.luau` (`Icon` is a `Theme.Icon` name). `tests/tutorial-guide.luau`
   fails if a title or hint no longer fits the card on the smallest device.
-- **Add a step:** add `{ Id, Funnel, Title, Text, TouchText?, Icon, Target?, Inside?, Pet? }` at its place, append its
+- **Add a step:** add `{ Id, Funnel, Title, Text, TouchText?, Icon, Target?, Inside?, Pet?, Client? }` at its place, append its
   `Funnel` name to `ONBOARDING` in `TelemetryService.luau`, and call `services.TutorialService:Reached(player, "<Id>")`
   where it happens (add `TutorialService` to that system's Dependencies), or detect it in `TutorialService`.
 - **Test:** `/reset` starts it over (it also clears pets; the tutorial gives the Pup back at `EquipPet`).

@@ -2,7 +2,7 @@
 // answer normalization and the approval rule that lets a screen become a Locked screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkBudget, collectCaptures, decide, deviceOrderFrom, docId, groupCaptures, normalizeAnswers, renderPage } from './round.mjs';
+import { checkBudget, collectCaptures, decide, deviceOrderFrom, docId, groupCaptures, normalizeAnswers, READ_BY, readBackProblem, renderPage } from './round.mjs';
 
 const report = {
   runId: '2026-12-03T10-00-00-000Z',
@@ -156,4 +156,17 @@ test('one missing device keeps a screen pending even when the others are yes', (
   const menu = decide(manifest, answers).screens[0];
   assert.equal(menu.status, 'pending');
   assert.deepEqual(menu.devices, { phone: 'yes', pc: null });
+});
+
+test('answers.json counts only with the read command stamp: readBy, the round page artifactUrl and readAt', () => {
+  const page = 'https://claude.ai/code/artifact/0f3c-9a';
+  const manifest = { round: 'r1', artifactUrl: page, screens: [] };
+  const stamped = { round: 'r1', readBy: READ_BY, artifactUrl: page, readAt: '2026-12-03T10:00:00Z', answers: [] };
+  assert.equal(readBackProblem(stamped, manifest), null);
+  assert.match(readBackProblem({ ...stamped, readBy: undefined }, manifest), /not written by the read command/);
+  assert.match(readBackProblem({ ...stamped, artifactUrl: 'https://example.com/x' }, manifest), /no artifactUrl/);
+  assert.match(readBackProblem({ ...stamped, artifactUrl: 'https://claude.ai/artifact/other' }, manifest), /not the round's page/);
+  assert.match(readBackProblem({ ...stamped, readAt: 'soon' }, manifest), /no readAt/);
+  assert.match(readBackProblem({ ...stamped, round: 'r2' }, manifest), /belongs to round r2/);
+  assert.equal(readBackProblem(stamped, { ...manifest, artifactUrl: null }), null, 'the first read records the url');
 });

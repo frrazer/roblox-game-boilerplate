@@ -4,7 +4,8 @@
 //   node tools/validation/cli.mjs page --ask <screen>:<device>:<question> [--ask ...] --round <id>   text card (spot test)
 //   node tools/validation/cli.mjs release-page --round release-<id> [--out ...]   the 5-point release checklist
 //   node tools/validation/cli.mjs release-status    exits 1 unless the latest release round is all yes
-//   node tools/validation/cli.mjs read --round <id> --answers <ArtifactData result .json | out_dir folder>
+//   node tools/validation/cli.mjs read --round <id> [--artifact <page url>] --answers <ArtifactData result .json | out_dir folder>
+//     the only writer of answers.json (stamped readBy, artifactUrl, readAt; `studio:test lock` refuses any other)
 //   node tools/validation/cli.mjs approved --round <id>          approved screens as JSON (ticket 06 input)
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBlocker, releaseCaptures, RELEASE_PREFIX } from './release.mjs';
-import { checkBudget, collectCaptures, decide, deviceOrderFrom, docId, groupCaptures, normalizeAnswers, renderPage } from './round.mjs';
+import { ARTIFACT_URL, checkBudget, collectCaptures, decide, deviceOrderFrom, docId, groupCaptures, normalizeAnswers, READ_BY, renderPage } from './round.mjs';
 
 export const COLLECTION = 'answers';
 // What to pass as `capabilities` when publishing the page with the Artifact tool.
@@ -110,11 +111,20 @@ function readRecords(path) {
     });
 }
 
-export function readRound(round, answersPath) {
-  const manifest = JSON.parse(readFileSync(join(roundDir(round), 'round.json'), 'utf8'));
+// The page's URL is the round's artifactUrl (round.json); `--artifact` records it on the first read.
+export function readRound(round, answersPath, artifact) {
+  const manifestPath = join(roundDir(round), 'round.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const artifactUrl = artifact ?? manifest.artifactUrl;
+  if (!artifactUrl || !ARTIFACT_URL.test(artifactUrl)) throw new Error(`read needs the published page: --artifact <https://claude.ai/...artifact/...> (round.json has ${manifest.artifactUrl ?? 'no artifactUrl'})`);
+  if (manifest.artifactUrl && manifest.artifactUrl !== artifactUrl) throw new Error(`round ${round} was published at ${manifest.artifactUrl}, not ${artifactUrl}`);
+  if (!manifest.artifactUrl) {
+    manifest.artifactUrl = artifactUrl;
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
   const normalized = normalizeAnswers(readRecords(fromRoot(answersPath)), manifest);
   const decision = decide(manifest, normalized);
-  const result = { round, readAt: new Date().toISOString(), ...normalized, decision };
+  const result = { ...normalized, round, readBy: READ_BY, artifactUrl, readAt: new Date().toISOString(), decision };
   writeFileSync(join(roundDir(round), 'answers.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
@@ -190,8 +200,8 @@ function main(args) {
   if (command === 'read') {
     const round = option(args, '--round');
     const answers = option(args, '--answers');
-    if (!round || !answers) throw new Error('read needs --round <id> --answers <file|folder>');
-    const result = readRound(round, answers);
+    if (!round || !answers) throw new Error('read needs --round <id> [--artifact <page url>] --answers <file|folder>');
+    const result = readRound(round, answers, option(args, '--artifact'));
     for (const s of result.decision.screens) console.log(`${s.status.padEnd(8)} ${s.screen}  ${Object.entries(s.devices).map(([d, a]) => `${d}=${a ?? '-'}`).join(' ')}${s.comments.length ? `  "${s.comments.map((c) => `${c.device}: ${c.comment}`).join(' | ')}"` : ''}`);
     if (result.unknown.length) console.log(`ignored (not in this round): ${result.unknown.join(', ')}`);
     console.log(`approved: ${JSON.stringify(result.decision.approved)}`);

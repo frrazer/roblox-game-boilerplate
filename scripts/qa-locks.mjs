@@ -6,10 +6,14 @@
 // - A diff on a locked screen fails the run unless the run's Ticket (`--ticket tickets/...md`) has a line
 //   `Reopens: <screen>[, <screen>]`.
 // - A Theme whose hash differs from a locked screen's reopens it and needs owner re-approval (a new round).
+// - The Theme itself is frozen, Locked screens or not: qa/locks.json `themeHash` is the owner-approved Theme and
+//   `pnpm run gate` fails on any other. Only `lock --theme --ticket <Ticket with "Reopens: Theme"> --round <id>`
+//   (a round captured under the new Theme, read back, approving a screen) re-baselines it.
+// - answers.json counts only with the read command's stamp (readBy, artifactUrl, readAt): see tools/validation.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { decide } from '../tools/validation/round.mjs';
+import { decide, readBackProblem } from '../tools/validation/round.mjs';
 import { compare, referenceBytes } from './qa-visual.mjs';
 
 export const LOCKS = 'qa/locks.json';
@@ -19,6 +23,27 @@ export const reference = (screen, device) => `${BASELINES}/${screen}-${device}.p
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export const themeHash = (root = '.') => sha256(readFileSync(join(root, THEME)));
+export const THEME_REOPEN = 'Theme';
+export const THEME_CHANGED = 'Theme changed: owner re-approval needed (Ticket with Reopens: Theme)';
+
+// The approved Theme against the current one: null when they match, else the gate's failure.
+export function themeProblem(locks, currentTheme) {
+  if (!locks.themeHash) return `${THEME_CHANGED}; qa/locks.json records no approved themeHash`;
+  if (locks.themeHash !== currentTheme) return `${THEME_CHANGED}; approved ${locks.themeHash.slice(0, 12)}, current ${currentTheme.slice(0, 12)}`;
+  return null;
+}
+
+// A round's manifest and its read-back answers; refuses answers.json that the read command did not write.
+function readRound(root, round) {
+  const dir = join(root, 'qa/rounds', round);
+  if (!existsSync(join(dir, 'round.json'))) throw new Error(`no round ${round} (qa/rounds/${round}/round.json)`);
+  if (!existsSync(join(dir, 'answers.json'))) throw new Error(`no answers for round ${round}: run \`pnpm run validation:round read --round ${round} --artifact <page url> --answers <file>\` first`);
+  const manifest = JSON.parse(readFileSync(join(dir, 'round.json'), 'utf8'));
+  const answers = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
+  const problem = readBackProblem(answers, manifest);
+  if (problem) throw new Error(problem);
+  return { manifest, answers, approved: decide(manifest, answers).approved };
+}
 
 export function loadLocks(root = '.') {
   const path = join(root, LOCKS);
@@ -109,11 +134,7 @@ export function judgeCapture({ root = '.', screen, device, bytes, locks, state, 
 // approve (every device "yes", recomputed from answers.json), a round made under another Theme, and a capture
 // whose bytes are not the ones the owner judged (sha256 in round.json).
 export function lockRound({ root = '.', round, screens: wanted, now = new Date().toISOString() }) {
-  const dir = join(root, 'qa/rounds', round);
-  if (!existsSync(join(dir, 'round.json'))) throw new Error(`no round ${round} (qa/rounds/${round}/round.json)`);
-  if (!existsSync(join(dir, 'answers.json'))) throw new Error(`no answers for round ${round}: run \`pnpm run validation:round read --round ${round} --answers <file>\` first`);
-  const manifest = JSON.parse(readFileSync(join(dir, 'round.json'), 'utf8'));
-  const approved = decide(manifest, JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'))).approved;
+  const { manifest, approved } = readRound(root, round);
   const screens = wanted?.length ? wanted : approved;
   const refused = screens.filter((s) => !approved.includes(s));
   if (refused.length) throw new Error(`round ${round} did not approve ${refused.join(', ')} (approved: ${JSON.stringify(approved)}): only a screen the owner approved on every device can be locked`);
@@ -140,4 +161,23 @@ export function lockRound({ root = '.', round, screens: wanted, now = new Date()
   }
   writeFileSync(join(root, LOCKS), `${JSON.stringify(locks, null, 2)}\n`);
   return { round, locked: screens, themeHash: theme };
+}
+
+// `lock --theme --ticket tickets/<t>.md --round <id>`: the owner re-approved a changed Theme. Needs an owner
+// Ticket with "Reopens: Theme" and a read-back round captured under the current Theme that approved at least one
+// screen; then records the current hash as the approved one. The only writer of qa/locks.json themeHash.
+export function lockTheme({ root = '.', round, ticket, now = new Date().toISOString() }) {
+  if (!ticket) throw new Error('lock --theme needs --ticket tickets/<file>.md with a "Reopens: Theme" line');
+  const read = readTicket(ticket, root);
+  if (!read.reopens.includes(THEME_REOPEN)) throw new Error(`${read.path} does not reopen the Theme: it needs a line "Reopens: ${THEME_REOPEN}"`);
+  if (!round) throw new Error('lock --theme needs --round <id>: the validation round where the owner approved the new Theme');
+  const { manifest, approved } = readRound(root, round);
+  const theme = themeHash(root);
+  if (manifest.themeHash !== theme) throw new Error(`round ${round} was captured under ${manifest.themeHash ? `another Theme (${manifest.themeHash.slice(0, 12)})` : 'an unknown Theme'}, current ${theme.slice(0, 12)}: capture and approve a new round`);
+  if (!approved.length) throw new Error(`round ${round} approved no screen: the owner has not approved the new Theme`);
+  const locks = loadLocks(root);
+  locks.themeHash = theme;
+  locks.themeApproval = { round, ticket: read.path, approved, at: now };
+  writeFileSync(join(root, LOCKS), `${JSON.stringify(locks, null, 2)}\n`);
+  return { round, ticket: read.path, themeHash: theme };
 }

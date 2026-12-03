@@ -95,6 +95,7 @@ be clean. There is no allowlist: fix the code or extend the kit.
 | ui-metrics | `TextScaled = true` anywhere; a nonzero pixel literal in a `UDim`/`UDim2` in `Components/` or `Shell/` |
 | ui-theme | Theme selection (`Themes`, `ThemeOrder`, `DefaultTheme`, `SetTheme`); a Theme without its `Name` |
 | ui-motion | `TweenService:Create` in the kit outside `UI/Motion` |
+| ui-colour | Any file under `src/client/` outside the kit, kit scope or not: a constant `Color3` or `BrickColor` (every argument a literal, so also inside `ColorSequence.new`). World colours (highlights, beams, placeholder parts) are `UI.Theme.World` tokens; a colour computed from data passes |
 
 ## Contract scan in check
 
@@ -102,4 +103,4 @@ be clean. There is no allowlist: fix the code or extend the kit.
 any finding there. The kit scope is `src/client/UI/**` plus every file that requires the facade `UI`: a screen
 enters the scan the moment it adopts the kit, and from then on every rule in the table above applies to it. The
 older authored screens and the loading screen are out of scope until they are rebuilt on the kit, not
-allowlisted. `node scripts/ui-scan.mjs` (whole tree) lists what they still have to fix.
+allowlisted. `ui-colour` is the exception: it fails on every client file, in the kit scope or not. `node scripts/ui-scan.mjs` (whole tree) lists what they still have to fix.

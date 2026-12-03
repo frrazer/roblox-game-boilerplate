@@ -1,14 +1,14 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBlocker } from '../tools/validation/release.mjs';
+import { tool, toolchainEnv } from './toolchain.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
-process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
+process.env = toolchainEnv();
+// Pinned tools (rojo, stylua, lune...) run by absolute path from the toolchain (scripts/toolchain.mjs).
 function run(command, args = []) {
-  const result = spawnSync(command, args, { stdio: 'inherit', env: process.env });
+  const result = spawnSync(tool(command), args, { stdio: 'inherit', env: process.env });
   if (result.error) throw new Error(`${command}: ${result.error.message}. See README.md prerequisites.`);
   if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
 }
@@ -98,9 +98,12 @@ try {
       build();
       break;
     case 'doctor':
-      for (const tool of ['rokit', 'rojo', 'wally', 'stylua', 'luau-lsp', 'lune', 'python3']) {
-        const result = spawnSync(tool, ['--version'], { encoding: 'utf8' });
-        console.log(`${tool}: ${result.status === 0 ? result.stdout.trim() : 'MISSING'}`);
+      for (const name of ['rokit', 'rojo', 'wally', 'stylua', 'luau-lsp', 'lune', 'python3']) {
+        let result = { status: 1 };
+        try {
+          result = spawnSync(tool(name), ['--version'], { encoding: 'utf8' });
+        } catch {}
+        console.log(`${name}: ${result.status === 0 ? result.stdout.trim() : 'MISSING'}`);
       }
       console.log('Studio MCP must be checked from each agent session; CLI availability does not prove connectivity.');
       console.log('Art tools: run .agents/skills/roblox-skills-setup/scripts/check_setup.py (optional).');

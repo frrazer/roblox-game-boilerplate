@@ -246,6 +246,8 @@ do
 	local gui = player.PlayerGui
 	local menu = gui.Inventory
 	local before = player:GetAttribute("EquippedPets")
+	local cash = player.leaderstats:FindFirstChildWhichIsA("ValueBase")
+	local coins = cash and cash.Value
 	local key
 	for _, object in menu:GetDescendants() do
 		if object:IsA("GuiButton") and object.Name == "Action" and H.shown(object) then
@@ -261,6 +263,12 @@ do
 		return player:GetAttribute("TutorialStep") == "OpenedShop"
 	end)
 	local after = player:GetAttribute("EquippedPets")
+	if cash then
+		-- EquipPet is the last server-observed step: the reward goes out here, never on the client's shop report.
+		H.waitFor("the reward paid at the last server-observed step", 5, function()
+			return cash.Value - coins == H.config("Tutorial").Reward
+		end)
+	end
 	H.tap(H.check(menu:FindFirstChild("Close", true), "Inventory has no Close key"))
 	H.waitFor("Inventory closed", 5, function()
 		return not menu.Enabled
@@ -302,9 +310,8 @@ do
 			and not H.shown(screen:FindFirstChild("GuidePointer", true))
 	end)
 	if cash then
-		H.waitFor("the finish paid", 5, function()
-			return cash.Value - before == H.config("Tutorial").Reward
-		end)
+		task.wait(0.5)
+		H.check(cash.Value == before, "the client-reported shop step paid coins")
 	end
 	local shop = H.waitFor("Shop open", 5, function()
 		local found = gui:FindFirstChild("Shop")
@@ -314,7 +321,7 @@ do
 	H.waitFor("Shop closed", 5, function()
 		return not shop.Enabled
 	end)
-	return "tutorial done, guide hidden, reward paid"
+	return "tutorial done, guide hidden, no coins for the shop step"
 end
 --@ step Server funnel
 do
@@ -322,8 +329,8 @@ do
 		"[Analytics] onboarding 5 Moved",
 		"[Analytics] onboarding 2 FirstCoin",
 		"[Analytics] onboarding 6 EquippedPet",
-		"[Analytics] onboarding 3 OpenedShop",
 		`[Analytics] economy Source {H.config("Tutorial").Reward} Onboarding Tutorial`,
+		"[Analytics] onboarding 3 OpenedShop",
 		"[Analytics] onboarding 7 TutorialDone",
 	}
 	local log = H.waitFor("TutorialDone reached the analytics module", 10, function()

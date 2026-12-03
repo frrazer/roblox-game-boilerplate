@@ -148,7 +148,8 @@
         "stage-play-slow",
         "stage-play-frozen-mover",
         "stage-play-no-effect-pickup",
-        "stage-play-out-of-reach"
+        "stage-play-out-of-reach",
+        "level-final"
       ]
     }
   ]

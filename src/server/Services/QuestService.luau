@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyQuests = require(ReplicatedStorage.Utils.DailyQuests)
 local Packets = require(ReplicatedStorage.Packets)
 local Quests = require(ReplicatedStorage.Config.Quests)
+local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local QuestService = {
 	Name = "QuestService",
@@ -18,8 +19,7 @@ local services: { [string]: any } = {}
 local balances: { [Player]: number } = {}
 -- Set while a quest pays out, so its own coins never count towards "Coins" quests.
 local paying: { [Player]: boolean } = {}
-local connections: { { Disconnect: (self: any) -> () } } = {}
-local ticker: thread? = nil
+local trove = Trove.new()
 
 local function today(): number
 	return DailyQuests.Today(os.time())
@@ -99,39 +99,36 @@ end
 
 function QuestService.Start(_self: any)
 	local dataService = services.DataService
-	dataService.PlayerLoaded:Connect(function(player: Player, data: any)
+	trove:Add(dataService.PlayerLoaded:Connect(function(player: Player, data: any)
 		balances[player] = data.Cash
-	end)
-	dataService.PlayerReleasing:Connect(function(player: Player)
+	end))
+	trove:Add(dataService.PlayerReleasing:Connect(function(player: Player)
 		balances[player] = nil
 		paying[player] = nil
-	end)
-	table.insert(
-		connections,
-		dataService.Changed:Connect(function(player: Player, path: { any }, value: any)
-			if #path ~= 1 then
-				return
+	end))
+	trove:Add(dataService.Changed:Connect(function(player: Player, path: { any }, value: any)
+		if #path ~= 1 then
+			return
+		end
+		if path[1] == "Cash" and type(value) == "number" then
+			local previous = balances[player]
+			balances[player] = value
+			if previous and value > previous and not paying[player] then
+				QuestService:Progress(player, "Coins", value - previous)
 			end
-			if path[1] == "Cash" and type(value) == "number" then
-				local previous = balances[player]
-				balances[player] = value
-				if previous and value > previous and not paying[player] then
-					QuestService:Progress(player, "Coins", value - previous)
-				end
-			elseif path[1] == "Daily" and type(value) == "table" and value.LastClaimDay == today() then
-				-- DailyRewardService records today's claim; /reset writes day 0 and does not count.
-				QuestService:Progress(player, "Daily", 1)
-			end
-		end) :: any
-	)
-	ticker = task.spawn(function()
+		elseif path[1] == "Daily" and type(value) == "table" and value.LastClaimDay == today() then
+			-- DailyRewardService records today's claim; /reset writes day 0 and does not count.
+			QuestService:Progress(player, "Daily", 1)
+		end
+	end))
+	trove:Add(task.spawn(function()
 		while true do
 			task.wait(60)
 			for player in balances do
 				QuestService:Progress(player, "Minutes", 1)
 			end
 		end
-	end)
+	end))
 	Packets.ClaimQuest.OnServerInvoke = function(player: Player, id: string)
 		return QuestService:Claim(player, id)
 	end
@@ -139,14 +136,9 @@ end
 
 function QuestService.Destroy(_self: any)
 	Packets.ClaimQuest.OnServerInvoke = nil
-	if ticker then
-		task.cancel(ticker)
-		ticker = nil
-	end
-	for _, connection in connections do
-		connection:Disconnect()
-	end
-	table.clear(connections)
+	trove:Clean()
+	table.clear(balances)
+	table.clear(paying)
 end
 
 return QuestService

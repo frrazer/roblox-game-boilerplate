@@ -389,31 +389,102 @@ function H.playCourse(speed)
 
 	local function awaitRespawn(entry)
 		local pad = P.Level.Stages[entry.Stage].Platforms[1]
-		H.waitFor("respawn at the stage start", 20, function()
+		H.waitFor("respawn at the stage start", tester.RespawnSeconds, function()
 			local _, humanoid, root = body()
 			return humanoid and humanoid.Health > 0 and root and onBox(root, pad)
 		end)
 		watchDeath()
 	end
 
+	-- A Probe (Route.Plan): walk onto the hazard with the stick until it kills; the death must be that hazard's
+	-- and the character must come back alive on the stage's start pad. nil when all of that happened.
+	local function touchHazard(entry, probe)
+		local limit = os.clock() + tester.HazardTouchSeconds
+		while not state.died do
+			task.wait()
+			local _, humanoid, root = body()
+			if not (humanoid and root) then
+				return { Kind = "Setup", Detail = "character missing" }
+			end
+			if os.clock() > limit then
+				return {
+					Kind = "HarmlessHazard",
+					Detail = `walked onto {probe.Hazard}: no death within {tester.HazardTouchSeconds} s`,
+				}
+			end
+			steer(root, probe.Aim, 0.5, 0.5)
+			input.jump = false
+		end
+		input.direction, input.jump = Vector3.zero, false
+		local cause = state.died
+		if cause ~= `hazard {probe.Hazard}` then
+			return { Kind = "UndesignedDeath", Detail = `{cause} while walking onto {probe.Hazard}` }
+		end
+		local pad = P.Level.Stages[entry.Stage].Platforms[1]
+		local limitRespawn = os.clock() + tester.RespawnSeconds
+		while true do
+			local _, humanoid, root = body()
+			if humanoid and humanoid.Health > 0 and root and onBox(root, pad) then
+				break
+			elseif os.clock() > limitRespawn then
+				return {
+					Kind = "NoRespawn",
+					Detail = `after {probe.Hazard}: not back on {pad.Name} within {tester.RespawnSeconds} s`,
+				}
+			end
+			task.wait(0.1)
+		end
+		watchDeath()
+		return nil
+	end
+
 	local function playStageLegs(entry)
-		local deaths = {}
+		local deaths, probed = {}, {}
 		local deadline = os.clock() + tester.StageSeconds
 		local first = 1
+		-- Hazards to touch once on purpose, by the platform they lie on.
+		local probes = {}
+		for _, probe in entry.Probes do
+			probes[probe.On] = probe
+		end
 		if entry.Stage > 1 and player:GetAttribute("PlatformerStage") ~= entry.Stage then
 			return { Kind = "MissedCheckpoint", Detail = `stage {entry.Stage} is not the current stage` }
 		end
+		local function replayFromStart()
+			first = 1
+			while entry.Legs[first] and entry.Legs[first].Kind == "Approach" do
+				first += 1
+			end
+		end
 		while true do
 			local failure, death, at
+			local touched = false
 			for index = first, #entry.Legs do
 				at = entry.Legs[index]
 				failure, death = playLeg(at, deadline)
 				if failure or death then
 					break
 				end
+				local probe = probes[at.To.Name]
+				if probe then
+					probes[at.To.Name] = nil
+					failure = touchHazard(entry, probe)
+					if not failure then
+						table.insert(probed, probe.Hazard)
+						touched = true
+					end
+					break
+				end
 			end
 			input.direction, input.jump = Vector3.zero, false
-			if death then
+			if failure then
+				failure.Deaths, failure.Probed = deaths, probed
+				return failure
+			elseif touched then
+				-- Back on the start pad after the deliberate touch: replay the stage, with a fresh time budget.
+				deadline = os.clock() + tester.StageSeconds
+				replayFromStart()
+			elseif death then
 				table.insert(deaths, `{death} on {at.Label}`)
 				if not Route.Designed(death) then
 					return { Kind = "UndesignedDeath", Detail = `{death} on {at.Label}`, Deaths = deaths }
@@ -422,15 +493,9 @@ function H.playCourse(speed)
 				end
 				awaitRespawn(entry)
 				-- The respawn is at the stage's start pad: replay from there (the approach is behind it).
-				first = 1
-				while entry.Legs[first] and entry.Legs[first].Kind == "Approach" do
-					first += 1
-				end
-			elseif failure then
-				failure.Deaths = deaths
-				return failure
+				replayFromStart()
 			else
-				return { Deaths = deaths }
+				return { Deaths = deaths, Probed = probed }
 			end
 		end
 	end
@@ -471,6 +536,7 @@ function H.playCourse(speed)
 						Kind = "FrozenMover",
 						Detail = problem,
 						Deaths = outcome.Deaths,
+						Probed = outcome.Probed,
 						Seconds = outcome.Seconds,
 					}
 				end
@@ -590,4 +656,60 @@ function H.disableCoursePickup(name, disabled)
 	return `{name} CanTouch {pickup.CanTouch}`
 end
 -- === end Platformer mechanics fixtures
+
+-- === Plan-angle cameras (ticket 21, tests/e2e/level-final.luau). Client only: holds the camera on the built
+-- course from one Plan view, with the angles from Config.Plans (shared with tools/platformer/Plans.luau).
+-- overview: yaw/pitch three-quarter from the -X -Z side; top: straight down, the longer axis left to right;
+-- side: level, perpendicular to the longer axis. Each view fits the course's bounding box.
+function H.planCamera(view)
+	local P = H.platformer()
+	local course = H.waitFor("Platformer course", 15, function()
+		return workspace:FindFirstChild("Platformer")
+	end)
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, part in course:GetDescendants() do
+		if part:IsA("BasePart") then
+			local half = part.Size / 2
+			low, high = low:Min(part.Position - half), high:Max(part.Position + half)
+		end
+	end
+	H.check(low.X < high.X, "the course has no parts")
+	local center, size = (low + high) / 2, high - low
+	local camera = workspace.CurrentCamera
+	local tanV = math.tan(math.rad(camera.FieldOfView) / 2)
+	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+	local margin = 1.1
+	local alongZ = size.Z >= size.X
+	local along, across = if alongZ then size.Z else size.X, if alongZ then size.X else size.Z
+	local cframe
+	if view == "overview" then
+		local yaw, pitch = math.rad(P.Config.Plans.Yaw), math.rad(P.Config.Plans.Pitch)
+		local look =
+			Vector3.new(math.cos(yaw) * math.cos(pitch), -math.sin(pitch), math.sin(yaw) * math.cos(pitch))
+		local distance = size.Magnitude / 2 * margin / math.min(tanV, tanV * aspect)
+		cframe = CFrame.lookAt(center - look * distance, center)
+	elseif view == "top" then
+		-- Looking down, screen right is the longer axis (+Z, else +X).
+		local up = if alongZ then Vector3.xAxis else -Vector3.zAxis
+		local height = math.max(along / (2 * tanV * aspect), across / (2 * tanV)) * margin + size.Y / 2
+		cframe = CFrame.lookAt(center + Vector3.yAxis * height, center, up)
+	elseif view == "side" then
+		-- Level, screen right along the longer axis: from -X looking +X, else from +Z looking -Z.
+		local look = if alongZ then Vector3.xAxis else -Vector3.zAxis
+		local distance = math.max(along / (2 * tanV * aspect), size.Y / (2 * tanV)) * margin + across / 2
+		cframe = CFrame.lookAt(center - look * distance, center)
+	else
+		error(`unknown Plan view {view}: overview, top or side`, 2)
+	end
+	H.holdCamera(cframe)
+	task.wait(0.5)
+	return {
+		view = view,
+		yaw = P.Config.Plans.Yaw,
+		pitch = P.Config.Plans.Pitch,
+		camera = tostring(cframe.Position),
+		lookAt = tostring(center),
+	}
+end
+-- === end Plan-angle cameras
 -- end feature: platformer

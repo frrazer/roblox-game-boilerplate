@@ -110,6 +110,21 @@ export function normalizeAnswers(raw, manifest) {
   return { round: manifest.round, answers, unknown: [...unknown].sort() };
 }
 
+// answers.json comes only from `validation:round read`, which reads the published page's store back (ArtifactData)
+// and stamps it with READ_BY, the page's artifactUrl and readAt. Agents never write it by hand: `studio:test lock`
+// refuses one without that stamp. Returns the problem, or null when the read-back metadata is in order.
+export const READ_BY = 'validation:round read';
+export const ARTIFACT_URL = /^https:\/\/claude\.ai\/(?:code\/)?artifact\/[A-Za-z0-9-]+$/;
+export function readBackProblem(answers, manifest) {
+  const how = `run \`pnpm run validation:round read --round ${manifest.round} --artifact <page url> --answers <ArtifactData read>\`; answers.json is never written by hand`;
+  if (!answers || answers.readBy !== READ_BY) return `answers.json of round ${manifest.round} was not written by the read command (no readBy "${READ_BY}"): ${how}`;
+  if (typeof answers.artifactUrl !== 'string' || !ARTIFACT_URL.test(answers.artifactUrl)) return `answers.json of round ${manifest.round} has no artifactUrl of the published page: ${how}`;
+  if (manifest.artifactUrl && manifest.artifactUrl !== answers.artifactUrl) return `answers.json of round ${manifest.round} was read from ${answers.artifactUrl}, not the round's page ${manifest.artifactUrl}: ${how}`;
+  if (typeof answers.readAt !== 'string' || Number.isNaN(Date.parse(answers.readAt))) return `answers.json of round ${manifest.round} has no readAt: ${how}`;
+  if (answers.round !== manifest.round) return `answers.json belongs to round ${answers.round}, not ${manifest.round}: ${how}`;
+  return null;
+}
+
 // Approval rule: a screen is approved only when every device capture shown for it is "yes" (that is what
 // lets it become a Locked screen); any "no" rejects it; anything else leaves it pending.
 export function decide(manifest, normalized) {

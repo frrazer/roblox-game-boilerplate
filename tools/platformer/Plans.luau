@@ -186,7 +186,7 @@ end
 
 -- Overview: three-quarter view of every box from the -X -Z side, looking down, with the route and the
 -- stage starts. Hazards are drawn last: they sit on top of their platform.
-local YAW, PITCH = math.rad(20), math.rad(35)
+local YAW, PITCH = math.rad(Config.Plans.Yaw), math.rad(Config.Plans.Pitch)
 local function overview(level: Level, report: Report): string
 	local boxes: { { Platform: Platform, Colour: string, Label: string? } } = {}
 	for _, entry in entries(level) do

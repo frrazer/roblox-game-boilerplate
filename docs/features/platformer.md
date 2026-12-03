@@ -25,7 +25,7 @@ An omittable obby module: a course of stages built from level data, death, respa
 | Server: Greybox builder | `src/server/Services/PlatformerService/Greybox.luau` |
 | Client: current-pad outline | `src/client/Controllers/PlatformerController.luau` |
 | Offline check and Plans | `tools/platformer/prove.luau`, `tools/platformer/Plans.luau`, `tools/platformer/cli.mjs` |
-| Tester driver (Studio) | `tests/e2e/_harness.luau` (`H.playCourse`, `H.testerRun`, `H.rhythmReport`, `H.setTesterSpeed`, `H.moveCoursePlatform`, `H.freezeCourseMover`, `H.disableCoursePickup`), `tests/e2e/stage-play-slow.luau`, `stage-play-fast.luau`, `stage-play-out-of-reach.luau`, `stage-play-frozen-mover.luau`, `stage-play-no-effect-pickup.luau` |
+| Tester driver (Studio) | `tests/e2e/_harness.luau` (`H.playCourse`, `H.testerRun`, `H.rhythmReport`, `H.setTesterSpeed`, `H.moveCoursePlatform`, `H.freezeCourseMover`, `H.disableCoursePickup`), `tests/e2e/stage-play-slow.luau`, `stage-play-fast.luau`, `stage-play-out-of-reach.luau`, `stage-play-frozen-mover.luau`, `stage-play-no-effect-pickup.luau`; final captures `H.planCamera`, `tests/e2e/level-final.luau` |
 | Tests | `tests/platformer.luau` (rules, check, Plans, CLI), `tests/platformer-service.luau` (headless service via `tests/lib/harness.luau`), `tests/platformer-fixture-impossible.luau`, `tests/platformer-tester.luau` (route, verdicts, out-of-reach fixture, inputs-only guard), `tests/platformer-rhythm.luau` (ball, pickup, frozen and no-effect fixtures, live checks, rhythm and alerts) |
 
 State: the stage lasts for the session only. It is the `PlatformerStage` player attribute (0 = not started), and `PlatformerFinished` is set at the finish. No `PlayerData` field and no packet: every touch is resolved on the server. Each new stage is reported to analytics with `TelemetryService:StageReached(player, stage, levelName)` ([analytics.md](analytics.md)); the dependency runs platformer to core only.
@@ -83,9 +83,10 @@ The Tester (`GLOSSARY.md`) plays the sample course in Studio the way a player do
 - Speeds (`Config.Tester.Speeds`): Slow 16, the base walk speed; Fast 24, the SpeedBoots speed. The Server step sets `Humanoid.WalkSpeed`, the property `InventoryService` sets for the boots.
 - Moving parts: while a stage plays (at least `MoverSeconds`), the Tester reads each of its movers' positions every `MoverSample` seconds; one that travelled less than `MoverTravel` studs is a `FrozenMover` refusal.
 - Pickups: a pickup is a leg of its own (`Kind = "Pickup"`), walked onto right after landing on its platform, first thing in the stage on a start pad. Standing on it, the humanoid's `JumpPower` must become the pickup's within `PickupSeconds`, or the stage is refused with `NoEffect`.
+- Hazard touch (a Probe): a static hazard that lies on a platform of its stage (footprint centre over the top, bottom at the top) is touched once on purpose. Right after landing on that platform the Tester steers onto the hazard's top centre with the stick; it must kill within `HazardTouchSeconds` (else `HarmlessHazard`), the death must be that hazard's (else `UndesignedDeath`), and the character must be alive on the stage's start pad within `RespawnSeconds` (else `NoRespawn`). Then the stage is replayed from its start with a fresh `StageSeconds`, and the pass reason says `<hazard> touched: killed, respawned at the stage start`. A live stage that passes without touching its Probe is refused (`Probe: ... never touched`). The sample's stage 2 `HazardStrip` on `HazardDeck` is its one Probe. This deliberate death does not count against `HazardRetries`.
 - Refusals: a missed checkpoint (on the next start pad but `PlatformerStage` did not advance, or the finish without `PlatformerFinished`), stuck (no `Progress` studs closer for `StuckSeconds`), a missed jump (landed back `JumpAttempts` times), off route (landed on no route platform), timeout (`StageSeconds`), and an undesigned death: any death no hazard caused, a fall below `KillY` included. A hazard death is designed: the Tester waits for the respawn at the stage start and replays the stage, `HazardRetries` times at most.
 - Report: the step value, or the step error on a refusal, lists `Stage N PASS|FAIL|NOT REACHED at speed S: <reason>` per stage (a pass gives its legs and measured seconds), then `owner test needed: ...` lines; `H.testerRun` adds `rhythm` (the report's lines) and `rhythmAlerts`.
-- Owner test needed: what the Tester does not play. Hazards and movers (it steers clear of them, so that touching one kills and respawns at the stage start stays an owner test), `Tight` jumps at the tested speed (they need a precise takeoff), and any platform field other than `Name`, `Position` and `Size` (a moving or timed part).
+- Owner test needed: what the Tester does not play. Movers (it steers clear of their whole path, so being hit stays an owner test), a hazard that lies on no platform (it cannot walk onto it), `Tight` jumps at the tested speed (they need a precise takeoff), and any platform field other than `Name`, `Position` and `Size` (a moving or timed part).
 - Out of reach: `Config.Tester.OutOfReach` moves `Step3` by (-20, 0, 0), beyond the fast jump too. Headless, `Route.Moved` plus `Reach.Check` and `Route.Judge` refuse stage 1 at both speeds, and `level:prove --move Step3=-20,0,0` exits 1 (both in `tests/platformer-tester.luau`). Live, `stage-play-out-of-reach` moves that Greybox part, the Tester still follows the designed route, and the scenario passes only when the Tester refuses a stage naming `Step3`; its last step puts the part back.
 
 - Frozen mover: `stage-play-frozen-mover` swaps `Config.Tester.FrozenMover` (the ball) for a still copy and passes only when the Tester refuses stage 1 with `FrozenMover` naming it. No effect: `stage-play-no-effect-pickup` turns off the touch of `Config.Tester.NoEffectPickup` and passes only on a `NoEffect` refusal naming it. Headless, `Route.Changed` makes the same fixtures in level data (`Speed = 0`, `JumpPower` = base): `Reach.Check` and `Route.Judge` refuse their stage (`tests/platformer-rhythm.luau`). Both scenarios put the part back.
@@ -95,6 +96,8 @@ pnpm run studio:test --only stage-play-slow,stage-play-fast,stage-play-out-of-re
 ```
 
 The five scenarios each start a fresh Play and take about a minute; they are not core scenarios.
+
+Final captures: `level-final` (`pnpm run studio:test --only level-final`) holds the camera on the built course from the three Plan views (`H.planCamera`: overview at `Config.Plans` yaw 20 and pitch 35 degrees, the same angles as the overview Plan; top; side) with the GUI hidden, and saves `level-overview`, `level-top` and `level-side` for the final round (`docs/level-pipeline.md`, step 6).
 
 ## Rhythm report
 
@@ -108,7 +111,7 @@ The five scenarios each start a fresh Play and take about a minute; they are not
 
 ## Removing it
 
-`pnpm run feature:remove platformer` deletes `src/shared/Platformer`, `src/server/Services/PlatformerService`, `src/client/Controllers/PlatformerController.luau`, `tools/platformer`, `tests/platformer*.luau`, `tests/e2e/stage-play-*.luau`, this page, the `./platformer` lines in `tests/run.luau`, the marked `platformer` block in `tests/e2e/_harness.luau` and the `level:prove` and `platformer:removable` scripts (`tools/features/features.json`). Both `Registry.luau` files register the module only if its folder exists, so they need no edit.
+`pnpm run feature:remove platformer` deletes `src/shared/Platformer`, `src/server/Services/PlatformerService`, `src/client/Controllers/PlatformerController.luau`, `tools/platformer`, `tests/platformer*.luau`, `tests/e2e/stage-play-*.luau`, `tests/e2e/level-final.luau`, this page, the `./platformer` lines in `tests/run.luau`, the marked `platformer` block in `tests/e2e/_harness.luau` and the `level:prove` and `platformer:removable` scripts (`tools/features/features.json`). Both `Registry.luau` files register the module only if its folder exists, so they need no edit.
 
 `pnpm run platformer:removable` (alias of `pnpm run feature:removable platformer`) proves this: it copies the repository to a temporary folder, removes the module there, checks the core scenarios name nothing removed, and runs the full `check` (format, strict type check, tests, Rojo build).
 
@@ -116,9 +119,9 @@ The five scenarios each start a fresh Play and take about a minute; they are not
 
 1. Play. Walk to the +Z edge of the baseplate and step on the green pad: you get the "Stage 1 of 3" toast and the pad is outlined.
 2. Jump to the stage 2 pad, then fall off: you respawn above the stage 2 pad.
-3. Touch the red strip: you die and respawn at stage 2.
+3. Touch the red strip: you die and respawn at stage 2 (the Tester proves this too, with real inputs).
 4. On the stage 3 pad, walk through the blue cube: you jump higher for 5 s. Finish stage 3: you get "Course complete!".
 5. On a new Play, walk into the rolling ball beside stage 1: you die and respawn at stage 1.
-6. Owner tests the Tester flags: touch the red strip on stage 2 (dies, respawns at stage 2); get hit by the ball on stage 1 (dies, respawns at stage 1).
+6. Owner test the Tester flags: get hit by the ball on stage 1 (dies, respawns at stage 1). The red strip is no longer one: the Tester touches it.
 
 Live only: nothing.

@@ -40,6 +40,36 @@ function Harness.player(userId: number?)
 	}
 end
 
+-- A Trove stand-in (ReplicatedStorage.Packages.Trove): Clean disconnects or destroys what was added and calls
+-- added functions. Threads (task.spawn is a no-op here, so nil) are ignored.
+function Harness.trove()
+	return {
+		new = function()
+			local items: { any } = {}
+			return {
+				Add = function(_self, item)
+					if item ~= nil then
+						table.insert(items, item)
+					end
+					return item
+				end,
+				Clean = function()
+					for _, item in items do
+						if type(item) == "function" then
+							item()
+						elseif type(item) == "table" and item.Disconnect then
+							item:Disconnect()
+						elseif type(item) == "table" and item.Destroy then
+							item:Destroy()
+						end
+					end
+					table.clear(items)
+				end,
+			}
+		end,
+	}
+end
+
 -- A dependency service stub: every method call succeeds and is recorded as { Method, Args }.
 function Harness.spy()
 	local spy = { Calls = {} :: { { Method: string, Args: { any } } } }

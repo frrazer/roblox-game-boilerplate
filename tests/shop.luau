@@ -312,6 +312,7 @@ do
 					ShopOpened = { OnServerEvent = H.signal() },
 					ScreenOpened = { OnServerEvent = H.signal() },
 				},
+				Packages = { Trove = H.trove() },
 			},
 		}, {
 			print = function(text: string)

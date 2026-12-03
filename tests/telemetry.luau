@@ -1,6 +1,8 @@
 --!strict
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local H = require("./lib/harness")
+local trove = H.trove()
 
 local function signal()
 	local callbacks = {}
@@ -51,7 +53,7 @@ local function load(studio: boolean, failing: boolean?)
 				return studio
 			end,
 		},
-		ReplicatedStorage = {},
+		ReplicatedStorage = { Packages = { Trove = trove } },
 		Players = playersService,
 	}
 	local shopOpened = { OnServerEvent = signal() }
@@ -63,8 +65,10 @@ local function load(studio: boolean, failing: boolean?)
 					return services[name]
 				end,
 			},
-			require = function()
-				return { ShopOpened = shopOpened, ScreenOpened = screenOpened }
+			require = function(module)
+				return if module == trove
+					then trove
+					else { ShopOpened = shopOpened, ScreenOpened = screenOpened }
 			end,
 			Enum = {
 				AnalyticsEconomyFlowType = { Source = "Source", Sink = "Sink" },
@@ -102,15 +106,16 @@ local shopType = { Name = "Shop" }
 
 -- Live server: onboarding steps are sent once, the shop funnel needs an opening first.
 local service, data, _, calls, printed = load(false)
+data.PlayerLoaded:Fire(player)
+service:Onboarding(player, "FirstCoin")
+service:Onboarding(player, "FirstCoin")
+assert(#calls == 2 and calls[1][3] == 1 and calls[1][4] == "Joined" and calls[2][4] == "FirstCoin")
+-- feature: shop
 -- What ShopService does on the ShopOpened packet (the shop feature owns it, so analytics never names it).
 local function openShop(target: any, who: any)
 	target:Onboarding(who, "OpenedShop")
 	target:ShopStep(who, "Opened")
 end
-data.PlayerLoaded:Fire(player)
-service:Onboarding(player, "FirstCoin")
-service:Onboarding(player, "FirstCoin")
-assert(#calls == 2 and calls[1][3] == 1 and calls[1][4] == "Joined" and calls[2][4] == "FirstCoin")
 service:ShopStep(player, "Purchased", "RedHat")
 assert(#calls == 2, "Purchased before Opened is ignored")
 openShop(service, player)
@@ -124,6 +129,7 @@ assert(
 assert(calls[5][4] == "guid1" and calls[5][5] == 2 and calls[5][7].Item == "RedHat")
 openShop(service, player)
 assert(calls[6][4] == "guid2", "each opening starts a new funnel session")
+-- end feature: shop
 service:Economy(player, "Sink", 3, shopType, "RedHat")
 local economy = calls[#calls]
 assert(
@@ -168,7 +174,7 @@ do
 	)
 	sessionData.PlayerLoaded:Fire(leaver)
 	sessionService:Onboarding(leaver, "FirstCoin")
-	openShop(sessionService, leaver)
+	sessionService:Onboarding(leaver, "OpenedShop")
 	local before = #sessionCalls
 	-- The client's ScreenOpened packet (UIController, every screen it opens) is forwarded to telemetry.
 	sessionScreen.OnServerEvent:Fire(leaver, "Hud")
@@ -184,6 +190,8 @@ do
 	sessionScreen.OnServerEvent:Fire(leaver, "NotAScreen")
 	sessionService:ScreenOpened(leaver, "NotAScreen")
 	assert(#sessionCalls == before, "unknown screen names from clients are ignored")
+	local departureStage = "None"
+	-- feature: platformer
 	sessionService:StageReached(leaver, 3, "Lava")
 	local stage = sessionCalls[#sessionCalls]
 	assert(
@@ -194,6 +202,8 @@ do
 			and stage[6] == "Lava",
 		"stage reached is a progression start"
 	)
+	departureStage = "3 Lava"
+	-- end feature: platformer
 	clock.Now = 5000 + 754
 	playersService.PlayerRemoving:Fire(leaver)
 	local ending = sessionCalls[#sessionCalls]
@@ -203,7 +213,7 @@ do
 	)
 	assert(
 		ending[5].CustomField01 == "Hud"
-			and ending[5].CustomField02 == "3 Lava"
+			and ending[5].CustomField02 == departureStage
 			and ending[5].CustomField03 == "OpenedShop",
 		"session end carries the departure point: last screen, stage and onboarding step"
 	)

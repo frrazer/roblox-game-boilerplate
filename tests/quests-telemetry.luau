@@ -3,6 +3,8 @@
 -- AnalyticsService on a live server and what Studio prints instead.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local H = require("./lib/harness")
+local trove = H.trove()
 
 local function signal()
 	return {
@@ -30,7 +32,7 @@ local function load(studio: boolean)
 				return studio
 			end,
 		},
-		ReplicatedStorage = {},
+		ReplicatedStorage = { Packages = { Trove = trove } },
 		Players = {
 			PlayerAdded = signal(),
 			PlayerRemoving = signal(),
@@ -46,11 +48,13 @@ local function load(studio: boolean)
 					return engine[name]
 				end,
 			},
-			require = function()
-				return {
-					ShopOpened = { OnServerEvent = signal() },
-					ScreenOpened = { OnServerEvent = signal() },
-				}
+			require = function(module)
+				return if module == trove
+					then trove
+					else {
+						ShopOpened = { OnServerEvent = signal() },
+						ScreenOpened = { OnServerEvent = signal() },
+					}
 			end,
 			Enum = {
 				AnalyticsCustomFieldKeys = { CustomField01 = { Name = "CustomField01" } },

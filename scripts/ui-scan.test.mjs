@@ -70,6 +70,22 @@ test('screens use the facade only, and never style or lay out GUI themselves', (
   assert.ok(kitScope.has('src/client/Controllers/Screen.luau'), 'a screen requiring the facade is in kit scope');
 });
 
+test('client controllers and screens never hold a constant colour, kit scope or not', () => {
+  const found = rules({
+    'src/client/Controllers/World.luau': [
+      'local a = Color3.fromRGB(120, 230, 150)',
+      'local b = ColorSequence.new(Color3.fromRGB(255, 214, 64))',
+      'local c = Color3.new(0.1, -0.07, 0.06)',
+      'local d = Color3.fromHex("ffffff")',
+      'local e = BrickColor.new("Bright red")',
+    ].join('\n\n'),
+    'src/client/Controllers/Data.luau': 'local spec = {}\nlocal a = Color3.fromRGB(spec.Body[1], spec.Body[2], spec.Body[3])\nlocal b = ColorSequence.new(spec.Colour)\n',
+    'src/shared/Config/Colours.luau': 'return { Body = Color3.fromRGB(1, 2, 3) }\n',
+  }).rules;
+  assert.equal(found.filter((r) => r === 'src/client/Controllers/World.luau:ui-colour').length, 5);
+  assert.deepEqual(found.filter((r) => !r.startsWith('src/client/Controllers/World.luau')), []);
+});
+
 test('kit imports only go down the layers, without cycles or dynamic requires', () => {
   // Theme -> Primitives goes up a layer, and closes a cycle with Primitives -> Theme (reported on both ends).
   const upward = rules({ 'src/client/UI/Theme.luau': 'local P = require(script.Parent.Primitives)\nreturn { Name = "x" }\n' }).rules;
@@ -88,6 +104,6 @@ test('the real kit, its Theme and the screens built on it follow the contract', 
   const { findings, kitScope } = scanTree('.');
   assert.ok(kitScope.has('src/client/UI/Theme.luau'), 'Theme found');
   assert.ok(kitScope.has('src/client/Controllers/UIController/Screens/Hud.luau'), 'the main menu is built on the kit');
-  const kit = findings.filter((f) => kitScope.has(f.path));
+  const kit = findings.filter((f) => kitScope.has(f.path) || f.rule === 'ui-colour');
   assert.deepEqual(kit.map((f) => `${f.path}:${f.line}:${f.rule}: ${f.message}`), []);
 });

@@ -9,10 +9,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Pets.Config)
 local Packets = require(ReplicatedStorage.Packets)
 local Rules = require(ReplicatedStorage.Pets.Rules)
+local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local PetService = { Name = "PetService", Dependencies = { "DataService" } }
 local services: { [string]: any } = {}
-local connections: { { Disconnect: (self: any) -> () } } = {}
+local trove = Trove.new()
 
 -- The one-time starter grant, recorded with the other one-time grants (PlayerData.Redeemed).
 local STARTER_KEY = "Pet_Starter"
@@ -106,7 +107,7 @@ function PetService.Start(_self: any)
 	Packets.EquipPet.OnServerInvoke = function(player: Player, id: any, on: any)
 		return PetService:Equip(player, id, on)
 	end
-	table.insert(connections, services.DataService.PlayerLoaded:Connect(loaded))
+	trove:Add(services.DataService.PlayerLoaded:Connect(loaded))
 	for _, player in Players:GetPlayers() do
 		local data = services.DataService:GetData(player)
 		if data then
@@ -117,10 +118,7 @@ end
 
 function PetService.Destroy(_self: any)
 	Packets.EquipPet.OnServerInvoke = nil
-	for _, connection in connections do
-		connection:Disconnect()
-	end
-	table.clear(connections)
+	trove:Clean()
 end
 
 return PetService

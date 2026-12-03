@@ -36,10 +36,11 @@ Every capture is compared with its reference `qa/baselines/<screen>-<device>.png
 
 A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references are frozen. `qa/locks.json` records each one with its approval round, the sha256 of every approved capture and the Theme hash it was approved under; `scripts/qa-locks.mjs` holds the rule.
 
-- **Locking.** Only `pnpm run studio:test lock --round <id> [--screen a,b]` writes a locked reference. It recomputes the round's decision from `qa/rounds/<id>/answers.json` ([validation.md](validation.md)) and refuses a screen not approved on every device, a round captured under another Theme (`themeHash` in `round.json`), and a capture whose bytes are not the file the owner judged (sha256). Commit `qa/locks.json`, `qa/baselines/` and the round together.
+- **Locking.** Only `pnpm run studio:test lock --round <id> [--screen a,b]` writes a locked reference. It recomputes the round's decision from `qa/rounds/<id>/answers.json` ([validation.md](validation.md)) and refuses an `answers.json` without the read command's stamp (`readBy`, the page's `artifactUrl`, `readAt`),  a screen not approved on every device, a round captured under another Theme (`themeHash` in `round.json`), and a capture whose bytes are not the file the owner judged (sha256). Commit `qa/locks.json`, `qa/baselines/` and the round together.
 - **Re-recording.** `--update-baselines` on scenarios that capture a locked screen is refused before Studio is touched, naming what is needed: an owner Ticket that reopens the screen, a validation round with an owner yes, then `lock --round`.
 - **Reopening.** A locked screen's diff fails the run unless the run's Ticket reopens it: `pnpm run studio:test --affected --ticket tickets/<...>.md`, where the Ticket (a file under `tickets/`, owner-written) has a line `Reopens: <screen>[, <screen>]`. A reopened screen that changed is reported `reopened`, the run passes for it, and the gate still asks for owner re-approval. A device the screen was not approved on fails the same way.
 - **Theme.** A Theme (`src/client/UI/Theme.luau`) whose hash differs from a locked screen's reopens it: the run reports "owner re-approval needed" and does not fail on it; the gate refuses until a new round under the new Theme is approved and locked.
+- **Frozen Theme.** The Theme is frozen even with no Locked screen: `qa/locks.json` `themeHash` is the owner-approved Theme, and the gate fails on any other hash with "Theme changed: owner re-approval needed (Ticket with Reopens: Theme)". Only `pnpm run studio:test lock --theme --ticket tickets/<...>.md --round <id>` re-baselines it: the Ticket needs a line `Reopens: Theme`, and the round must be read back, captured under the current Theme and approve at least one screen. It records the new hash and `themeApproval` (round, Ticket, approved screens). Never edit the hash by hand.
 - **The main menu** (`boot-to-menu`, capture `menu`, four devices) is not locked yet: no owner approval round exists. `qa/locks.json` lists it under `pending`; lock it with `lock --round <id>` once a round approves it.
 
 ## Perf budget
@@ -54,7 +55,8 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
 - a scenario not green on every device it ran on;
 - a Locked screen diff, or a Locked screen no scenario captured;
 - a busted perf budget;
-- a Locked screen waiting for owner re-approval (reopened and changed, or approved under another Theme).
+- a Locked screen waiting for owner re-approval (reopened and changed, or approved under another Theme);
+- a Theme whose hash is not `qa/locks.json` `themeHash` (or no recorded hash).
 
 ## First Studio smoke test
 

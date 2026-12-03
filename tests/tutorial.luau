@@ -1,8 +1,9 @@
 --!strict
 -- The first-minute tutorial (docs/features/tutorial.md): the pure step rules, then TutorialService loaded for
 -- real through the harness. A fresh player walks, grabs a coin, equips a pet (one is given when none is left to
--- equip) and opens the shop; each step reaches the onboarding funnel once, the finish pays once, and a
--- returning player (rejoin) never gets the tutorial again, while one who left mid-way resumes where they were.
+-- equip) and opens the shop; each step reaches the onboarding funnel once, the reward is paid once at the last
+-- server-observed step (never by the client-reported shop step), and a returning player (rejoin) never gets the
+-- tutorial again, while one who left mid-way resumes where they were.
 local H = require("./lib/harness")
 local PlayerData = require("../src/server/Data/PlayerData")
 local Tutorial = require("../src/shared/Config/Tutorial")
@@ -31,6 +32,10 @@ assert(TutorialSteps.NeedsPet({ Owned = {}, Equipped = {} }))
 assert(TutorialSteps.NeedsPet({ Owned = { Pup = 1 }, Equipped = { "Pup" } }))
 assert(not TutorialSteps.NeedsPet({ Owned = { Pup = 2 }, Equipped = { "Pup" } }))
 assert(not TutorialSteps.NeedsPet({ Owned = { Pup = 1, Cat = 1 }, Equipped = { "Pup" } }))
+local withClient = { { Id = "Move" }, { Id = "Shop", Client = true } }
+assert(not TutorialSteps.Earned({}, withClient))
+assert(not TutorialSteps.Earned({ Shop = true }, withClient), "a client step alone never earns the reward")
+assert(TutorialSteps.Earned({ Move = true }, withClient), "earned without the client step")
 
 -- The shipped config: the four steps of the ticket in order, each with its funnel step, card text and icon.
 local ids = {}
@@ -39,7 +44,11 @@ for _, step in Tutorial.Steps do
 	assert(step.Title ~= "" and step.Text ~= "" and step.Icon ~= "", `{step.Id} card`)
 end
 assert(table.concat(ids, ",") == "Move,FirstCoin,EquipPet,OpenedShop", table.concat(ids, ","))
-assert(Tutorial.MoveDistance > 0 and Tutorial.Reward >= 0)
+assert(Tutorial.MoveDistance > 0 and Tutorial.Reward > 0)
+-- Only the shop step is client-reported (the ShopOpened packet); every other step is observed by the server.
+for _, step in Tutorial.Steps do
+	assert((step.Client == true) == (step.Id == "OpenedShop"), `{step.Id} Client flag`)
+end
 
 -- Every funnel step is one TelemetryService knows (it throws on an unknown step).
 do
@@ -49,6 +58,7 @@ do
 				ShopOpened = { OnServerEvent = H.signal() },
 				ScreenOpened = { OnServerEvent = H.signal() },
 			},
+			Packages = { Trove = H.trove() },
 		},
 		RunService = {
 			IsStudio = function()
@@ -243,11 +253,18 @@ equip(t, data)
 assert(data.Tutorial.EquipPet == true)
 assert(t.Player:GetAttribute("TutorialStep") == "OpenedShop")
 assert(#calls(t.Pets, "Grant") == 1, "the pet is given once")
+-- EquipPet was the last server-observed step: the reward is paid now, recorded with Rewarded in the same frame.
+assert(
+	data.Cash == Tutorial.Reward and data.Tutorial.Rewarded == true,
+	"paid at the last server-observed step"
+)
+assert(data.Tutorial.Done == nil)
+assert(#calls(t.Notifications, "Send") == 1)
 
--- Open the shop (the ShopOpened packet), then the finish: reward once, funnel, notification.
+-- Open the shop (the ShopOpened packet, client-reported), then the finish: Done, funnel, notification, no coins.
 t.ShopOpened:Fire(t.Player)
 assert(t.Player:GetAttribute("TutorialStep") == "Done")
-assert(data.Tutorial.Done == true and data.Cash == Tutorial.Reward)
+assert(data.Tutorial.Done == true and data.Cash == Tutorial.Reward, "the client step pays nothing")
 assert(
 	funnel(t) == "Moved,FirstCoin,EquippedPet,OpenedShop,TutorialDone",
 	`funnel in tutorial order: {funnel(t)}`
@@ -255,7 +272,7 @@ assert(
 local economy = calls(t.Telemetry, "Economy")
 assert(#economy == 1 and economy[1][2] == "Source" and economy[1][3] == Tutorial.Reward)
 assert(economy[1][4] == "AnalyticsEconomyTransactionType.Onboarding" and economy[1][5] == "Tutorial")
-assert(#calls(t.Notifications, "Send") == 1)
+assert(#calls(t.Notifications, "Send") == 2)
 t.ShopOpened:Fire(t.Player)
 t.Service:Reached(t.Player, "FirstCoin")
 assert(data.Cash == Tutorial.Reward and #calls(t.Telemetry, "Economy") == 1, "the finish pays once")
@@ -300,6 +317,7 @@ do
 	e.Join()
 	e.ShopOpened:Fire(e.Player)
 	assert(early.Tutorial.OpenedShop == true and e.Player:GetAttribute("TutorialStep") == "Move")
+	assert(early.Cash == 0 and #calls(e.Telemetry, "Economy") == 0, "a client report pays nothing")
 	e.DataService:Set(e.Player, { "Tutorial" }, {})
 	assert(e.Player:GetAttribute("TutorialStep") == "Move")
 	e.Service:Reached(e.Player, "Move")
@@ -307,7 +325,45 @@ do
 	e.Service:Destroy()
 end
 
+-- The shop opened first: the reward waits for the last server-observed step, then the finish comes with it.
+do
+	local early = newData()
+	local e = setup(early)
+	e.Join()
+	e.ShopOpened:Fire(e.Player)
+	e.Service:Reached(e.Player, "Move")
+	e.Service:Reached(e.Player, "FirstCoin")
+	assert(early.Cash == 0)
+	equip(e, early)
+	assert(early.Cash == Tutorial.Reward and early.Tutorial.Done == true and early.Tutorial.Rewarded == true)
+	local sent = calls(e.Notifications, "Send")
+	assert(#sent == 1 and sent[1][2] == `Tutorial complete: +{Tutorial.Reward} coins`, "one finish message")
+	e.Service:Destroy()
+end
+
+-- A save from before Rewarded: every server step done, shop not opened, never paid. Settled once on join.
+do
+	local old = newData()
+	old.Tutorial = { Move = true, FirstCoin = true, EquipPet = true, PetGiven = true }
+	local o = setup(old)
+	o.Join()
+	assert(old.Cash == Tutorial.Reward and old.Tutorial.Rewarded == true)
+	assert(o.Player:GetAttribute("TutorialStep") == "OpenedShop")
+	o.Service:Destroy()
+	local again = setup(old)
+	again.Join()
+	assert(old.Cash == Tutorial.Reward, "paid once")
+	again.Service:Destroy()
+	-- An old finished save (Done, no Rewarded) is never paid again.
+	local finished = newData()
+	finished.Tutorial = { Done = true }
+	local f = setup(finished)
+	f.Join()
+	assert(finished.Cash == 0 and #f.Telemetry.Calls == 0)
+	f.Service:Destroy()
+end
+
 print(
-	"PASS tutorial: steps in order (early ones count), walk detection, pet given once, funnel, reward once, rejoin never shows it again, resume mid-way, /reset"
+	"PASS tutorial: steps in order (early ones count), walk detection, pet given once, funnel, reward once at the last server-observed step (never a client report), rejoin never shows it again, resume mid-way, old saves, /reset"
 )
 return true

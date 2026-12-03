@@ -50,8 +50,10 @@ With the ArtifactData tool on the round's `artifactUrl`:
 - Then:
 
 ```sh
-pnpm run validation:round read --round <round-id> --answers <scratchpad>/<round-id>
+pnpm run validation:round read --round <round-id> --artifact <artifactUrl> --answers <scratchpad>/<round-id>
 ```
+
+`answers.json` comes only from this read-back of the published page's store (ArtifactData). Agents never write, edit or copy it by hand. The command stamps it with `readBy: "validation:round read"`, the page's `artifactUrl` (from `--artifact`, recorded in `round.json` on the first read; a different URL is refused) and `readAt`; `studio:test lock` (screens and `--theme`) refuses an `answers.json` without that stamp or read from another page.
 
 It prints each screen as `approved`, `rejected` or `pending` with each device's answer and the comments, writes `qa/rounds/<round-id>/answers.json` (normalized answers plus the decision) and ends with `approved: [...]`. Records of other rounds are skipped; documents of this round that the manifest did not show are listed as ignored.
 

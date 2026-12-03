@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { judgeCapture, loadLocks, lockedCaptures, LOCKED_REFUSAL, lockRound, lockState, parseReopens, readTicket, themeHash } from './qa-locks.mjs';
+import { judgeCapture, loadLocks, lockedCaptures, LOCKED_REFUSAL, lockRound, lockState, lockTheme, parseReopens, readTicket, THEME_CHANGED, themeHash, themeProblem } from './qa-locks.mjs';
+import { READ_BY } from '../tools/validation/round.mjs';
 import { compare, decodePng, encodePng, reduce, referenceBytes, WIDTH } from './qa-visual.mjs';
 import { parseScenario } from './studio-test.mjs';
 
@@ -28,12 +29,14 @@ function sandbox() {
   mkdirSync(join(root, 'tickets'), { recursive: true });
   return root;
 }
-// A round of `screens` (each on phone and pc) whose answers are `answer(screen, device)`.
-function round(root, id, screens, answer, { theme = themeHash(root) } = {}) {
+const PAGE = 'https://claude.ai/artifact/0123abcd-page';
+// A round of `screens` (each on phone and pc) whose answers are `answer(screen, device)`, read back as the read
+// command writes it (readBy, artifactUrl, readAt) unless `stamp` is false.
+function round(root, id, screens, answer, { theme = themeHash(root), stamp = true } = {}) {
   const dir = join(root, 'qa/rounds', id);
   mkdirSync(join(root, 'qa/runs/r1'), { recursive: true });
   mkdirSync(dir, { recursive: true });
-  const manifest = { round: id, themeHash: theme, screens: [] };
+  const manifest = { round: id, themeHash: theme, artifactUrl: PAGE, screens: [] };
   const answers = [];
   for (const screen of screens) {
     const captures = [];
@@ -49,7 +52,8 @@ function round(root, id, screens, answer, { theme = themeHash(root) } = {}) {
   }
   writeFileSync(join(dir, 'round.json'), JSON.stringify(manifest));
   // A hand-edited decision must not count: lock recomputes it from the answers.
-  writeFileSync(join(dir, 'answers.json'), JSON.stringify({ round: id, answers, decision: { approved: screens } }));
+  const readBack = stamp ? { readBy: READ_BY, artifactUrl: PAGE, readAt: '2026-12-03T10:00:00.000Z' } : {};
+  writeFileSync(join(dir, 'answers.json'), JSON.stringify({ round: id, ...readBack, answers, decision: { approved: screens } }));
 }
 
 test('PNG codec round-trips, reduces to the reference width and decodes RGBA and palette-free files', () => {
@@ -120,6 +124,61 @@ test('lock refuses a round with no approval, from another Theme, or whose captur
     writeFileSync(join(root, 'qa/runs/r1/boot-to-menu-pc-menu.png'), shot(block(0.5)));
     assert.throws(() => lockRound({ root, round: 'swapped' }), /not the file the owner judged/);
     assert.equal(existsSync(join(root, 'qa/locks.json')), false, 'nothing locked by a refused round');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('lock refuses an answers.json the read command did not write (no read-back metadata)', () => {
+  const root = sandbox();
+  try {
+    round(root, 'by-hand', ['menu'], () => 'yes', { stamp: false });
+    assert.throws(() => lockRound({ root, round: 'by-hand' }), /not written by the read command.*validation:round read.*never written by hand/);
+    round(root, 'no-url', ['menu'], () => 'yes');
+    const path = join(root, 'qa/rounds/no-url/answers.json');
+    const saved = JSON.parse(readFileSync(path, 'utf8'));
+    writeFileSync(path, JSON.stringify({ ...saved, artifactUrl: undefined }));
+    assert.throws(() => lockRound({ root, round: 'no-url' }), /no artifactUrl/);
+    writeFileSync(path, JSON.stringify({ ...saved, artifactUrl: 'https://claude.ai/artifact/other-page' }));
+    assert.throws(() => lockRound({ root, round: 'no-url' }), /not the round's page/);
+    writeFileSync(path, JSON.stringify({ ...saved, readAt: undefined }));
+    assert.throws(() => lockRound({ root, round: 'no-url' }), /no readAt/);
+    assert.equal(existsSync(join(root, 'qa/locks.json')), false, 'nothing locked');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the Theme is frozen: only an owner Ticket reopening it plus an approved round re-baselines its hash', () => {
+  const root = sandbox();
+  try {
+    const before = themeHash(root);
+    mkdirSync(join(root, 'qa'), { recursive: true });
+    writeFileSync(join(root, 'qa/locks.json'), JSON.stringify({ themeHash: before, screens: {} }));
+    assert.equal(themeProblem(loadLocks(root), before), null);
+    writeFileSync(join(root, 'src/client/UI/Theme.luau'), 'return { Name = "Gumdrop", Ink = 2 }\n');
+    const now = themeHash(root);
+    assert.ok(themeProblem(loadLocks(root), now).startsWith(THEME_CHANGED));
+    assert.match(themeProblem({ screens: {} }, now), /no approved themeHash/);
+    writeFileSync(join(root, 'tickets/20-colours.md'), 'Reopens: menu\n');
+    writeFileSync(join(root, 'tickets/21-theme.md'), '# New colours\n\nReopens: Theme\n');
+    round(root, 'theme-new', ['menu'], () => 'yes');
+    assert.throws(() => lockTheme({ root, round: 'theme-new' }), /needs --ticket/);
+    assert.throws(() => lockTheme({ root, round: 'theme-new', ticket: 'tickets/20-colours.md' }), /does not reopen the Theme/);
+    assert.throws(() => lockTheme({ root, ticket: 'tickets/21-theme.md' }), /needs --round/);
+    round(root, 'theme-old', ['menu'], () => 'yes', { theme: before });
+    assert.throws(() => lockTheme({ root, round: 'theme-old', ticket: 'tickets/21-theme.md' }), /another Theme/);
+    round(root, 'theme-no', ['menu'], () => 'no');
+    assert.throws(() => lockTheme({ root, round: 'theme-no', ticket: 'tickets/21-theme.md' }), /approved no screen/);
+    round(root, 'theme-hand', ['menu'], () => 'yes', { stamp: false });
+    assert.throws(() => lockTheme({ root, round: 'theme-hand', ticket: 'tickets/21-theme.md' }), /not written by the read command/);
+    assert.equal(loadLocks(root).themeHash, before, 'refusals leave the approved hash');
+    const result = lockTheme({ root, round: 'theme-new', ticket: 'tickets/21-theme.md', now: 'T' });
+    assert.equal(result.themeHash, now);
+    const locks = loadLocks(root);
+    assert.equal(locks.themeHash, now);
+    assert.deepEqual(locks.themeApproval, { round: 'theme-new', ticket: 'tickets/21-theme.md', approved: ['menu'], at: 'T' });
+    assert.equal(themeProblem(locks, now), null);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -199,4 +258,5 @@ test('the real locks file: no screen is locked without a round, the main menu wa
     for (const device of Object.values(entry.devices)) assert.ok(existsSync(device.reference), `${screen}: ${device.reference}`);
   }
   if (!locks.screens.menu) assert.match(locks.pending.menu, /no owner approval/);
+  assert.equal(themeProblem(locks, themeHash('.')), null, 'qa/locks.json themeHash is the current, approved Theme');
 });

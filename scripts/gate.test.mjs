@@ -6,7 +6,7 @@ import { gateProblems } from './gate.mjs';
 
 const ids = ['boot-to-menu', 'shop'];
 const theme = 't1';
-const locks = { screens: { menu: { round: 'r-1', themeHash: theme, devices: {} } } };
+const locks = { themeHash: theme, screens: { menu: { round: 'r-1', themeHash: theme, devices: {} } } };
 const green = () => ({
   runId: 'R',
   status: 'pass',
@@ -53,6 +53,15 @@ test('a reopened Locked screen that changed, or a Theme change, needs owner re-a
   run.scenarios[0].visual[0] = { screen: 'menu', device: 'phone', locked: true, status: 'reopened' };
   assert.match(gate(run).join('\n'), /owner re-approval needed: reopened Locked screen changed \(menu@phone\)/);
   assert.match(gate(green(), { theme: 't2' }).join('\n'), /owner re-approval needed: the Theme changed since menu was locked/);
+});
+
+test('the Theme is frozen without any Locked screen: a hash other than the approved one fails the gate', () => {
+  const bare = { themeHash: theme, screens: {} };
+  assert.deepEqual(gate(green(), { locks: bare }).filter((p) => /Theme/.test(p)), []);
+  const changed = gate(green(), { locks: bare, theme: 't2' });
+  assert.ok(changed.some((p) => p.startsWith('Theme changed: owner re-approval needed (Ticket with Reopens: Theme)')), changed.join('\n'));
+  const none = gate(green(), { locks: { screens: {} } });
+  assert.ok(none.some((p) => /Theme changed: .*no approved themeHash/.test(p)), none.join('\n'));
 });
 
 test('a busted perf budget fails the gate', () => {

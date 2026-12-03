@@ -20,7 +20,7 @@ export type Data = {
 	Daily: { LastClaimDay: number, Streak: number },
 	-- end feature: daily
 	-- feature: tutorial
-	-- First-minute tutorial (Config/Tutorial): step ids done, PetGiven, and Done once finished (never shown again).
+	-- First-minute tutorial (Config/Tutorial): step ids done, PetGiven, Rewarded, and Done once finished (never shown again).
 	Tutorial: { [string]: boolean },
 	-- end feature: tutorial
 	-- feature: pets

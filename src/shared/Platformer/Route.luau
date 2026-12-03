@@ -7,7 +7,9 @@
 -- run-up point on the takeoff platform and an aim point on the landing one, kept clear of hazards. Steps the
 -- character cannot make at that speed are stage problems; what the Tester cannot play is an owner test.
 -- Moving parts are kept clear of as the box their path sweeps; a pickup is a leg of its own, walked onto
--- so its effect on the character can be observed. MoverCheck and PickupCheck judge what a live run saw.
+-- so its effect on the character can be observed. A static hazard lying on a platform is touched once on
+-- purpose (a Probe): the live run walks onto it after landing on that platform, must die from it and respawn
+-- at the stage start, then replays the stage. MoverCheck and PickupCheck judge what a live run saw.
 -- Judge: the per-stage outcomes of a live run (or of the plan alone) into pass/fail lines with a reason.
 
 type Box = { Name: string, Position: { number }, Size: { number } }
@@ -67,6 +69,8 @@ export type Leg = {
 	-- Pickup legs: the effect the character must show once on it.
 	Pickup: { Name: string, JumpPower: number, Seconds: number }?,
 }
+-- A deliberate hazard touch: after landing on platform On, walk onto Aim (the hazard's top centre) once.
+export type Probe = { Hazard: string, On: string, Aim: { number } }
 -- Movers: names of the stage's moving parts, which the live run samples to see them move.
 export type StagePlan = {
 	Stage: number,
@@ -74,12 +78,14 @@ export type StagePlan = {
 	Problems: { string },
 	OwnerTests: { string },
 	Movers: { string },
+	Probes: { Probe },
 }
 -- Hazards: every box the route keeps clear of, static hazards and moving parts' swept paths.
 export type Plan = { Level: string, Speed: number, Ok: boolean, Stages: { StagePlan }, Hazards: { Box } }
 
 -- What one stage did in a live run. Failure kinds: MissedCheckpoint, Stuck, UndesignedDeath, Timeout,
--- OffRoute, MissedJump, HazardDeaths, FrozenMover, NoEffect, Setup. Seconds: how long the stage took.
+-- OffRoute, MissedJump, HazardDeaths, FrozenMover, NoEffect, HarmlessHazard, NoRespawn, Setup. Seconds: how
+-- long the stage took. Probed: the hazards touched on purpose that killed and respawned at the stage start.
 export type Outcome = {
 	Stage: number,
 	Ok: boolean,
@@ -87,6 +93,7 @@ export type Outcome = {
 	Detail: string?,
 	Deaths: { string }?,
 	Seconds: number?,
+	Probed: { string }?,
 }
 export type StageVerdict = { Stage: number, Status: "pass" | "fail" | "not reached", Reason: string }
 export type Verdict = {
@@ -245,7 +252,8 @@ function Route.Plan(level: Level, report: Report, tester: Tester, speed: number)
 	local boxes: { [string]: Box } = {}
 	local starts: { [string]: number } = {}
 	for index, stage in level.Stages do
-		local entry: StagePlan = { Stage = index, Legs = {}, Problems = {}, OwnerTests = {}, Movers = {} }
+		local entry: StagePlan =
+			{ Stage = index, Legs = {}, Problems = {}, OwnerTests = {}, Movers = {}, Probes = {} }
 		plan.Stages[index] = entry
 		for position, box in stage.Platforms do
 			boxes[box.Name] = box
@@ -264,10 +272,30 @@ function Route.Plan(level: Level, report: Report, tester: Tester, speed: number)
 		local stageHazards: { Box } = stage.Hazards or {}
 		for _, hazard in stageHazards do
 			table.insert(hazards, hazard)
-			table.insert(
-				entry.OwnerTests,
-				`{hazard.Name} kills and respawns at the stage start: the Tester steers clear of hazards`
-			)
+			-- The platform the hazard lies on (its footprint centre over the top, its bottom at the top).
+			local bottom = hazard.Position[2] - hazard.Size[2] / 2
+			local under: Box? = nil
+			for _, box in stage.Platforms do
+				if
+					Route.Outside(box, hazard.Position[1], hazard.Position[3], 0) == 0
+					and math.abs(top(box) - bottom) <= 1
+				then
+					under = box
+					break
+				end
+			end
+			if under then
+				table.insert(entry.Probes, {
+					Hazard = hazard.Name,
+					On = under.Name,
+					Aim = { hazard.Position[1], hazard.Position[2] + hazard.Size[2] / 2, hazard.Position[3] },
+				})
+			else
+				table.insert(
+					entry.OwnerTests,
+					`{hazard.Name} kills and respawns at the stage start: it lies on no platform, so the Tester cannot walk onto it`
+				)
+			end
 		end
 		if #stage.Platforms == 0 then
 			table.insert(entry.Problems, `stage {index} has no platforms`)
@@ -473,18 +501,35 @@ function Route.Judge(plan: Plan, outcomes: { Outcome }, live: boolean): Verdict
 			status, reason = "fail", `{outcome.Kind or "Failed"}: {outcome.Detail or "no detail"}`
 		elseif outcome then
 			local deaths = outcome.Deaths or {}
-			status = "pass"
-			reason = `{#entry.Legs} legs`
-			if outcome.Seconds then
-				reason ..= string.format(" in %.1f s", outcome.Seconds)
+			local probed = outcome.Probed or {}
+			local missed = {}
+			for _, probe in entry.Probes do
+				if not table.find(probed, probe.Hazard) then
+					table.insert(missed, probe.Hazard)
+				end
 			end
-			if #deaths > 0 then
-				reason ..= `, replayed after {table.concat(deaths, ", ")}`
+			if #missed > 0 then
+				status, reason = "fail", `Probe: {table.concat(missed, ", ")} never touched on purpose`
+			else
+				status = "pass"
+				reason = `{#entry.Legs} legs`
+				if outcome.Seconds then
+					reason ..= string.format(" in %.1f s", outcome.Seconds)
+				end
+				if #probed > 0 then
+					reason ..= `, {table.concat(probed, ", ")} touched: killed, respawned at the stage start`
+				end
+				if #deaths > 0 then
+					reason ..= `, replayed after {table.concat(deaths, ", ")}`
+				end
 			end
 		elseif live then
 			status, reason = "fail", "Setup: no outcome recorded"
 		else
 			status, reason = "pass", `{#entry.Legs} legs planned`
+			if #entry.Probes > 0 then
+				reason ..= `, {#entry.Probes} hazard touch`
+			end
 		end
 		if status ~= "pass" then
 			verdict.Ok = false

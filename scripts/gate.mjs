@@ -1,15 +1,18 @@
 // `pnpm run gate` (integrator only, T3): green only when `check` passes and qa/last-run.json (written by full
 // studio:test runs only) is a full green run of the current tree with no Locked screen diff, no busted perf budget
-// and no Locked screen waiting for owner re-approval. Ported from Steal the Speed's gate.mjs.
+// and no Locked screen waiting for owner re-approval, under the owner-approved Theme (qa/locks.json themeHash). Ported from Steal the Speed's gate.mjs.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { lockState, loadLocks, themeHash } from './qa-locks.mjs';
+import { lockState, loadLocks, themeHash, themeProblem } from './qa-locks.mjs';
 import { LAST_RUN, scenarioIds, treeHash } from './qa-tree.mjs';
 
 // run: the last full report; hash/ids: the current tree; locks/theme: qa/locks.json and the current Theme hash.
 export function gateProblems(run, { hash, ids, locks = { screens: {} }, theme = null }) {
   const problems = [];
+  // The Theme is frozen even with no Locked screen: qa/locks.json themeHash is the owner-approved one.
+  const drift = themeProblem(locks, theme);
+  if (drift) problems.push(drift);
   const state = lockState(locks, theme);
   if (state.reapproval.length) problems.push(`owner re-approval needed: the Theme changed since ${state.reapproval.join(', ')} ${state.reapproval.length === 1 ? 'was' : 'were'} locked (validation round, then studio:test lock --round <id>)`);
   if (!run) return [...problems, `no ${LAST_RUN}: run a full pnpm run studio:test (partial runs do not write it)`];

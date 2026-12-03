@@ -248,7 +248,7 @@
       "tests": ["quests", "quests-service", "quests-telemetry"],
       "scenarios": ["quests"],
       "liveOnly": ["the reset at a real midnight UTC and progress across rejoins (DataStores)"],
-      "notes": "TelemetryService keeps its QuestCompleted and QuestClaimed calls, unused."
+      "notes": "TelemetryService.QuestCompleted and QuestClaimed are marked quests blocks and go with it."
     },
     "rewards": {
       "title": "Rewards window: promo codes, group reward, invite and friend bonus, favorite, Premium row",
@@ -367,7 +367,7 @@
       "tests": [],
       "scenarios": [],
       "liveOnly": ["ScriptError events in the Creator Dashboard"],
-      "notes": "TelemetryService keeps its Error call, unused."
+      "notes": "TelemetryService.Error is a marked errors block and goes with it."
     },
     "shutdown": {
       "title": "Soft shutdown: updates move players to a fresh server",
@@ -425,6 +425,7 @@
         "tests/e2e/stage-play-out-of-reach.luau",
         "tests/e2e/stage-play-frozen-mover.luau",
         "tests/e2e/stage-play-no-effect-pickup.luau",
+        "tests/e2e/level-final.luau",
         "docs/features/platformer.md"
       ],
       "systems": ["PlatformerService", "PlatformerController"],
@@ -433,7 +434,7 @@
       "data": [],
       "config": ["src/shared/Platformer/Config.luau", "src/shared/Platformer/Levels/Sample.luau"],
       "tests": ["platformer", "platformer-service", "platformer-fixture-impossible", "platformer-tester", "platformer-rhythm"],
-      "scenarios": ["stage-play-slow", "stage-play-fast", "stage-play-out-of-reach", "stage-play-frozen-mover", "stage-play-no-effect-pickup"],
+      "scenarios": ["stage-play-slow", "stage-play-fast", "stage-play-out-of-reach", "stage-play-frozen-mover", "stage-play-no-effect-pickup", "level-final"],
       "scripts": ["level:prove", "platformer:removable"],
       "liveOnly": [],
       "notes": "Both Registry.luau files register it only when its folder exists."

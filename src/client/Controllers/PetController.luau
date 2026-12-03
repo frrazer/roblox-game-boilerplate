@@ -55,7 +55,7 @@ local function placeholder(spec: Config.Placeholder): Model
 	local eye = Vector3.new(s, s, s) * 0.18
 	for _, side in { -1, 1 } do
 		local at = CFrame.new(side * s * 0.2, s * 0.12, -s * 0.44)
-		part(Enum.PartType.Ball, eye, Color3.new(0.1, 0.07, 0.06), at, model).Name = "Eye"
+		part(Enum.PartType.Ball, eye, UI.Theme.World.PetEye, at, model).Name = "Eye"
 		if spec.Ears then
 			local ear = Vector3.new(s * 0.22, s * 0.34, s * 0.12)
 			part(Enum.PartType.Block, ear, colour, CFrame.new(side * s * 0.28, s * 0.52, 0), model).Name =
@@ -151,6 +151,10 @@ local function watch(player: Player)
 	local function character(model: Model?)
 		body:Clean()
 		local humanoid = model and model:WaitForChild("Humanoid", 10)
+		-- The wait yields: the owner may have left (trove destroyed) or respawned meanwhile.
+		if owners[player] ~= owner or player.Character ~= model then
+			return
+		end
 		if humanoid and humanoid:IsA("Humanoid") then
 			body:Connect(
 				humanoid.StateChanged,
@@ -165,7 +169,7 @@ local function watch(player: Player)
 	own:Connect(player:GetAttributeChangedSignal("EquippedPets"), refresh)
 	own:Connect(player.CharacterAdded, character)
 	refresh()
-	task.spawn(character, player.Character)
+	own:Add(task.spawn(character, player.Character))
 end
 
 local function unwatch(player: Player)

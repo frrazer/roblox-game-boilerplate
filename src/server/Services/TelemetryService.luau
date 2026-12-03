@@ -5,18 +5,23 @@
 -- Roblox records these only from published servers. In Studio every event is printed
 -- as "[Analytics] ..." instead, so playtests can check that events fire at the right time.
 local AnalyticsService = game:GetService("AnalyticsService")
+-- feature: shop
 local HttpService = game:GetService("HttpService")
+-- end feature: shop
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Packets)
+local Trove = require(ReplicatedStorage.Packages.Trove)
 
 -- First-session funnel. Steps are logged at most once per player per server. Moved, EquippedPet and
 -- TutorialDone come from the first-minute tutorial (TutorialService); append, never renumber.
 local ONBOARDING =
 	{ "Joined", "FirstCoin", "OpenedShop", "FirstPurchase", "Moved", "EquippedPet", "TutorialDone" }
+-- feature: shop
 -- Recurring shop funnel: one session per shop opening.
 local SHOP_STEPS = { "Opened", "Purchased" }
+-- end feature: shop
 local CURRENCY = "Coins"
 -- Screens a client may report (UIController reports every screen it opens through the ScreenOpened
 -- packet). Unknown names are dropped so clients cannot flood the dashboard with made-up values; add a
@@ -41,9 +46,11 @@ type Session = { Started: number, Screen: string, Stage: string, Step: string }
 local TelemetryService = { Name = "TelemetryService", Dependencies = { "DataService" } }
 local services: { [string]: any } = {}
 local sentOnboarding: { [Player]: { [number]: true } } = {}
+-- feature: shop
 local shopSessions: { [Player]: string } = {}
+-- end feature: shop
 local sessions: { [Player]: Session } = {}
-local connections: { { Disconnect: (self: any) -> () } } = {}
+local trove = Trove.new()
 local studio = RunService:IsStudio()
 
 local function send(label: string, call: () -> ...any)
@@ -107,6 +114,7 @@ function TelemetryService.Custom(_self: any, player: Player, eventName: string, 
 	end)
 end
 
+-- feature: errors
 -- One grouped script error (ErrorReportService). side is "Server" or "Client"; key is short and
 -- free of numbers so the dashboard groups occurrences of the same bug.
 function TelemetryService.Error(_self: any, player: Player, side: string, key: string)
@@ -117,7 +125,9 @@ function TelemetryService.Error(_self: any, player: Player, side: string, key: s
 		})
 	end)
 end
+-- end feature: errors
 
+-- feature: shop
 -- Shop funnel step; "Opened" starts a new funnel session.
 function TelemetryService.ShopStep(_self: any, player: Player, stepName: string, itemId: string?)
 	local step = table.find(SHOP_STEPS, stepName)
@@ -134,18 +144,22 @@ function TelemetryService.ShopStep(_self: any, player: Player, stepName: string,
 		AnalyticsService:LogFunnelStepEvent(player, "Shop", session, step, stepName, fields)
 	end)
 end
+-- end feature: shop
 
 local function field(index: number): string
 	return (Enum.AnalyticsCustomFieldKeys :: any)[`CustomField0{index}`].Name
 end
 
+-- feature: daily
 -- The daily reward was claimed; value = the streak day it paid.
 function TelemetryService.DailyClaimed(_self: any, player: Player, streak: number)
 	send(`daily claimed {streak}`, function()
 		AnalyticsService:LogCustomEvent(player, "DailyClaimed", streak)
 	end)
 end
+-- end feature: daily
 
+-- feature: quests
 -- A daily quest reached its goal; field 01 = its Config/Quests id (a fixed, short list).
 function TelemetryService.QuestCompleted(_self: any, player: Player, questId: string)
 	send(`quest completed {questId}`, function()
@@ -159,6 +173,7 @@ function TelemetryService.QuestClaimed(_self: any, player: Player, questId: stri
 		AnalyticsService:LogCustomEvent(player, "QuestClaimed", 1, { [field(1)] = questId })
 	end)
 end
+-- end feature: quests
 
 local function sessionStart(player: Player)
 	if sessions[player] then
@@ -199,6 +214,7 @@ function TelemetryService.ScreenOpened(_self: any, player: Player, screen: strin
 	end)
 end
 
+-- feature: shop
 -- One purchase of any kind, reported once when it is granted: an Item bought with coins (ShopService), a
 -- developer Product (PurchaseService, per receipt) or a GamePass (GamePassService). value = the price paid.
 function TelemetryService.Purchase(
@@ -218,7 +234,9 @@ function TelemetryService.Purchase(
 		AnalyticsService:LogCustomEvent(player, "Purchase", price, fields)
 	end)
 end
+-- end feature: shop
 
+-- feature: platformer
 -- A stage (level, checkpoint) the player reached: progression path "Stage", level = its number.
 function TelemetryService.StageReached(_self: any, player: Player, level: number, stageName: string?)
 	local session = sessions[player]
@@ -236,6 +254,7 @@ function TelemetryService.StageReached(_self: any, player: Player, level: number
 		)
 	end)
 end
+-- end feature: platformer
 
 function TelemetryService.Init(_self: any, registry: { [string]: any })
 	services = registry
@@ -243,25 +262,24 @@ end
 
 function TelemetryService.Start(_self: any)
 	local dataService = services.DataService
-	table.insert(connections, Players.PlayerAdded:Connect(sessionStart) :: any)
-	table.insert(connections, Players.PlayerRemoving:Connect(sessionEnd) :: any)
+	trove:Add(Players.PlayerAdded:Connect(sessionStart))
+	trove:Add(Players.PlayerRemoving:Connect(sessionEnd))
 	for _, player in Players:GetPlayers() do
 		sessionStart(player)
 	end
-	dataService.PlayerLoaded:Connect(function(player: Player)
+	trove:Add(dataService.PlayerLoaded:Connect(function(player: Player)
 		sentOnboarding[player] = {}
 		TelemetryService:Onboarding(player, "Joined")
-	end)
-	dataService.PlayerReleasing:Connect(function(player: Player)
+	end))
+	trove:Add(dataService.PlayerReleasing:Connect(function(player: Player)
 		sentOnboarding[player] = nil
+		-- feature: shop
 		shopSessions[player] = nil
-	end)
-	table.insert(
-		connections,
-		Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
-			TelemetryService:ScreenOpened(player, screen)
-		end) :: any
-	)
+		-- end feature: shop
+	end))
+	trove:Add(Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
+		TelemetryService:ScreenOpened(player, screen)
+	end))
 end
 
 function TelemetryService.Destroy(_self: any)
@@ -269,10 +287,7 @@ function TelemetryService.Destroy(_self: any)
 	for player in table.clone(sessions) do
 		sessionEnd(player)
 	end
-	for _, connection in connections do
-		connection:Disconnect()
-	end
-	table.clear(connections)
+	trove:Clean()
 end
 
 return TelemetryService

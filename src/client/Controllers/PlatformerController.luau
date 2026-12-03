@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local PlatformerController = { Name = "PlatformerController", Dependencies = {} }
 local trove = Trove.new()
@@ -39,8 +40,8 @@ function PlatformerController.Start(_self: any)
 	local outline = Instance.new("Highlight")
 	outline.Name = "PlatformerCheckpoint"
 	outline.FillTransparency = 0.6
-	outline.FillColor = Color3.fromRGB(120, 230, 150)
-	outline.OutlineColor = Color3.fromRGB(255, 255, 255)
+	outline.FillColor = UI.Theme.World.Checkpoint
+	outline.OutlineColor = UI.Theme.World.CheckpointLine
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Enabled = false
 	outline.Parent = workspace

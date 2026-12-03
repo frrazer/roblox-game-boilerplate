@@ -116,5 +116,25 @@ local passing = process.exec(
 assert(passing.ok, passing.stdout .. passing.stderr)
 assert(fs.isFile(`{out}/sample/side.svg`))
 
-print("PASS platformer: jump physics, sample course reachable, impossible fixture fails, stage rules, plans")
+-- The Plan angles have one home (Config.Plans): the overview Plan and the final-capture camera both read it.
+assert(Config.Plans.Yaw == 20 and Config.Plans.Pitch == 35, "the Plan angles")
+local plansSource = fs.readFile("tools/platformer/Plans.luau")
+assert(
+	string.find(plansSource, "math.rad(Config.Plans.Yaw), math.rad(Config.Plans.Pitch)", 1, true),
+	"Plans reads Config.Plans"
+)
+local harnessSource = fs.readFile("tests/e2e/_harness.luau")
+assert(
+	string.find(harnessSource, "math.rad(P.Config.Plans.Yaw), math.rad(P.Config.Plans.Pitch)", 1, true),
+	"H.planCamera reads Config.Plans"
+)
+local finalSource = fs.readFile("tests/e2e/level-final.luau")
+for _, view in { "overview", "top", "side" } do
+	assert(string.find(finalSource, `H.planCamera("{view}")`, 1, true), `level-final shoots {view}`)
+	assert(string.find(finalSource, `--@ capture level-{view}`, 1, true), `level-final captures level-{view}`)
+end
+
+print(
+	"PASS platformer: jump physics, sample course reachable, impossible fixture fails, stage rules, plans, Plan angles shared"
+)
 return true

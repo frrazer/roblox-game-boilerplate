@@ -43,6 +43,10 @@ return table.freeze({
 		JumpAttempts = 3,
 		-- Deaths on a designed hazard tolerated per stage (respawn at its start, replay it) before refusal.
 		HazardRetries = 1,
+		-- A hazard lying on a platform is walked onto once on purpose (Route Probe): it must kill within this
+		-- many seconds, and the character must be back on the stage's start pad within RespawnSeconds.
+		HazardTouchSeconds = 4,
+		RespawnSeconds = 20,
 		-- The out-of-reach variant: this platform moved by Offset, far beyond any jump.
 		OutOfReach = table.freeze({ Platform = "Step3", Offset = table.freeze({ -20, 0, 0 }) }),
 		-- A moving part passes when it travels at least MoverTravel studs from where it was first seen,
@@ -56,6 +60,10 @@ return table.freeze({
 		FrozenMover = "Ball",
 		NoEffectPickup = "JumpBoost",
 	}),
+	-- The Plan angles, in degrees: the overview's three-quarter view from the -X -Z side, looking down. Read by
+	-- tools/platformer/Plans.luau (the overview Plan) and the final-capture scenario's camera
+	-- (tests/e2e/level-final.luau, H.planCamera), so captures and Plans compare like with like.
+	Plans = table.freeze({ Yaw = 20, Pitch = 35 }),
 	-- Moving parts (level data Movers): a root this far outside a part's radius is safe; closer kills.
 	Mover = table.freeze({ HitReach = 1.5 }),
 	-- Rhythm report (Rhythm.luau): beats are classified from level data and timed at each Tester speed.

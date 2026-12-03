@@ -30,6 +30,7 @@ local function setup()
 			Utils = { DailyQuests = require("../src/shared/Utils/DailyQuests") },
 			Config = { Quests = { Daily = quests } },
 			Packets = packets,
+			Packages = { Trove = H.trove() },
 		},
 	}, { os = clock.os })
 	local dataService = H.dataService(data)

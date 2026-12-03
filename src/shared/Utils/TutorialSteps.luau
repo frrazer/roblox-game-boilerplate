@@ -32,6 +32,17 @@ function TutorialSteps.Find<T>(done: { [string]: boolean }, steps: { T }, milest
 	return nil
 end
 
+-- True once every step the server observes itself (no Client flag) is done: the Reward is earned. Client-reported
+-- steps never count, so no client event can release the coins.
+function TutorialSteps.Earned<T>(done: { [string]: boolean }, steps: { T }): boolean
+	for _, step in steps do
+		if not (step :: any).Client and not done[(step :: any).Id] then
+			return false
+		end
+	end
+	return true
+end
+
 export type Point = { X: number, Z: number }
 
 -- Horizontal distance between two positions: falling or jumping on the spot is not walking.

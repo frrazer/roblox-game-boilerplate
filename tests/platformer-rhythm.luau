@@ -143,7 +143,7 @@ local live = Route.Judge(route, {
 assert(not live.Ok and string.find(live.Stages[1].Reason, "FrozenMover: Ball is frozen", 1, true))
 local noEffectRun = Route.Judge(route, {
 	{ Stage = 1, Ok = true, Seconds = 6.25 },
-	{ Stage = 2, Ok = true, Seconds = 7 },
+	{ Stage = 2, Ok = true, Seconds = 7, Probed = { "HazardStrip" } },
 	{ Stage = 3, Ok = false, Kind = "NoEffect", Detail = noEffect },
 }, true)
 assert(string.find(noEffectRun.Lines[1], "legs in 6.2 s", 1, true), noEffectRun.Lines[1])

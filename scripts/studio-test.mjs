@@ -12,13 +12,14 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planAffected } from './affected.mjs';
-import { judgeCapture, loadLocks, LOCKED_REFUSAL, lockedCaptures, lockRound, lockState, readTicket, themeHash } from './qa-locks.mjs';
+import { judgeCapture, loadLocks, LOCKED_REFUSAL, lockedCaptures, lockRound, lockState, lockTheme, readTicket, themeHash } from './qa-locks.mjs';
 import { compareManifests, diskManifest, services, studioManifestLuau } from './qa-sync.mjs';
 import { LAST_RUN, scenarioIds, treeHash } from './qa-tree.mjs';
 import * as seat from './studio-seat.mjs';
+import { tool, toolchainEnv } from './toolchain.mjs';
 
 export const MCP = '/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -313,7 +314,7 @@ return n`,
 
 // Sync proof, Studio == disk: hash every Rojo-mapped script on both sides. Read-only in the Edit datamodel.
 async function syncCheck(client) {
-  const made = spawnSync('rojo', ['sourcemap', 'default.project.json', '--output', 'sourcemap.json'], { stdio: 'inherit' });
+  const made = spawnSync(tool('rojo'), ['sourcemap', 'default.project.json', '--output', 'sourcemap.json'], { stdio: 'inherit' });
   if (made.status !== 0) throw new Error('rojo sourcemap failed');
   const sourcemap = JSON.parse(readFileSync('sourcemap.json', 'utf8'));
   return compareManifests(diskManifest(sourcemap), await bulk(client, 'Edit', studioManifestLuau(services(sourcemap))));
@@ -589,15 +590,20 @@ export function parseArgs(args) {
 }
 
 function lockCli(args) {
+  if (args.includes('--theme')) {
+    const result = lockTheme({ round: option(args, '--round'), ticket: option(args, '--ticket') });
+    console.log(`Theme ${result.themeHash.slice(0, 12)} approved from round ${result.round} (${result.ticket}); commit qa/locks.json with the round`);
+    return;
+  }
   const round = option(args, '--round');
-  if (!round) throw new Error('Usage: pnpm run studio:test lock --round <id> [--screen a,b]');
+  if (!round) throw new Error('Usage: pnpm run studio:test lock --round <id> [--screen a,b] | lock --theme --ticket tickets/<t>.md --round <id>');
   const result = lockRound({ round, screens: option(args, '--screen')?.split(',') });
   console.log(`locked from round ${result.round}: ${result.locked.join(', ')} (Theme ${result.themeHash.slice(0, 12)}); commit qa/locks.json and qa/baselines with the round`);
 }
 
 async function main(args) {
   process.chdir(fileURLToPath(new URL('../', import.meta.url)));
-  process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
+  process.env = toolchainEnv();
   if (args[0] === 'seat') return seatCli(args.slice(1));
   if (args[0] === 'lock') return lockCli(args.slice(1));
   const opts = parseArgs(args);

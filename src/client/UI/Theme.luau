@@ -34,6 +34,15 @@ local Colour = table.freeze({
 	Scrim = hex("ffb454"), -- the warm wash behind an open menu
 })
 
+-- World presentation drawn by client controllers and screens outside the GUI (highlights, beams, placeholder
+-- parts): the same one place for colours (scripts/ui-scan.mjs, ui-colour).
+local World = table.freeze({
+	Checkpoint = hex("78e696"), -- the next checkpoint pad's highlight fill (PlatformerController)
+	CheckpointLine = White, -- and its outline
+	GuideBeam = hex("ffd640"), -- the tutorial beam to the nearest coin
+	PetEye = hex("1a120f"), -- a placeholder pet's eyes (PetController)
+})
+
 -- A keycap: a top-lit face (Top fades into Face), a darker Lip, a cocoa Line; white text with a cocoa stroke
 -- unless the face is light (then cocoa text, no stroke).
 local function key(face: string, lip: string, inkText: boolean?): any
@@ -86,6 +95,7 @@ local Fredoka = Font.new("rbxasset://fonts/families/FredokaOne.json")
 return table.freeze({
 	Name = "Gumdrop",
 	Colour = Colour,
+	World = World,
 	Plates = Plates,
 	-- Button variants -> plate.
 	Variant = table.freeze({

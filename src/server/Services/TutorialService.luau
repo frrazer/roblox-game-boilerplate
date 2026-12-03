@@ -3,9 +3,10 @@
 -- The first-minute tutorial (Config/Tutorial, docs/features/tutorial.md): move, grab a coin, equip a pet, open
 -- the shop. The server decides every step: it watches the character walk, hears the coin pickup (Coin.luau calls
 -- Reached), sees one more pet follow (PetService saving Pets) and the ShopOpened packet. Each step is saved in
--- PlayerData.Tutorial and reported to the onboarding funnel once; the finish pays Reward once and saves Done, so
--- a returning player never sees the tutorial again. The current step id (or "Done") is the TutorialStep player
--- attribute the Tutorial screen follows.
+-- PlayerData.Tutorial and reported to the onboarding funnel once. Reward is paid once, with Rewarded, when the last
+-- server-observed step is done (a Client step such as the ShopOpened packet never releases coins); the finish saves
+-- Done, so a returning player never sees the tutorial again. The current step id (or "Done") is the TutorialStep
+-- player attribute the Tutorial screen follows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -22,6 +23,7 @@ local TutorialService = {
 local ATTRIBUTE = "TutorialStep"
 local DONE = TutorialSteps.Done
 local PET_GIVEN = "PetGiven" -- PlayerData.Tutorial key: the step's pet was given (once per account)
+local REWARDED = "Rewarded" -- PlayerData.Tutorial key: Reward was paid (once per account)
 local MOVE = "Move"
 local EQUIP = "EquipPet"
 local POLL = 0.25 -- seconds between walk checks
@@ -33,11 +35,17 @@ local trove = Trove.new()
 local walks: { [Player]: Walk } = {}
 local following: { [Player]: number } = {}
 
-local function finish(player: Player)
+-- Pays Reward once every server-observed step is done; returns true when coins went out now. Never yields.
+local function reward(player: Player): boolean
 	local dataService = services.DataService
-	-- One-time grant: the coins and Done in the same frame, no yield in between.
+	local data = dataService:GetData(player)
+	local done = if data then data.Tutorial else nil
+	if not done or done[DONE] or done[REWARDED] or not TutorialSteps.Earned(done, Tutorial.Steps) then
+		return false
+	end
+	-- One-time grant: the coins and Rewarded in the same frame, no yield in between.
 	local paid = Tutorial.Reward > 0 and dataService:AdjustCash(player, Tutorial.Reward)
-	dataService:Set(player, { "Tutorial", DONE }, true)
+	dataService:Set(player, { "Tutorial", REWARDED }, true)
 	if paid then
 		services.TelemetryService:Economy(
 			player,
@@ -47,6 +55,17 @@ local function finish(player: Player)
 			"Tutorial"
 		)
 	end
+	return paid
+end
+
+local function rewarded(player: Player, paid: boolean)
+	if paid then
+		services.NotificationService:Send(player, `Tutorial reward: +{Tutorial.Reward} coins`)
+	end
+end
+
+local function finish(player: Player, paid: boolean)
+	services.DataService:Set(player, { "Tutorial", DONE }, true)
 	services.TelemetryService:Onboarding(player, "TutorialDone")
 	services.NotificationService:Send(
 		player,
@@ -85,9 +104,12 @@ function TutorialService.Reached(_self: any, player: Player, milestone: string)
 		return
 	end
 	services.TelemetryService:Onboarding(player, step.Funnel)
+	local paid = reward(player)
 	local saved = dataService:GetData(player)
 	if saved and TutorialSteps.Current(saved.Tutorial, Tutorial.Steps) == nil then
-		finish(player)
+		finish(player, paid)
+	else
+		rewarded(player, paid)
 	end
 	publish(player)
 end
@@ -115,8 +137,12 @@ local function loaded(player: Player)
 		return
 	end
 	following[player] = #data.Pets.Equipped
+	-- A save from before Rewarded existed (or a reset mid-way) is settled on join.
+	local paid = reward(player)
 	if not data.Tutorial[DONE] and TutorialSteps.Current(data.Tutorial, Tutorial.Steps) == nil then
-		finish(player)
+		finish(player, paid)
+	else
+		rewarded(player, paid)
 	end
 	publish(player)
 end
@@ -159,8 +185,7 @@ function TutorialService.Start(_self: any)
 			checkWalks()
 		end
 	end) :: any)
-	-- Trusts a client event: fine for one tutorial step (once per account, rate limited); never pay a larger
-	-- reward for a client-reported milestone.
+	-- Trusts a client event (rate limited, once per account): it ticks a Client step, which never pays (reward).
 	trove:Add(Packets.ShopOpened.OnServerEvent:Connect(function(player: Player)
 		TutorialService:Reached(player, "OpenedShop")
 	end) :: any)

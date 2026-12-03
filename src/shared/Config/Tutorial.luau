@@ -14,12 +14,15 @@ export type Step = {
 	-- While this screen is open, the pointer points at its first shown key named Key whose label reads Text.
 	Inside: { Screen: string, Key: string, Text: string }?,
 	Pet: string?, -- a Pets/Config id given once when the step starts and the player has no pet left to equip
+	-- Done on a client report (a UI event the server cannot see). Such a step never gates or pays the Reward:
+	-- the coins go out at the last server-observed step.
+	Client: boolean?,
 }
 
 export type Config = {
 	Steps: { Step },
 	MoveDistance: number, -- studs walked (horizontally) from where the character stood
-	Reward: number, -- coins paid once when every step is done
+	Reward: number, -- coins paid once when every server-observed (non-Client) step is done
 }
 
 local function step(value: Step): Step
@@ -62,6 +65,7 @@ return table.freeze({
 			Text = "Tap the Shop key",
 			Icon = "Shop",
 			Target = "ShopButton",
+			Client = true, -- the ShopOpened packet
 		}),
 	}),
 }) :: Config

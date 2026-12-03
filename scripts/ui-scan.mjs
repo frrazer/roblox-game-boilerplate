@@ -2,12 +2,16 @@
 // Token based, deliberately no evaluator: dynamic requires and computed GUI construction fail closed.
 // `node scripts/ui-scan.mjs` scans the whole tree; `--kit` scans only the kit and the screens built on it (files that
 // require the facade). `pnpm run check` runs `--kit` (`pnpm run ui:check`): a screen enters the scan when it adopts
-// the kit; there is no allowlist. The whole-tree output lists what the older screens still have to fix.
+// the kit; there is no allowlist. The ui-colour rule (no constant colour outside Theme) is enforced on every client
+// file, kit scope or not. The whole-tree output lists what the older screens still have to fix.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const RULES = ['ui-construction', 'ui-internals', 'ui-layer-graph', 'ui-values', 'ui-metrics', 'ui-theme', 'ui-motion'];
+export const RULES = ['ui-construction', 'ui-internals', 'ui-layer-graph', 'ui-values', 'ui-metrics', 'ui-theme', 'ui-motion', 'ui-colour'];
+// Enforced on every client file, in the kit scope or not: a constant colour lives in Theme (UI.Theme.World for
+// highlights, beams and parts), never in a controller or screen.
+export const EVERYWHERE = new Set(['ui-colour']);
 export const KIT = 'src/client/UI/';
 const THEME = `${KIT}Theme.luau`;
 const number = (value) => Number(value.replaceAll('_', ''));
@@ -243,6 +247,12 @@ export function scanLuau(path, source, index) {
     const write = tokens[i + 1]?.value === '=' && tokens[i - 1]?.value === '.';
     if (!inKit(path) && write && STYLE.has(v)) add('ui-values', t, `GUI style ${v} belongs in the kit`);
     if (!inKit(path) && /^UDim2?\/(new|fromOffset|fromScale)$/.test(symbol)) add('ui-values', t, 'layout construction belongs in the kit');
+    // A constant colour (every argument a literal) outside the kit; colours computed from data pass.
+    if (!inKit(path) && path.startsWith('src/client/') && /^(Color3\/(new|fromRGB|fromHex|fromHSV)|BrickColor\/(new|palette))$/.test(symbol) && tokens[i - 1]?.value !== '.') {
+      const args = callArgs(tokens, ref.end)?.args ?? [];
+      const literal = (arg) => arg.length > 0 && arg.every((n) => ['number', 'string'].includes(n.kind) || (n.kind === 'symbol' && n.value === '-'));
+      if (args.every((arg) => arg.length === 0 || literal(arg))) add('ui-colour', t, 'constant colours belong in Theme (UI.Theme.World or Colour)');
+    }
     if (inKit(path) && path !== THEME) {
       if (/^Color3\/(new|fromRGB|fromHex|fromHSV)$/.test(symbol) || /^Font\/(new|fromEnum|fromName|fromId)$|^Enum\/Font\//.test(symbol) || (['string', 'interpolation'].includes(t.kind) && /rbxasset(?:id)?:\/\/|^#?[\da-fA-F]{6}$/.test(v))) add('ui-values', t, 'colour, font and asset constants belong in Theme');
       if (symbol === 'TweenInfo/new' && callArgs(tokens, ref.end)?.args[0]?.some((n) => n.kind === 'number' && number(n.value) !== 0)) add('ui-values', t, 'motion timings belong in Theme');
@@ -311,7 +321,7 @@ export function scanTree(root = '.') {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { findings, kitScope } = scanTree('.');
-  const shown = process.argv.includes('--kit') ? findings.filter((f) => kitScope.has(f.path)) : findings;
+  const shown = process.argv.includes('--kit') ? findings.filter((f) => kitScope.has(f.path) || EVERYWHERE.has(f.rule)) : findings;
   if (shown.length) {
     console.error(shown.map((f) => `${f.path}:${f.line}:${f.rule}: ${f.message}`).join('\n'));
     process.exitCode = 1;

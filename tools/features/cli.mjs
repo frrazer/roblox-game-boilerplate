@@ -6,14 +6,15 @@
 // `--all` proves every feature alone, then all of them at once (the bare core).
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { basename, delimiter, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toolchainEnv } from '../../scripts/toolchain.mjs';
 import { applyRemoval, docReminders, loadList, planRemoval, scenarioProblems } from './features.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(root);
-process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
+process.env = toolchainEnv();
 const SKIP = new Set(['.git', 'node_modules', '.venv', 'build', 'work']);
 
 function describe(plan, list) {
