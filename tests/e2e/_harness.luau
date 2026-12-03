@@ -99,7 +99,9 @@ function H.touchJump()
 end
 
 -- Client: the touch controls shown on screen now (Jump button and thumbstick), for overlap checks; empty
--- without touch.
+-- without touch. The dynamic thumbstick counts as its drawn pad (the union of its shown images), not its input
+-- frame (40% x 2/3 of the screen): phone HUD keys sit above the pad, inside that frame (docs/design-system.md).
+-- Each entry has Name, AbsolutePosition and AbsoluteSize.
 function H.touchControls()
 	local controls = {}
 	local touchGui = H.player().PlayerGui:FindFirstChild("TouchGui")
@@ -107,7 +109,21 @@ function H.touchControls()
 		for _, name in { "JumpButton", "DynamicThumbstickFrame", "ThumbstickFrame" } do
 			local control = touchGui:FindFirstChild(name, true)
 			if control and control:IsA("GuiObject") and H.shown(control) then
-				table.insert(controls, control)
+				if name ~= "DynamicThumbstickFrame" then
+					table.insert(controls, control)
+					continue
+				end
+				local low, high = nil, nil
+				for _, image in control:GetDescendants() do
+					if image:IsA("ImageLabel") and H.shown(image) and image.ImageTransparency < 1 then
+						local at, size = image.AbsolutePosition, image.AbsoluteSize
+						low = if low then low:Min(at) else at
+						high = if high then high:Max(at + size) else at + size
+					end
+				end
+				if low and high then
+					table.insert(controls, { Name = name, AbsolutePosition = low, AbsoluteSize = high - low })
+				end
 			end
 		end
 	end
@@ -166,9 +182,21 @@ function H.checkRewardToast(menu, prefix)
 	end)
 	for _, toast in notifications:GetDescendants() do
 		if toast.Name == "Toast" and H.shown(toast) then
+			-- Top and centred (Layout.Toasts), never over the menu's title band and close key.
+			local band = panel:FindFirstChild("Band", true)
 			H.check(
-				toast.AbsolutePosition.Y >= panel.AbsolutePosition.Y + panel.AbsoluteSize.Y,
-				"reward toast overlaps menu"
+				band and toast.AbsolutePosition.Y >= band.AbsolutePosition.Y + band.AbsoluteSize.Y,
+				"reward toast covers the menu's title band"
+			)
+			local screen = notifications.AbsolutePosition.X + notifications.AbsoluteSize.X / 2
+			H.check(
+				math.abs(toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - screen) <= 2,
+				"reward toast is not centred"
+			)
+			H.check(
+				toast.AbsolutePosition.Y + toast.AbsoluteSize.Y
+					<= notifications.AbsolutePosition.Y + notifications.AbsoluteSize.Y * 0.65 + 2,
+				"reward toast is not at the top"
 			)
 			for _, control in H.touchControls() do
 				local a, b = toast.AbsolutePosition, control.AbsolutePosition

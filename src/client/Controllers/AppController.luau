@@ -34,7 +34,7 @@ function AppController.Start(self: State)
 	print(`[{GameConfig.Name}] Client controllers ready`)
 	Locale.Prepare(Players.LocalPlayer)
 	-- The chat window sits bottom-left instead of Roblox's default top-left. Nothing on the Hud needs the move
-	-- (the tutorial card is low and centred, Layout.Guide); a game may drop this line.
+	-- (the tutorial card is at the top, Layout.Guide); a game may drop this line.
 	TextChatService.ChatWindowConfiguration.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	-- feature: errors
 	-- Forward client script errors to ErrorReportService, each distinct message once a minute.

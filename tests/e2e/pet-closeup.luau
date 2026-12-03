@@ -3,8 +3,10 @@
 -- Nothing static (docs/features/pets.md, Living pets): the starter pet idles and reacts. With the player
 -- standing still, the pet's pose is sampled every frame for three seconds (it must bob and sway, and wag its
 -- tail when the model has one); then the player jumps with a real input (Humanoid.Jump) and the pet must spin
--- round once and settle facing ahead again. The camera holds a close-up of the pet for the capture. With
--- Reduce motion on, this scenario fails by design. Not yet run live.
+-- round once and settle facing ahead again. For the capture the GUI is hidden and the camera holds a close-up
+-- with the pet large and centred, seen from its side, slightly in front. With Reduce motion on, this scenario fails by
+-- design. Until the CC0 Pup mesh is uploaded the pet is the primitive placeholder (PetController): the capture is
+-- not for owner judgement before then.
 --@ step Server team equipped
 do
 	local player = H.player()
@@ -96,13 +98,25 @@ do
 		`the pet still faces {math.deg(settled)} degrees off after the reaction`
 	)
 
-	-- Close-up for the capture: beside and in front of the pet, clear of the player.
-	local _, heading = root.CFrame:ToOrientation()
-	local at = pet:GetPivot().Position
-	local frame = CFrame.new(at) * CFrame.Angles(0, heading, 0)
-	H.holdCamera(CFrame.lookAt(frame:PointToWorldSpace(Vector3.new(3.2, 1.4, -2.6)), at))
-	task.wait(0.3)
+	-- Close-up for the capture: no GUI, the camera at the pet's side (its owner stands ahead of it, out of the
+	-- shot), slightly in front, close enough that its bounding box fills most of the frame, aimed at its centre.
 	H.closeDaily()
+	for _, gui in player.PlayerGui:GetChildren() do
+		if gui:IsA("ScreenGui") and gui.Enabled then
+			gui.Enabled = false
+			gui:SetAttribute("QAHidden", true)
+		end
+	end
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	local _, heading = root.CFrame:ToOrientation()
+	local box, extent = pet:GetBoundingBox()
+	local centre = box.Position
+	local fov = math.rad(workspace.CurrentCamera.FieldOfView)
+	local distance = extent.Magnitude / (2 * math.tan(fov / 2)) / 0.85
+	local frame = CFrame.new(centre) * CFrame.Angles(0, heading, 0)
+	local eye = frame:PointToWorldSpace(Vector3.new(1, 0.25, -0.3).Unit * distance)
+	H.holdCamera(CFrame.lookAt(eye, centre))
+	task.wait(0.3)
 	return {
 		pet = pet.Name,
 		authored = body ~= nil and body:IsA("MeshPart"),
@@ -116,5 +130,12 @@ end
 --@ step Client release the camera
 do
 	H.releaseCamera()
-	return "camera released"
+	for _, gui in H.player().PlayerGui:GetChildren() do
+		if gui:IsA("ScreenGui") and gui:GetAttribute("QAHidden") then
+			gui:SetAttribute("QAHidden", nil)
+			gui.Enabled = true
+		end
+	end
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+	return "camera released, GUI shown"
 end

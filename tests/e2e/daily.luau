@@ -49,6 +49,13 @@ do
 	end
 	local panel = H.check(daily:FindFirstChild("Panel", true), "DailyReward has no kit Shell panel")
 	H.check(within(panel, area), "DailyReward panel leaves the safe area")
+	if H.device and (H.device.profile == "phone" or H.device.profile == "android") then
+		-- Phones: every menu panel takes the safe area's full height (Layout.Panel).
+		H.check(
+			panel.AbsoluteSize.Y >= area.size.Y - 2,
+			`DailyReward panel is {panel.AbsoluteSize.Y} of {area.size.Y} px tall on a phone`
+		)
+	end
 	local panelBox = { at = panel.AbsolutePosition, size = panel.AbsoluteSize }
 	local controls = H.touchControls()
 	local function thumb(key, label)

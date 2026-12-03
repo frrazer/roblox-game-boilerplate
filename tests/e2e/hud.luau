@@ -48,9 +48,12 @@ do
 		return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
 	end
 	local controls = H.touchControls()
+	local phone = H.device and (H.device.profile == "phone" or H.device.profile == "android")
 
 	-- Dock order, top first (Hud.luau KEYS after the playtime gift). Keys wrap into columns on short screens, so
-	-- order is checked as reading order: a later key is lower in the same column, or in a column further left.
+	-- order is checked as reading order: a later key is lower in the same column, or in a column further from the
+	-- edge it hugs (further left on the right edge; on a phone the second half hugs the left edge, further right).
+	-- On a phone no key sits in the middle third of the screen's width.
 	-- Each removable feature's key sits in its marked block (tools/features/features.json).
 	local order = {
 		-- feature: shop
@@ -84,10 +87,16 @@ do
 		for _, control in controls do
 			H.check(not overlaps(key, control), `{name} under the touch {control.Name}`)
 		end
+		local middle = (key.AbsolutePosition.X + size.X / 2 - area.at.X) / area.size.X
+		if phone then
+			H.check(middle < 1 / 3 or middle > 2 / 3, `{name} sits in the middle of the phone screen`)
+		end
 		if previous then
 			local a, b = previous.AbsolutePosition, key.AbsolutePosition
+			local half = area.at.X + area.size.X / 2
+			local inward = if b.X < half and a.X < half then b.X > a.X + 1 else b.X < a.X - 1
 			H.check(
-				(math.abs(a.X - b.X) < 1 and b.Y > a.Y) or b.X < a.X - 1,
+				(math.abs(a.X - b.X) < 1 and b.Y > a.Y) or inward,
 				`{name} is out of Dock order after {previous.Name}`
 			)
 		end

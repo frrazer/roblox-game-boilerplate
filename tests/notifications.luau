@@ -1,8 +1,9 @@
 --!nocheck
--- Notifications (toasts) headless: Layout.Toasts on the four device profiles of qa/devices.json keeps every
--- toast inside the safe area, clear of the touch Jump button, the thumbstick's input frame, the HUD key grid and
--- the coin counter, with readable text; then the kit's Toasts stack built into detached Lune instances (stacking
--- newest at the bottom, dropping the oldest past its capacity, reflowing when one goes).
+-- Notifications (toasts) headless: Layout.Toasts on the four device profiles of qa/devices.json puts every
+-- toast small, at the top and centred (under the coin counter, in the top half), inside the safe area, clear of
+-- the touch controls and the HUD keys, with readable text, and under the tutorial card while one shows; then the
+-- kit's Toasts stack built into detached Lune instances (stacking down from the top with the newest lowest,
+-- dropping the oldest past its capacity, reflowing when one goes, moving under a shown guide card).
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -117,8 +118,9 @@ local UI = load("src/client/UI/init.luau")
 
 -- The four device profiles (qa/devices.json keys, phone first): safe area and full screen in rendered px.
 local SIZES = {
-	phone = { area = Vector2.new(750, 311), screen = Vector2.new(844, 390) },
-	android = { area = Vector2.new(640, 324), screen = Vector2.new(640, 360) },
+	-- Measured by boot-to-menu on 2026-12-03 (iPhone 17 Pro, Samsung Galaxy S22 Ultra).
+	phone = { area = Vector2.new(750, 324), screen = Vector2.new(874, 402) },
+	android = { area = Vector2.new(678, 281), screen = Vector2.new(678, 339) },
 	tablet = { area = Vector2.new(1024, 714), screen = Vector2.new(1024, 768) },
 	pc = { area = Vector2.new(1920, 1022), screen = Vector2.new(1920, 1080) },
 }
@@ -145,23 +147,30 @@ for _, profile in profiles do
 	)
 	assert(Theme.Text.Small * fit.S >= Theme.Text.Floor, `{label}: toast text under the floor`)
 	assert(toast.X >= Theme.Size.Tap * 4, `{label}: toast only {toast.X} design px wide`)
+	assert(toast.X <= Layout.SmallWidth, `{label}: toast is not small`)
 	local jumpAt = fit.Area - fit.Jump
-	local thumbAt, thumbSize = Layout.Thumb(fit)
-	local keys = Layout.Keys(fit, HUD_KEYS)
+	local stickAt, stickSize = Layout.Stick(fit)
+	local keys, keySize = Layout.Keys(fit, HUD_KEYS)
 	local pill = Vector2.new(Theme.Size.DisplayWidth, Theme.Size.Display)
-	local counter = Layout.Top(fit, pill, keys)
+	local counter = Layout.Top(fit, pill, keys, keySize)
 	for index, at in positions do
 		local name = `{label} toast {index}`
 		assert(
 			at.X >= 0 and at.Y >= 0 and at.X + toast.X <= fit.Area.X and at.Y + toast.Y <= fit.Area.Y,
 			`{name} leaves the safe area`
 		)
+		-- Top, centred: in the top half, under the counter, its centre on the screen's centre line.
+		assert(
+			at.Y >= counter.Y + pill.Y and at.Y + toast.Y <= fit.Area.Y * Layout.TopBand,
+			`{name} is not in the top band`
+		)
+		assert(math.abs(at.X + toast.X / 2 - fit.Area.X / 2) <= 1, `{name} is not centred`)
 		if profile.touch then
 			assert(not Layout.Overlaps(at, toast, jumpAt, fit.Jump), `{name} under the Jump button`)
-			assert(not Layout.Overlaps(at, toast, thumbAt, thumbSize), `{name} under the thumbstick`)
+			assert(not Layout.Overlaps(at, toast, stickAt, stickSize), `{name} over the thumbstick`)
 		end
 		for keyIndex, key in keys do
-			assert(not Layout.Overlaps(at, toast, key, Theme.Size.Key), `{name} over HUD key {keyIndex}`)
+			assert(not Layout.Overlaps(at, toast, key, keySize), `{name} over HUD key {keyIndex}`)
 		end
 		assert(not Layout.Overlaps(at, toast, counter, pill), `{name} over the coin counter`)
 		for other = index + 1, #positions do
@@ -171,10 +180,19 @@ for _, profile in profiles do
 			assert(at.Y > positions[index - 1].Y, `{name}: the newest toast is not the lowest`)
 		end
 	end
-	-- Fewer toasts than the capacity take the lowest slots, centred the same way.
+	-- An open menu's title band and close key stay uncovered.
+	local panelAt = Layout.Panel(fit)
+	assert(positions[1].Y >= panelAt.Y + Theme.Menu.Band, `{label}: a toast covers the menu title band`)
+	-- Fewer toasts than the capacity take the top slots, centred the same way.
 	local one = Layout.Toasts(fit, 1)
-	assert(#one == 1 and one[1] == positions[#positions], `{label}: a single toast is not in the bottom slot`)
+	assert(#one == 1 and one[1] == positions[1], `{label}: a single toast is not in the top slot`)
 	assert(#Layout.Toasts(fit, 0) == 0, `{label}: zero toasts placed`)
+	-- While the tutorial card shows, toasts stack under it, never over it.
+	local cardAt, card = Layout.Guide(fit)
+	for index, at in (Layout.Toasts(fit, MAX, true)) do
+		assert(not Layout.Overlaps(at, toast, cardAt, card), `{label} toast {index} over the guide card`)
+		assert(at.Y > cardAt.Y, `{label} toast {index} above the guide card`)
+	end
 end
 assert(least.phone >= 2 and least.android >= 2, "phones show at least two toasts at once")
 assert(least.pc >= MAX and least.tablet >= MAX, "tablet and pc show every toast")
@@ -204,10 +222,7 @@ for _, object in first.Instance:GetDescendants() do
 end
 local slots, size, capacity = Layout.Toasts(fitNow, MAX)
 assert(first.Instance.Size == UDim2.fromOffset(size.X, size.Y), "toast size from Layout.Toasts")
-assert(
-	first.Instance.Position == UDim2.fromOffset(slots[#slots].X, slots[#slots].Y),
-	"first toast not lowest"
-)
+assert(first.Instance.Position == UDim2.fromOffset(slots[1].X, slots[1].Y), "first toast not in the top slot")
 local second = toasts:Show("Second")
 local third = toasts:Show("Third")
 assert(capacity == 2, `phone capacity {capacity}`)
@@ -217,15 +232,26 @@ assert(second.Instance.Position == UDim2.fromOffset(two[1].X, two[1].Y), "second
 assert(third.Instance.Position == UDim2.fromOffset(two[2].X, two[2].Y), "newest toast not at the bottom")
 first:Destroy() -- already dropped: a second Destroy is harmless
 third:Destroy()
-assert(second.Instance.Position == UDim2.fromOffset(two[2].X, two[2].Y), "the stack does not reflow")
+assert(second.Instance.Position == UDim2.fromOffset(two[1].X, two[1].Y), "the stack does not reflow")
 local latest = toasts:Show("New reward")
 toasts:SetMax(1)
 assert(
 	second.Instance.Parent == nil and latest.Instance.Parent ~= nil,
 	"opening a menu keeps the latest toast"
 )
-local panelAt, panelSize = Layout.Panel(fitNow)
-assert(panelAt.Y + panelSize.Y < slots[#slots].Y, "menu overlaps its feedback slot")
+-- A shown guide card pushes the stack under it, and lets it back up when it goes.
+local guideRoot = UI.Mount(roblox.Instance.new("ScreenGui"), Theme.Layer.Toast)
+local guide = UI.Guide.new({ Root = guideRoot })
+guide:Show({ Icon = "Star", Title = "Move", Text = "Drag the stick" })
+local under = Layout.Toasts(fitNow, 1, true)
+assert(
+	latest.Instance.Position == UDim2.fromOffset(under[1].X, under[1].Y),
+	"toast not moved under the guide card"
+)
+guide:Show(nil)
+assert(latest.Instance.Position == UDim2.fromOffset(slots[1].X, slots[1].Y), "toast not back in the top slot")
+guide:Destroy()
+guideRoot:Destroy()
 toasts:SetMax(MAX)
 local nextToast = toasts:Show("Next")
 assert(
@@ -236,5 +262,7 @@ toasts:Destroy()
 assert(latest.Instance.Parent == nil and nextToast.Instance.Parent == nil, "Destroy leaves toasts behind")
 root:Destroy()
 
-print("PASS notifications: toasts clear of the touch controls, HUD keys and counter on 4 devices; kit stack")
+print(
+	"PASS notifications: toasts small, top and centred, clear of the touch controls, HUD keys, counter and guide card on 4 devices; kit stack"
+)
 return true

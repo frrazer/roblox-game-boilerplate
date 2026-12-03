@@ -3,8 +3,9 @@
 --@ devices all
 -- Toasts (Screens/Notifications.luau on the kit's Toasts stack, docs/features/leaderboard-and-notifications.md) on
 -- every device profile: three `/notify` toasts (the Studio chat command, sent through the real NotificationService
--- and Notify packet) stack low on the screen inside the safe area, never under the real TouchGui Jump button or
--- thumbstick frame, the Hud keys or the coin counter, with readable text; at most as many as the screen fits.
+-- and Notify packet) stack small at the top, centred under the coin counter (under the tutorial card while it
+-- shows), inside the safe area, never under the real TouchGui Jump button or thumbstick pad, the Hud keys or the
+-- coin counter, with readable text; as many as the kit's Layout.Toasts capacity says, up to three.
 -- Toasts last 3 s: the checks and the capture run right after the last one shows. Not yet run live: the chat
 -- command is sent with TextChannel:SendAsync from the client step, which is unproven in plugin context.
 --@ step Client toasts placed
@@ -112,10 +113,36 @@ do
 	end
 
 	local shown = toasts()
-	-- Every profile fits at least two (tests/notifications.luau); the third may have pushed the first out.
-	H.check(#shown >= 2 and #shown <= 3, `{#shown} toasts shown, expected 2 or 3`)
 	local kitScale = screen:FindFirstChild("KitScale", true)
 	local scale = if kitScale and kitScale:IsA("UIScale") then kitScale.Scale else 1
+	-- The capacity the kit computes for this screen (tests/notifications.luau proves two fit without the card);
+	-- the third toast may have pushed the first out.
+	local Layout = require(player.PlayerScripts:WaitForChild("UI"):WaitForChild("Layout"))
+	local fit = Layout.Fit(
+		screen.AbsoluteSize,
+		workspace.CurrentCamera.ViewportSize,
+		game:GetService("UserInputService").TouchEnabled
+	)
+	local tutorial = gui:FindFirstChild("Tutorial")
+	local card = tutorial and tutorial:FindFirstChild("GuideCard", true)
+	local guide = card ~= nil and H.shown(card)
+	local _, _, capacity = Layout.Toasts(fit, #TEXTS, guide)
+	local expected = math.min(capacity, #TEXTS)
+	H.check(
+		#shown >= math.min(2, expected) and #shown <= expected,
+		`{#shown} toasts shown, expected {math.min(2, expected)} to {expected} (guide card shown: {guide})`
+	)
+	for index, toast in shown do
+		local middle = toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - area.at.X
+		H.check(math.abs(middle - area.size.X / 2) <= 2, `toast {index} is not centred`)
+		H.check(
+			toast.AbsolutePosition.Y + toast.AbsoluteSize.Y - area.at.Y <= area.size.Y * Layout.TopBand + 2,
+			`toast {index} is not at the top`
+		)
+		if guide then
+			H.check(not overlaps(toast, card), `toast {index} covers the tutorial card`)
+		end
+	end
 	local placed = {}
 	for index, toast in shown do
 		local label = H.check(toast:FindFirstChild("Label", true), `toast {index} has no label`)

@@ -80,6 +80,14 @@ do
 		return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
 	end
 	H.check(inside(card), "the card leaves the safe area")
+	-- Small, at the top and centred (Layout.Guide): under the coin counter, in the top band, on the centre line.
+	local cardMiddle = card.AbsolutePosition.X + card.AbsoluteSize.X / 2 - area.at.X
+	H.check(math.abs(cardMiddle - area.size.X / 2) <= 2, "the card is not centred")
+	H.check(
+		card.AbsolutePosition.Y + card.AbsoluteSize.Y - area.at.Y <= area.size.Y * 0.65 + 2,
+		"the card is not at the top"
+	)
+	H.check(card.AbsoluteSize.X <= area.size.X * 0.6, "the card is not small")
 	for _, control in H.touchControls() do
 		H.check(not overlaps(card, control), `the card is under the touch {control.Name}`)
 	end

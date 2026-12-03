@@ -89,16 +89,7 @@ do
 			local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
 			return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
 		end
-		local touchGui = gui:FindFirstChild("TouchGui")
-		local controls = {}
-		if touchGui and touchGui.Enabled then
-			for _, name in { "JumpButton", "DynamicThumbstickFrame", "ThumbstickFrame" } do
-				local control = touchGui:FindFirstChild(name, true)
-				if control and control:IsA("GuiObject") and H.shown(control) then
-					table.insert(controls, control)
-				end
-			end
-		end
+		local controls = H.touchControls()
 		local keys = {}
 		for _, object in hud:GetDescendants() do
 			if object:IsA("GuiButton") and H.shown(object) then

@@ -43,25 +43,67 @@ local function part(
 	return made
 end
 
--- A stand-in built from primitives until the pet's model is in ReplicatedStorage.Pets[Config.ModelFolder].
+-- A stand-in built from primitives until the pet's model is in ReplicatedStorage.Pets[Config.ModelFolder]. A Ball
+-- placeholder reads as a little animal facing -Z (body, head with eyes, muzzle and nose, ears, four legs and a
+-- wagging Tail with its Pivot); a Block one is a cube with a face. ponytail: primitives only, the CC0 mesh
+-- replaces it once uploaded.
 local function placeholder(spec: Config.Placeholder): Model
 	local model = Instance.new("Model")
 	local s = spec.Size
-	local shape = if spec.Shape == "Block" then Enum.PartType.Block else Enum.PartType.Ball
 	local colour = Color3.fromRGB(spec.Body[1], spec.Body[2], spec.Body[3])
-	local body = part(shape, Vector3.new(s, s, s), colour, CFrame.identity, model)
-	body.Name = "Body"
-	model.PrimaryPart = body
-	local eye = Vector3.new(s, s, s) * 0.18
+	local world = UI.Theme.World
+	local function add(name: string, shape: Enum.PartType, size: Vector3, at: CFrame, tint: Color3?): BasePart
+		local made = part(shape, size * s, tint or colour, at, model)
+		made.Name = name
+		return made
+	end
+	local ball, block = Enum.PartType.Ball, Enum.PartType.Block
+	if spec.Shape == "Block" then
+		model.PrimaryPart = add("Body", block, Vector3.one, CFrame.identity)
+		for _, side in { -1, 1 } do
+			add(
+				"Eye",
+				ball,
+				Vector3.one * 0.18,
+				CFrame.new(side * s * 0.2, s * 0.12, -s * 0.46),
+				world.PetEye
+			)
+		end
+		return model
+	end
+	model.PrimaryPart = add("Body", ball, Vector3.one * 0.85, CFrame.identity)
+	local head = CFrame.new(0, s * 0.42, -s * 0.42)
+	add("Head", ball, Vector3.one * 0.7, head)
+	add("Muzzle", ball, Vector3.one * 0.3, head * CFrame.new(0, -s * 0.08, -s * 0.28), UI.Theme.Colour.Cream)
+	add("Nose", ball, Vector3.one * 0.1, head * CFrame.new(0, -s * 0.02, -s * 0.43), world.PetEye)
 	for _, side in { -1, 1 } do
-		local at = CFrame.new(side * s * 0.2, s * 0.12, -s * 0.44)
-		part(Enum.PartType.Ball, eye, UI.Theme.World.PetEye, at, model).Name = "Eye"
+		add(
+			"Eye",
+			ball,
+			Vector3.one * 0.13,
+			head * CFrame.new(side * s * 0.15, s * 0.08, -s * 0.29),
+			world.PetEye
+		)
 		if spec.Ears then
-			local ear = Vector3.new(s * 0.22, s * 0.34, s * 0.12)
-			part(Enum.PartType.Block, ear, colour, CFrame.new(side * s * 0.28, s * 0.52, 0), model).Name =
-				"Ear"
+			local ear = head
+				* CFrame.new(side * s * 0.2, s * 0.33, 0)
+				* CFrame.Angles(0, 0, -side * math.rad(15))
+			add("Ear", block, Vector3.new(0.18, 0.3, 0.08), ear)
+		end
+		for _, z in { -0.2, 0.22 } do
+			add("Leg", block, Vector3.new(0.2, 0.28, 0.2), CFrame.new(side * s * 0.22, -s * 0.38, s * z))
 		end
 	end
+	local tail = add(
+		"Tail",
+		block,
+		Vector3.new(0.1, 0.1, 0.36),
+		CFrame.new(0, s * 0.18, s * 0.5) * CFrame.Angles(math.rad(35), 0, 0)
+	)
+	local pivot = Instance.new("Attachment")
+	pivot.Name = "Pivot"
+	pivot.CFrame = CFrame.new(0, 0, -s * 0.18)
+	pivot.Parent = tail
 	return model
 end
 

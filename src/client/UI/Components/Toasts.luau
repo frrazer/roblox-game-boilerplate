@@ -1,11 +1,12 @@
 --!strict
 
 -- Toasts: THE notification stack on a mounted screen. Each toast is a cream card (one cocoa outline, no drop
--- edge) with up to two lines of Small cocoa text, placed by Layout.Toasts: low and centred, newest at the bottom,
--- never under the touch Jump button or thumbstick, the HUD keys or the coin counter. Past its capacity the
+-- edge) with up to two lines of Small cocoa text, placed by Layout.Toasts: small, at the top and centred under the
+-- coin counter (and under the tutorial card while one shows), newest at the bottom. Past its capacity the
 -- oldest toast goes. Toasts never take taps. The screen owns their timing: it destroys each handle Show returns.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
+local Guide = require(script.Parent.Guide)
 local Layout = require(script.Parent.Parent.Layout)
 local Motion = require(script.Parent.Parent.Motion)
 local Primitives = require(script.Parent.Parent.Primitives)
@@ -19,19 +20,20 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 	local shown: { Types.Handle } = {}
 	local fit: Types.Fit? = nil
 	local max = props.Max
+	local guide = false
 
 	local function place()
 		local current = fit
 		if not current then
 			return
 		end
-		local _, _, capacity = Layout.Toasts(current, #shown)
+		local _, _, capacity = Layout.Toasts(current, #shown, guide)
 		local limit = math.min(capacity, max or capacity)
 		while #shown > limit do
 			local oldest = table.remove(shown, 1) :: Types.Handle
 			oldest:Destroy()
 		end
-		local positions, size = Layout.Toasts(current, #shown)
+		local positions, size = Layout.Toasts(current, #shown, guide)
 		for index, toast in shown do
 			toast.Instance.Position = UDim2.fromOffset(positions[index].X, positions[index].Y)
 			toast.Instance.Size = UDim2.fromOffset(size.X, size.Y)
@@ -84,6 +86,12 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 		return handle
 	end
 
+	-- Stack under the tutorial card while one shows.
+	local unwatch = Guide.Watch(function(next: boolean)
+		guide = next
+		place()
+	end)
+
 	local toasts = {} :: Types.Toasts
 	function toasts.SetMax(_self: Types.Toasts, count: number)
 		max = count
@@ -96,6 +104,7 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 		return handle
 	end
 	function toasts.Destroy(_self: Types.Toasts)
+		unwatch()
 		for _, toast in table.clone(shown) do
 			toast:Destroy()
 		end

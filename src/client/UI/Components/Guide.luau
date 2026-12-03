@@ -1,7 +1,8 @@
 --!strict
 
 -- Guide: THE tutorial overlay on a mounted screen. A card (a cream zone with an icon, a Body title and a Small
--- hint) placed by Layout.Guide in the toast band, never under the touch Jump button or thumbstick or the HUD keys,
+-- hint) placed by Layout.Guide small at the top, centred under the coin counter (toasts stack under it while it
+-- shows, Guide.Watch),
 -- and a gold arrow placed by Layout.Pointer beside a target key on any kit screen, clear of the other keys and
 -- the touch controls. Neither takes taps. The screen decides what to show; the kit draws and places it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,32 @@ local Theme = require(script.Parent.Parent.Theme)
 local Types = require(script.Parent.Parent.Types)
 
 local Guide = {}
+
+-- Whether a guide card is shown on any screen, for the toast stack that sits under it (Layout.Toasts `guide`).
+local cardShown = false
+local watchers: { (boolean) -> () } = {}
+
+local function setShown(next: boolean)
+	if next == cardShown then
+		return
+	end
+	cardShown = next
+	for _, watcher in table.clone(watchers) do
+		watcher(next)
+	end
+end
+
+-- Calls `callback` with whether a guide card is shown, now and on every change; returns the disconnect.
+function Guide.Watch(callback: (boolean) -> ()): () -> ()
+	table.insert(watchers, callback)
+	callback(cardShown)
+	return function()
+		local index = table.find(watchers, callback)
+		if index then
+			table.remove(watchers, index)
+		end
+	end
+end
 
 -- One rounded bar of the arrow, in scale of the arrow's square: centre, length, rotation. Its outline is the same
 -- bar grown by the plate line, drawn underneath.
@@ -156,6 +183,7 @@ function Guide.new(props: Types.GuideProps): Types.Guide
 		local before = shown
 		shown = next
 		card.Visible = next ~= nil
+		setShown(next ~= nil)
 		if next then
 			Primitives.SetIcon(icon, next.Icon)
 			title.Text = next.Title
@@ -176,6 +204,9 @@ function Guide.new(props: Types.GuideProps): Types.Guide
 		end
 	end
 	function handle.Destroy(_self: Types.Guide)
+		if card.Visible then
+			setShown(false)
+		end
 		trove:Destroy()
 	end
 	layer.Parent = root.Frame

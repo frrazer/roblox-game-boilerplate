@@ -142,6 +142,14 @@ end
 -- the least kit scale; HUD keys are taps on both axes.
 assert(px(Theme.Size.Tap) >= 44, "Tap under 44 px at the least scale")
 assert(px(Theme.Size.Key.X) >= 44 and px(Theme.Size.Key.Y) >= 44, "HUD key under a tap")
+-- A phone's smaller edge keys stay taps and keep their word legible at every phone scale.
+for _, s in { least, 0.9, 1.2 } do
+	local fit = Layout.Fit(Vector2.new(1600, 450) * s, Vector2.new(1600, 450) * s, true)
+	local key = Layout.PhoneKey(fit)
+	assert(key.X * fit.S >= 44 and key.Y * fit.S >= 44, "phone HUD key under a tap")
+	local shrink = key.Y / Theme.Size.Key.Y
+	assert(Theme.Text.Key * shrink * fit.S >= Theme.Text.Floor, "phone key text under the floor")
+end
 for role, size in Theme.Text do
 	if role ~= "Floor" then
 		assert(px(size) >= Theme.Text.Floor, `{role} text renders under {Theme.Text.Floor} px`)
@@ -169,6 +177,9 @@ end
 -- Geometry on the device matrix (qa/devices.json): safe-area size and full screen in rendered px.
 local devices = {
 	{ name = "phone (notch)", area = Vector2.new(750, 311), screen = Vector2.new(844, 390), touch = true },
+	-- Measured by boot-to-menu on 2026-12-03: iPhone 17 Pro and Samsung Galaxy S22 Ultra (the Android profile).
+	{ name = "iphone 17 pro", area = Vector2.new(750, 324), screen = Vector2.new(874, 402), touch = true },
+	{ name = "android profile", area = Vector2.new(678, 281), screen = Vector2.new(678, 339), touch = true },
 	{ name = "android small", area = Vector2.new(640, 324), screen = Vector2.new(640, 360), touch = true },
 	{ name = "tablet", area = Vector2.new(1024, 714), screen = Vector2.new(1024, 768), touch = true },
 	{ name = "pc", area = Vector2.new(1920, 1022), screen = Vector2.new(1920, 1080), touch = false },
@@ -183,10 +194,12 @@ local KEYS = 6 -- the Hud: playtime gift + Shop, Inventory, Daily, Rewards, Sett
 for _, device in devices do
 	local fit = Layout.Fit(device.area, device.screen, device.touch)
 	assert(fit.S >= Theme.Scale.Range.X and fit.S <= Theme.Scale.Range.Y)
-	local keys = Layout.Keys(fit, KEYS)
-	local key = Theme.Size.Key
+	local keys, key = Layout.Keys(fit, KEYS)
+	assert(#keys == KEYS, `{device.name} lost keys`)
 	local jumpAt = fit.Area - fit.Jump
 	local thumbAt, thumbSize = Layout.Thumb(fit)
+	local stickAt, stickSize = Layout.Stick(fit)
+	assert(fit.Phone == (device.area.Y < Theme.Scale.Phone), `{device.name} phone flag`)
 	for index, at in keys do
 		local label = `{device.name} key {index}`
 		assert(
@@ -196,14 +209,25 @@ for _, device in devices do
 		assert(key.Y * fit.S >= 44, `{label} under a tap`)
 		if device.touch then
 			assert(not Layout.Overlaps(at, key, jumpAt, fit.Jump), `{label} under the Jump button`)
-			assert(not Layout.Overlaps(at, key, thumbAt, thumbSize), `{label} under the thumbstick`)
+			assert(not Layout.Overlaps(at, key, stickAt, stickSize), `{label} over the thumbstick pad`)
+			if not fit.Phone then
+				assert(not Layout.Overlaps(at, key, thumbAt, thumbSize), `{label} under the thumbstick`)
+			end
+		end
+		if fit.Phone then
+			-- Phone keys hug the edges: no key centre in the middle third of the screen's width.
+			local centre = at.X + key.X / 2
+			assert(
+				centre < fit.Area.X / 3 or centre > fit.Area.X * 2 / 3,
+				`{label} sits in the middle of the screen`
+			)
 		end
 		for other = index + 1, #keys do
 			assert(not Layout.Overlaps(at, key, keys[other], key), `{label} overlaps key {other}`)
 		end
 	end
 	local pill = Vector2.new(Theme.Size.DisplayWidth, Theme.Size.Display)
-	local top = Layout.Top(fit, pill, keys)
+	local top = Layout.Top(fit, pill, keys, key)
 	assert(
 		top.X - Theme.Size.DisplayOut >= 0 and top.X + pill.X <= fit.Area.X,
 		`{device.name} counter leaves the area`
@@ -211,6 +235,7 @@ for _, device in devices do
 	for index, at in keys do
 		assert(not Layout.Overlaps(top, pill, at, key), `{device.name} counter overlaps key {index}`)
 	end
+	assert(math.abs(top.X + pill.X / 2 - fit.Area.X / 2) <= 1, `{device.name} counter off the top centre`)
 	if device.touch then
 		assert(
 			not Layout.Overlaps(top, pill, thumbAt, thumbSize),
@@ -226,6 +251,9 @@ for _, device in devices do
 		panelSize.X <= Theme.Menu.Width and panelAt.Y + panelSize.Y <= fit.Area.Y,
 		`{device.name} panel size`
 	)
+	if fit.Phone then
+		assert(panelAt.Y == 0 and panelSize.Y == fit.Area.Y, `{device.name} phone panel is not full height`)
+	end
 	if device.touch then
 		assert(
 			not Layout.Overlaps(panelAt, panelSize, jumpAt, fit.Jump),
@@ -233,10 +261,17 @@ for _, device in devices do
 		)
 	end
 end
--- A notched phone wraps the keys into columns above the Jump button; a PC keeps one column.
-local phoneKeys = Layout.Keys(Layout.Fit(devices[1].area, devices[1].screen, true), KEYS)
-assert(phoneKeys[1].X ~= phoneKeys[KEYS].X, "phone keys stay in one column under the Jump zone")
-local pcKeys = Layout.Keys(Layout.Fit(devices[4].area, devices[4].screen, false), KEYS)
+-- The iPhone splits the keys into one column at each edge (3 right above Jump, 3 left above the stick); a PC
+-- keeps one column.
+local phoneFit = Layout.Fit(devices[2].area, devices[2].screen, true)
+local phoneKeys, phoneSize = Layout.Keys(phoneFit, KEYS)
+for index = 2, 3 do
+	assert(phoneKeys[index].X == phoneKeys[1].X, "iphone right keys are not one column")
+	assert(phoneKeys[index + 3].X == phoneKeys[4].X, "iphone left keys are not one column")
+end
+assert(phoneKeys[1].X + phoneSize.X == phoneFit.Area.X - Theme.Hud.Margin, "iphone right column off the edge")
+assert(phoneKeys[4].X == Theme.Hud.Margin, "iphone left column off the edge")
+local pcKeys = Layout.Keys(Layout.Fit(devices[6].area, devices[6].screen, false), KEYS)
 assert(pcKeys[1].X == pcKeys[KEYS].X, "pc keys wrap needlessly")
 assert(Layout.JumpPx(Vector2.new(844, 390), true) == Theme.Touch.Jump.Small)
 assert(Layout.JumpPx(Vector2.new(1024, 768), true) == Theme.Touch.Jump.Large)
@@ -321,7 +356,7 @@ local dock = UI.Dock.new({ Root = root, Top = cash })
 local gift = UI.Button.new({ Name = "GiftButton", Size = "Key", Icon = "Gift", Text = "5:00" })
 dock:Add(gift)
 assert(gift.Instance.Parent == root.Frame and cash.Instance.Parent == root.Frame)
-local expected = Layout.Keys(root.Fit, 1)[1]
+local expected = (Layout.Keys(root.Fit, 1))[1]
 assert(gift.Instance.Position == UDim2.fromOffset(expected.X, expected.Y), "Dock did not place its key")
 dock:Destroy()
 root:Destroy()
@@ -361,6 +396,6 @@ assert(
 )
 
 print(
-	"PASS ui-kit: Theme floors and icons, HUD/menu geometry on 5 profiles, Button/Display/Dock/Row/Shell built and audited"
+	"PASS ui-kit: Theme floors and icons, HUD/menu geometry on 7 profiles, Button/Display/Dock/Row/Shell built and audited"
 )
 return true
