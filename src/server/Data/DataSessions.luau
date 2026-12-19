@@ -1,81 +1,98 @@
 --!strict
 
+local ServerScriptService = game:GetService("ServerScriptService")
+local Accord = require(ServerScriptService.ServerPackages.Accord)
 local PlayerData = require(script.Parent.PlayerData)
 
-type Signal = { Connect: (self: any, callback: () -> ()) -> any }
-type Profile = {
-	Data: PlayerData.Data,
-	LastSavedData: PlayerData.Data,
-	IsActive: (self: any) -> boolean,
-	AddUserId: (self: any, userId: number) -> (),
-	Reconcile: (self: any) -> (),
-	EndSession: (self: any) -> (),
-	Save: (self: any) -> (),
-	OnSessionEnd: Signal,
-	OnSave: Signal,
-}
-type Store = {
-	StartSessionAsync: (self: any, key: string, options: { Cancel: () -> boolean }) -> Profile?,
+export type Hooks = {
+	IsPresent: (Player) -> boolean,
+	Releasing: (Player, PlayerData.Data) -> (),
+	Refreshed: (Player, PlayerData.Data) -> (),
+	Ended: (Player) -> (),
 }
 
 local DataSessions = {}
 DataSessions.__index = DataSessions
 
-function DataSessions.new(store: Store, isPresent: (Player) -> boolean)
+function DataSessions.new(store: Accord.Store, hooks: Hooks)
 	return setmetatable({
 		_store = store,
-		_isPresent = isPresent,
-		_profiles = {} :: { [Player]: Profile },
+		_hooks = hooks,
+		_profiles = {} :: { [Player]: Accord.ProfileSession },
 		_loading = {} :: { [Player]: boolean },
+		_releasing = {} :: { [Player]: boolean },
 		_closed = false,
 	}, DataSessions)
 end
 
+local function finish(profile: Accord.ProfileSession)
+	task.spawn(function()
+		local ok, failure = (pcall :: any)(profile.EndSessionAsync, profile)
+		if not ok then
+			warn(`[DataService] Release failed for {profile.Key}: {tostring(failure)}`)
+		end
+	end)
+end
+
 function DataSessions.Load(self: DataSessions, player: Player)
-	if self._closed or self._loading[player] or self._profiles[player] or not self._isPresent(player) then
+	local hooks = self._hooks
+	if self._closed or self._loading[player] or self._profiles[player] or not hooks.IsPresent(player) then
 		return
 	end
 	self._loading[player] = true
-	local ok, result = pcall(function()
-		return self._store:StartSessionAsync(`Player_{player.UserId}`, {
-			Cancel = function()
-				return self._closed or not self._isPresent(player)
-			end,
-		})
-	end)
+	local ok, result, reason = pcall(self._store.StartPlayerSessionAsync, self._store, player)
 	self._loading[player] = nil
-	if not ok or result == nil then
-		if not ok then
-			warn(`[DataService] Load failed for {player.UserId}: {tostring(result)}`)
+	if not ok or not result then
+		if not ok or (reason ~= "PlayerLeft" and reason ~= "Closed") then
+			warn(`[DataService] Load failed for {player.UserId}: {tostring(if ok then reason else result)}`)
 		end
-		if not self._closed and self._isPresent(player) then
+		if not self._closed and hooks.IsPresent(player) then
 			player:Kick("Your data couldn't be loaded. Please rejoin.")
 		end
 		return
 	end
-	local profile = result :: Profile
-	if self._closed or not self._isPresent(player) then
-		profile:EndSession()
+	local profile = result :: Accord.ProfileSession
+	local data = profile.Data :: any
+	if self._closed or not hooks.IsPresent(player) then
+		finish(profile)
 		return
 	end
-	if not PlayerData.Validate(profile.Data) then
+	if not PlayerData.Validate(data) then
 		warn(`[DataService] Unsupported or invalid data for {player.UserId}; progress was not reset`)
-		profile:EndSession()
+		finish(profile)
 		player:Kick("Your saved data couldn't be opened. Please try again later.")
 		return
 	end
-	profile:AddUserId(player.UserId)
-	PlayerData.Migrate(profile.Data)
+	PlayerData.Migrate(data)
 	profile:Reconcile()
-	profile.OnSave:Connect(function()
-		profile.Data.LastSeenAt = os.time()
+	local released = false
+	profile:OnSave(function(closing)
+		if not closing or self._profiles[player] ~= profile then
+			return
+		end
+		if not released then
+			released = true
+			self._releasing[player] = true
+			local fired, failure = (pcall :: any)(hooks.Releasing, player, data)
+			self._releasing[player] = nil
+			if not fired then
+				warn(`[DataService] Release handler failed for {player.UserId}: {tostring(failure)}`)
+			end
+		end
+		data.LastSeenAt = os.time()
 	end)
-	profile.OnSessionEnd:Connect(function()
+	profile:OnRefresh(function()
+		if self._profiles[player] == profile then
+			hooks.Refreshed(player, data)
+		end
+	end)
+	profile:OnSessionEnd(function(why)
 		if self._profiles[player] ~= profile then
 			return
 		end
 		self._profiles[player] = nil
-		if not self._closed and self._isPresent(player) then
+		hooks.Ended(player)
+		if why ~= "Closed" and not self._closed and hooks.IsPresent(player) then
 			player:Kick("Your data session ended. Please rejoin.")
 		end
 	end)
@@ -86,65 +103,66 @@ function DataSessions.Load(self: DataSessions, player: Player)
 	self._profiles[player] = profile
 end
 
-function DataSessions.GetData(self: DataSessions, player: Player): PlayerData.Data?
+function DataSessions.GetSession(self: DataSessions, player: Player): Accord.ProfileSession?
 	local profile = self._profiles[player]
-	if self._closed or not self._isPresent(player) or not profile or not profile:IsActive() then
+	if not profile then
 		return nil
 	end
-	return profile.Data
+	if self._releasing[player] then
+		return profile
+	end
+	if self._closed or not self._hooks.IsPresent(player) or not profile:IsActive() then
+		return nil
+	end
+	return profile
+end
+
+function DataSessions.GetData(self: DataSessions, player: Player): PlayerData.Data?
+	local profile = self:GetSession(player)
+	return if profile then profile.Data :: any else nil
 end
 
 function DataSessions.RequestSave(self: DataSessions, player: Player): boolean
-	if not self:GetData(player) then
+	local profile = self:GetSession(player)
+	if not profile then
 		return false
 	end
-	self._profiles[player]:Save()
+	task.spawn(function()
+		local ok, failure = (pcall :: any)(profile.SaveAsync, profile)
+		if not ok then
+			warn(`[DataService] Save failed for {player.UserId}: {tostring(failure)}`)
+		end
+	end)
 	return true
 end
 
-function DataSessions.Release(self: DataSessions, player: Player)
-	local profile = self._profiles[player]
-	self._profiles[player] = nil
-	if profile then
-		profile:EndSession()
-	end
-end
-
 function DataSessions.WaitForSave(self: DataSessions, player: Player, saved: (any) -> boolean): boolean
-	local profile = self._profiles[player]
-	if not profile or not self:GetData(player) then
+	local profile = self:GetSession(player)
+	if not profile then
 		return false
 	end
 	local deadline = os.clock() + 25
-	local nextSave = 0
 	repeat
-		if saved(profile.LastSavedData) then
-			return true
+		local ok, success = (pcall :: any)(profile.SaveAsync, profile)
+		if ok and success then
+			return saved(profile.Data)
 		end
-		if self._profiles[player] ~= profile or not self:GetData(player) then
+		if self._profiles[player] ~= profile or not profile:IsActive() then
 			return false
 		end
-		if os.clock() >= nextSave then
-			profile:Save()
-			nextSave = os.clock() + 5
-		end
-		if saved(profile.LastSavedData) then
-			return true
-		end
-		task.wait(0.1)
+		task.wait(0.5)
 	until os.clock() >= deadline
-	return saved(profile.LastSavedData)
+	return false
 end
 
 function DataSessions.Destroy(self: DataSessions)
 	self._closed = true
-	for player in self._profiles do
-		self:Release(player)
+	local ok, failure = (pcall :: any)(self._store.Destroy, self._store)
+	if not ok then
+		warn(`[DataService] Shutdown save failed: {tostring(failure)}`)
 	end
 end
 
-export type DataSessions = typeof(DataSessions.new({} :: Store, function(_player: Player)
-	return false
-end))
+export type DataSessions = typeof(DataSessions.new({} :: any, {} :: any))
 
 return DataSessions

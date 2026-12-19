@@ -1,10 +1,11 @@
 --!strict
 
+local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Accord = require(ServerScriptService.ServerPackages.Accord)
 local ReplicaServer = require(ServerScriptService.ReplicaServer)
 local Signal = require(ReplicatedStorage.Packages.Signal)
 local PlayerData = require(script.Parent.Parent.Data.PlayerData)
@@ -18,49 +19,69 @@ local DataService = {
 	PlayerReleasing = Signal.new() :: Signal.Signal<(Player, PlayerData.Data)>,
 }
 local sessions: DataSessions.DataSessions? = nil
+local activeStore: Accord.Store? = nil
 local token: any = nil
 local replicas: { [Player]: ReplicaServer.Replica } = {}
+local replicated: { [Player]: { [any]: boolean } } = {}
 local connections: { { Disconnect: (self: any) -> () } } = {}
 local stopped = false
-local warnedMock = false
 
 function DataService.Init(_self: any, _services: { [string]: any })
-	local storeName = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
-	local store = ProfileStore.New(storeName, PlayerData.Template)
-	sessions = DataSessions.new(store :: any, function(player)
-		return player.Parent == Players
-	end)
 	token = ReplicaServer.Token("PlayerData")
+end
+
+local function createStore(): Accord.Store
+	local options = { Template = PlayerData.Template :: any }
+	if not RunService:IsStudio() then
+		return Accord.New("PlayerData", options)
+	end
+	local hasAccess = pcall(function()
+		DataStoreService:GetDataStore("PlayerData_Studio"):GetAsync("AccessProbe")
+	end)
+	if hasAccess then
+		return Accord.New("PlayerData_Studio", options)
+	end
+	warn(
+		"[DataService] DataStores unavailable; using mock data that resets when Play stops. Enable Studio Access to API Services to test saving."
+	)
+	return Accord.Mock("PlayerData_Studio", options)
 end
 
 local function removeReplica(player: Player)
 	local replica = replicas[player]
 	replicas[player] = nil
+	replicated[player] = nil
 	if replica then
 		replica:Destroy()
 	end
 end
 
-local function load(player: Player)
-	while ProfileStore.DataStoreState == "NotReady" and not stopped and player.Parent == Players do
-		task.wait()
-	end
-	if stopped or player.Parent ~= Players then
+local function resync(player: Player, data: PlayerData.Data)
+	local replica = replicas[player]
+	local keys = replicated[player]
+	if not replica or not keys then
 		return
 	end
-	if ProfileStore.DataStoreState ~= "Access" and not warnedMock then
-		warnedMock = true
-		warn(
-			`[DataService] DataStores unavailable ({ProfileStore.DataStoreState}); using mock data that resets when Play stops. Enable Studio Access to API Services to test saving.`
-		)
+	local values = data :: any
+	for key in values do
+		keys[key] = true
 	end
+	for key in keys do
+		replica:Set({ key }, values[key])
+		if values[key] == nil then
+			keys[key] = nil
+		end
+	end
+end
+
+local function load(player: Player)
 	local activeSessions = sessions
-	if not activeSessions then
+	if stopped or not activeSessions or replicas[player] then
 		return
 	end
 	activeSessions:Load(player)
 	local data = activeSessions:GetData(player)
-	if not data then
+	if not data or replicas[player] then
 		return
 	end
 	local replica = ReplicaServer.New({
@@ -69,6 +90,11 @@ local function load(player: Player)
 		Data = data :: any,
 	})
 	replicas[player] = replica
+	local keys = {}
+	for key in data :: any do
+		keys[key] = true
+	end
+	replicated[player] = keys
 	if ReplicaServer.ReadyPlayers[player] then
 		replica:Subscribe(player)
 	end
@@ -78,6 +104,15 @@ end
 function DataService.GetData(_self: any, player: Player): PlayerData.Data?
 	local activeSessions = sessions
 	return if activeSessions then activeSessions:GetData(player) else nil
+end
+
+function DataService.GetStore(_self: any): Accord.Store?
+	return if stopped then nil else activeStore
+end
+
+function DataService.GetSession(_self: any, player: Player): Accord.ProfileSession?
+	local activeSessions = sessions
+	return if activeSessions then activeSessions:GetSession(player) else nil
 end
 
 function DataService.GetReplica(_self: any, player: Player): ReplicaServer.Replica?
@@ -103,22 +138,6 @@ function DataService.Set(_self: any, player: Player, path: Path, value: any): bo
 end
 
 function DataService.Start(_self: any)
-	table.insert(connections, Players.PlayerAdded:Connect(load))
-	table.insert(
-		connections,
-		Players.PlayerRemoving:Connect(function(player)
-			local activeSessions = sessions
-			if not activeSessions then
-				return
-			end
-			local data = activeSessions:GetData(player)
-			if data then
-				DataService.PlayerReleasing:Fire(player, data)
-			end
-			activeSessions:Release(player)
-			removeReplica(player)
-		end)
-	)
 	table.insert(
 		connections,
 		ReplicaServer.NewReadyPlayer:Connect(function(player: Player)
@@ -128,9 +147,28 @@ function DataService.Start(_self: any)
 			end
 		end)
 	)
-	for _, player in Players:GetPlayers() do
-		task.defer(load, player)
-	end
+	task.spawn(function()
+		local store = createStore()
+		activeStore = store
+		sessions = DataSessions.new(store, {
+			IsPresent = function(player)
+				return player.Parent == Players
+			end,
+			Releasing = function(player, data)
+				DataService.PlayerReleasing:Fire(player, data)
+			end,
+			Refreshed = resync,
+			Ended = removeReplica,
+		})
+		if stopped then
+			(sessions :: DataSessions.DataSessions):Destroy()
+			return
+		end
+		table.insert(connections, Players.PlayerAdded:Connect(load))
+		for _, player in Players:GetPlayers() do
+			task.defer(load, player)
+		end
+	end)
 end
 
 function DataService.RequestSave(_self: any, player: Player): boolean
@@ -169,16 +207,7 @@ function DataService.Destroy(_self: any)
 	table.clear(connections)
 	local activeSessions = sessions
 	if activeSessions then
-		for _, player in Players:GetPlayers() do
-			local data = activeSessions:GetData(player)
-			if data then
-				DataService.PlayerReleasing:Fire(player, data)
-			end
-		end
 		activeSessions:Destroy()
-	end
-	for player in replicas do
-		removeReplica(player)
 	end
 end
 
