@@ -1,19 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    & aftman install
-    if ($LASTEXITCODE -ne 0) { throw 'Aftman install failed' }
-    if ($IsMacOS) {
-        # Aftman rewrites its tool launchers in place, and macOS then kills them on
-        # launch (exit 137). Replacing each with a fresh copy gives it a new file.
-        Get-ChildItem (Join-Path $HOME '.aftman/bin') -File | ForEach-Object {
-            $fresh = "$($_.FullName).fresh"
-            Copy-Item -LiteralPath $_.FullName -Destination $fresh
-            Move-Item -LiteralPath $fresh -Destination $_.FullName -Force
-            # Keep it writable, or the next Aftman install can't replace it.
-            & chmod u+w $_.FullName
-        }
-    }
+    & rokit install
+    if ($LASTEXITCODE -ne 0) { throw 'Rokit install failed' }
     if (-not (Test-Path -LiteralPath globalTypes.d.luau)) {
         Invoke-WebRequest 'https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau' -OutFile globalTypes.d.luau
     }
