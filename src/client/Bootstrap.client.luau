@@ -1,12 +1,22 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local packages = ReplicatedStorage:WaitForChild("Packages")
-packages:WaitForChild("Trove")
-ReplicatedStorage:WaitForChild("ReplicaShared")
-ReplicatedStorage:WaitForChild("ReplicaClient")
+local StarterPlayer = game:GetService("StarterPlayer")
 
-local Lifecycle = require(ReplicatedStorage:WaitForChild("Lifecycle"))
+local function waitForModules(source: Instance, copy: Instance)
+	for _, child in source:GetChildren() do
+		if child:IsA("ModuleScript") or child:IsA("Folder") then
+			waitForModules(child, copy:WaitForChild(child.Name))
+		end
+	end
+end
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+waitForModules(StarterPlayer:WaitForChild("StarterPlayerScripts"), script.Parent)
+
+local Lifecycle = require(ReplicatedStorage.Lifecycle)
 local controllers = require(script.Parent.Registry)
 local runtime = Lifecycle.new(controllers)
 
