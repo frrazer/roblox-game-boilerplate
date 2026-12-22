@@ -14,4 +14,4 @@ Trove = "sleitnick/trove@1.8.0"
 WaitFor = "sleitnick/wait-for@1.0.0"
 
 [server-dependencies]
-Accord = "frrazer/accord@0.2.0"
+Accord = "frrazer/accord@0.2.2"

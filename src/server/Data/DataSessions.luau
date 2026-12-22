@@ -82,6 +82,7 @@ function DataSessions.Load(self: DataSessions, player: Player)
 		data.LastSeenAt = os.time()
 	end)
 	profile:OnRefresh(function()
+		released = false
 		if self._profiles[player] == profile then
 			hooks.Refreshed(player, data)
 		end
