@@ -39,4 +39,4 @@ Key,Source,Context,Example,en,fr,es,pt-br
 ,Loading...,,,Loading...,Chargement...,Cargando...,Carregando...
 DailyPreview,Day {1}: {2} coins,,,Day {1}: {2} coins,Jour {1} : {2} pièces,Día {1}: {2} monedas,Dia {1}: {2} moedas
 DayLabel,Day {1},,,Day {1},Jour {1},Día {1},Dia {1}
-FriendsBonus,Friends here: {1} (+{2}% coins),,,Friends here: {1} (+{2}% coins),Amis ici : {1} (+{2} % de pièces),Amigos aquí: {1} (+{2}% monedas),Amigos aqui: {1} (+{2}% moedas)
+FriendsBonus,{1} here: +{2}% coins,,,{1} here: +{2}% coins,{1} ici : +{2} % pièces,{1} aquí: +{2}% monedas,{1} aqui: +{2}% moedas

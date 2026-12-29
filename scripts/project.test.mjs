@@ -18,6 +18,20 @@ test('Claude and Codex discover the same local skill pack', () => {
     assert.match(text, /\ndescription: .+/);
   }
 });
+// A wrong path only fails in Studio, where it stops the whole boot: `ReplicatedStorage.<path>` must exist on disk.
+test('every ReplicatedStorage path written in src exists', () => {
+  const mapped = Object.keys(JSON.parse(readFileSync('default.project.json', 'utf8')).tree.ReplicatedStorage);
+  const exists = (parts) => ['', '.luau', '.model.json'].some((end) => existsSync(`src/shared/${parts.join('/')}${end}`));
+  const wrong = [];
+  for (const name of readdirSync('src', { recursive: true }).filter((file) => file.endsWith('.luau'))) {
+    const source = readFileSync(`src/${name}`, 'utf8').replace(/--.*$/gm, '');
+    for (const [path] of source.matchAll(/\bReplicatedStorage(\.[A-Z]\w*)+/g)) {
+      const parts = path.split('.').slice(1);
+      if (!mapped.includes(parts[0]) && !exists(parts)) wrong.push(`${name}: ${path}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
 test('every Rojo source path exists', () => {
   const project = JSON.parse(readFileSync('default.project.json', 'utf8'));
   function walk(value) {

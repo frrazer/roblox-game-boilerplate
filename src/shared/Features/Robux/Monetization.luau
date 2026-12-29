@@ -39,7 +39,7 @@ local coinPacks: { [string]: CoinPack } = {
 		Order = 2,
 		Icon = "rbxassetid://117225025598542",
 		Badge = "POPULAR",
-		Bonus = "+10% bonus",
+		Bonus = "+10%",
 	},
 	Coins1800 = {
 		Id = 0, -- PLACEHOLDER
@@ -47,7 +47,7 @@ local coinPacks: { [string]: CoinPack } = {
 		Order = 3,
 		Icon = "rbxassetid://84768476398952",
 		Badge = "BEST VALUE",
-		Bonus = "+20% bonus",
+		Bonus = "+20%",
 	},
 }
 

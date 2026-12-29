@@ -27,7 +27,7 @@ local Quests = {
 			Kind = "Daily",
 			Goal = 1,
 			Reward = 10,
-			Title = "Claim your daily reward",
+			Title = "Daily reward",
 			Icon = "Calendar",
 		}),
 	},

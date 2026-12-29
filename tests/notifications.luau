@@ -104,6 +104,10 @@ assert(
 )
 Client.Audit(first.Instance, Theme)
 local slots, size, capacity = Layout.Toasts(client.Fit, MAX)
+assert(
+	2 * Theme.Text.Small * 1.21 * text.LineHeight <= size.Y - Theme.Look.Line,
+	"two lines of Fredoka do not fit a toast"
+)
 assert(first.Instance.Size == UDim2.fromOffset(size.X, size.Y), "toast size from Layout.Toasts")
 assert(first.Instance.Position == UDim2.fromOffset(slots[1].X, slots[1].Y), "first toast not in the top slot")
 local second = toasts:Show("Second")

@@ -85,12 +85,7 @@ return function(context: Types.Context): Types.Page
 					Name = "Invite",
 					Icon = "Coin",
 					Title = "Play with friends",
-					Text = Locale.Format(
-						nil,
-						"FriendsBonus",
-						{ friends, bonus },
-						"Friends here: {1} (+{2}% coins)"
-					),
+					Text = Locale.Format(nil, "FriendsBonus", { friends, bonus }, "{1} here: +{2}% coins"),
 					Action = { Name = "Invite", Text = "Invite", Variant = "Blue", OnClick = invite },
 				} :: UI.RowProps
 			)

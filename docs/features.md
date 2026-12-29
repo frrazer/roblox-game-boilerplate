@@ -74,7 +74,7 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 - **What:** collect pets, equip up to `EquipSlots` (3) out of an inventory of `Capacity` (50) copies; equipped pets follow their player, seen by everyone. A starter Pup is granted and equipped once on the first join. Full rules: [features/pets.md](features/pets.md).
 - **Server:** `PetService:Grant(player, id)` is the collect API for rewards, eggs and quests (returns `ok, reason`); the `EquipPet(id, on)` packet equips or unequips one copy; the team is the `EquippedPets` player attribute. Saved in `PlayerData.Pets`.
-- **Client:** `PetController` builds followers for every player from the attribute (models from `ReplicatedStorage.Pets.Models`, else primitive placeholders) and moves them with living motion ([features/pets.md](features/pets.md)).
+- **Client:** `PetController` builds followers for every player from the attribute (models from `ReplicatedStorage.Features.Pets.Models`, else primitive placeholders) and moves them with living motion ([features/pets.md](features/pets.md)).
 - **Test:** headless `tests/Features/Pets/pets.luau`, `tests/Features/Pets/pets-service.luau`, `tests/Features/Pets/pets-living.luau`; scenarios `inventory` (four devices), `pet-follow` and `pet-closeup`.
 - **Live only:** other players seeing your pets (multi-client) and saving across rejoins (DataStores).
 
@@ -186,7 +186,7 @@ An omittable obby module: stages built from level data, checkpoints, death below
 - **What:** the Gifts tab of Rewards: one row per gift (5, 15, 30 minutes of this session by default), the next one counting down to its Claim key. Each gift is claimed once per session, in order.
 - **Server:** `PlaytimeService` sets `SessionStart` (server time) and `GiftsClaimed` attributes and pays on `ClaimPlaytimeGift` after re-checking the time with `Rules.luau` (pure, shared with the page).
 - **Config:** `Config.luau` (`Minutes`, `Coins`).
-- **Test:** from the server command bar, lower `SessionStart` by 301 to unlock the first gift.
+- **Test:** scenario `gifts`; from the server command bar, lower `SessionStart` by 301 to unlock the first gift.
 
 ## Premium bonus
 

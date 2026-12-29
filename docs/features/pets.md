@@ -63,7 +63,7 @@ no idle motion that moves or no reaction (`Living.Problems`), so nothing living 
 
 ## Models
 
-A pet's `Model` names a Model in `ReplicatedStorage.Pets.Models` (`Config.ModelFolder`, from
+A pet's `Model` names a Model in `ReplicatedStorage.Features.Pets.Models` (`Config.ModelFolder`, from
 `src/shared/Features/Pets/Models/`). The client uses it once every MeshPart in it has a MeshId; while that folder or model is
 missing or a MeshId is empty (not uploaded yet), it builds `Config.Placeholders[Model]` from primitives: a ball or
 block body in the pet's colour, two eyes on its front (-Z) and optional ears. Models start from rigged CC0 bases

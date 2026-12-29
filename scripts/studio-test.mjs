@@ -418,7 +418,7 @@ async function runScenario(client, scenario, context) {
         await setPlay(client, true);
       }
       if (item.kind === 'capture') {
-        const shot = await client.call('screen_capture', { capture_id: `${scenario.id}-${item.name}` });
+        const shot = await client.call('screen_capture', { capture_id: `${scenario.id}-${item.name}`, datamodel_type: 'Client' });
         const image = shot.content.find((c) => c.type === 'image');
         if (!image) {
           fail(`capture ${item.name}: no image returned`);

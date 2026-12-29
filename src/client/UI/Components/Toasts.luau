@@ -63,8 +63,10 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		label.TextYAlignment = Enum.TextYAlignment.Center
 		local inset = Theme.Space.M
-		label.Position = UDim2.fromOffset(inset, Theme.Look.Line)
-		label.Size = UDim2.new(1, -inset - inset, 1, -Theme.Look.Line - Theme.Look.Line)
+		label.Position = UDim2.fromOffset(inset, 0)
+		label.Size = UDim2.new(1, -inset - inset, 1, 0)
+		-- Fredoka's line is 1.21 times its text size: tightened, or the second line is dropped without an ellipsis.
+		label.LineHeight = 0.85
 		label.ZIndex = Theme.ZIndex.Content
 		label.Text = text
 		label.Parent = body

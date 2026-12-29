@@ -5,7 +5,7 @@
 -- pets) and glides them behind their owner every frame. Nothing is static (Pets.Living): each pet plays its
 -- idle motion (bob, sway, tail wag) and reacts with a hop and a spin when it is equipped and when its owner
 -- jumps; Reduce motion turns both off. Models are looked up by data (Pets.Config: a Model in
--- ReplicatedStorage.Pets[ModelFolder] whose meshes are uploaded, else a primitive placeholder). Nothing here is
+-- ReplicatedStorage.Features.Pets[ModelFolder] whose meshes are uploaded, else a primitive placeholder). Nothing here is
 -- saved or sent to the server; followers never collide, touch or block raycasts.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,7 +43,7 @@ local function part(
 	return made
 end
 
--- A stand-in built from primitives until the pet's model is in ReplicatedStorage.Pets[Config.ModelFolder]. A Ball
+-- A stand-in built from primitives until the pet's model is in ReplicatedStorage.Features.Pets[Config.ModelFolder]. A Ball
 -- placeholder reads as a little animal facing -Z (body, head with eyes, muzzle and nose, ears, four legs and a
 -- wagging Tail with its Pivot); a Block one is a cube with a face. ponytail: primitives only, the CC0 mesh
 -- replaces it once uploaded.
@@ -122,7 +122,7 @@ end
 
 local function build(id: string): Model
 	local pet = Config.Pets[id]
-	local source = ReplicatedStorage.Pets:FindFirstChild(Config.ModelFolder)
+	local source = ReplicatedStorage.Features.Pets:FindFirstChild(Config.ModelFolder)
 	local authored = source and source:FindFirstChild(pet.Model)
 	local model = if authored and uploaded(authored)
 		then (authored :: Model):Clone()
