@@ -28,12 +28,13 @@ The Shop menu has three tabs of cards: `Items` (`src/client/Features/Shop/Page.l
 | Request | Packet (limit) | Validation |
 | --- | --- | --- |
 | Buy a coin item | `BuyItem(itemId, shown price)` (5/1 s) | `ShopService:Buy`: per-player shop budget (6 per 3 s), data loaded, regional policy, `Purchasing.Check` (known item, not owned, enough coins at the server's deal price), shown price not below the server's (`PriceChanged`); charge and grant in one frame |
-| Prompt a Robux offer | `PromptOffer(kind, name)` (3/2 s) | `OfferService:Prompt`: its own budget (6 per 3 s), `Offers.Check` (kind `Product` or `Pass`, known name, id not a placeholder, pass not owned), then `PromptProductPurchase` / `PromptGamePassPurchase` from the server |
+| Prompt a Robux offer | `PromptOffer(kind, name)` (3/2 s) | `OfferService:Prompt`: `Offers.Check` (kind `Product` or `Pass`, known name, id not a placeholder, pass not owned), then `PromptProductPurchase` / `PromptGamePassPurchase` from the server |
 
 A refusal returns `(false, reason)` (`TooFast`, `Soon`, `UnknownOffer`, `AlreadyOwned`, `NotEnoughCash`, ...) and the
 screen notifies it. A prompt never grants anything:
 
-- **Developer products:** `PurchaseService` owns `ProcessReceipt`. It refuses malformed receipts, grants only a
+- **Developer products:** `PurchaseService` owns `ProcessReceipt`. It refuses malformed receipts, waits for the data of
+  a player who is still joining (a pending receipt comes back then), grants only a
   `PurchaseId` the profile has not recorded, records the id in `Receipts` in the same frame as the grant, and
   returns `PurchaseGranted` only once a save holds both (`WaitForSave`). A replay or a concurrent delivery of the
   same receipt grants nothing more. Grants live in `PurchaseService/Products.luau`.

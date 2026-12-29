@@ -1,6 +1,6 @@
 --!strict
 
--- Awards Roblox badges (ids in Config/Badges; 0 = not created yet, skipped).
+-- Awards Roblox badges (ids in the shared Badges module; 0 = not created yet, skipped).
 -- Other services call Award; failures are retried on the next trigger, never thrown.
 local BadgeService = game:GetService("BadgeService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

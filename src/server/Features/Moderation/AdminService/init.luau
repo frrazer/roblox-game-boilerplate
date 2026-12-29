@@ -6,12 +6,13 @@
 --   /kick <player> [reason]          remove from this server
 --   /ban <player> <30m|12h|7d|perm> [reason]   Roblox ban across the universe (Players:BanAsync)
 --   /unban <userId>                  lift a ban
---   /announce <text>                 notify everyone in this server
+--   /announce <text>                 notify everyone in this server (filtered, once a minute per admin)
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
+local TextService = game:GetService("TextService")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Admins = require(script.Parent.Admins)
 local Commands = require(script.Parent.Parent.Parent.Utils.ChatCommands)
@@ -21,6 +22,9 @@ local AdminService = { Name = "AdminService", Dependencies = { "NotificationServ
 local services: { [string]: any } = {}
 local trove = Trove.new()
 local ranks: { [Player]: number } = {}
+-- Roblox asks for one text shown outside the chat per player and minute.
+local ANNOUNCE_SECONDS = 60
+local announced: { [Player]: number } = {}
 
 local function rankOf(player: Player): number
 	local cached = ranks[player]
@@ -121,13 +125,25 @@ local handlers: { [string]: (admin: Player, args: { string }) -> string } = {
 		print(`[AdminService] {admin.Name} unbanned {userId}`)
 		return `Unbanned {userId}`
 	end,
-	announce = function(_admin, args)
+	announce = function(admin, args)
 		local text = string.sub(table.concat(args, " "), 1, 200)
 		if text == "" then
 			return "Usage: /announce <text>"
 		end
+		local last = announced[admin]
+		if last and os.clock() - last < ANNOUNCE_SECONDS then
+			return "One announcement a minute"
+		end
+		announced[admin] = os.clock()
+		local ok, filtered = pcall(function()
+			return TextService:FilterStringAsync(text, admin.UserId):GetNonChatStringForBroadcastAsync()
+		end)
+		if not ok then
+			warn(`[AdminService] Announcement not filtered, not sent: {filtered}`)
+			return "Roblox could not check the text, try again in a minute"
+		end
 		for _, player in Players:GetPlayers() do
-			services.NotificationService:Send(player, text)
+			services.NotificationService:Send(player, filtered)
 		end
 		return "Announced"
 	end,
@@ -163,12 +179,14 @@ function AdminService.Start(_self: any)
 	folder.Parent = TextChatService
 	trove:Connect(Players.PlayerRemoving, function(player: Player)
 		ranks[player] = nil
+		announced[player] = nil
 	end)
 end
 
 function AdminService.Destroy(_self: any)
 	trove:Clean()
 	table.clear(ranks)
+	table.clear(announced)
 end
 
 return AdminService

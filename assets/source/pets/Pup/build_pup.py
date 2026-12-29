@@ -26,7 +26,7 @@ from mathutils import Matrix, Vector
 JOB = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
 REPO = os.path.abspath(os.path.join(JOB, "..", "..", "..", ".."))
 OUT = os.path.join(JOB, "out")
-MODEL_JSON = os.path.join(REPO, "src", "shared", "Pets", "Models", "Pup.model.json")
+MODEL_JSON = os.path.join(REPO, "src", "shared", "Features", "Pets", "Models", "Pup.model.json")
 IDS_FILE = os.path.join(JOB, "roblox-ids.json")
 IDS = json.load(open(IDS_FILE)) if os.path.exists(IDS_FILE) else {}
 os.makedirs(OUT, exist_ok=True)

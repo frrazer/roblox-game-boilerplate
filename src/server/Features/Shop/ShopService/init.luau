@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Features.Shop.Packets)
 local DailyDeal = require(ReplicatedStorage.Features.Shop.DailyDeal)
+local Day = require(ReplicatedStorage.Utils.Day)
 local RateLimit = require(ReplicatedStorage.Utils.RateLimit)
 local Config = require(ReplicatedStorage.Features.Shop.Config)
 local ShopCatalog = require(ReplicatedStorage.Features.Inventory.Catalog)
@@ -34,7 +35,7 @@ function ShopService.Buy(_self: any, player: Player, itemId: any, confirmedPrice
 		return false, "NotLoaded"
 	end
 	-- The server clock decides which item is on deal; the client only displays it.
-	local day = DailyDeal.Today(os.time())
+	local day = Day.Today(os.time())
 	local function priceOf(item: any): number
 		return DailyDeal.Price(item, day, ShopCatalog.Items, Config.DealDiscount)
 	end

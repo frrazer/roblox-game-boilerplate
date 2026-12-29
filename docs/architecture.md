@@ -15,7 +15,7 @@
 - Server-only code (secrets, rules, data) belongs in `src/server`. Everything in `src/shared` is visible to clients.
 - Put a feature's tunable constants in its `Config.luau` as frozen tables (the core's are in `src/shared/Config`), or in a server module if clients must not see them.
 - Put pure logic in plain modules (such as `src/server/Data`) with no service dependencies.
-- Keep `src/shared` tidy: its root holds only the framework (`Lifecycle`, `FeatureLoader`, `Packet`, `Packets`) and folders. Reusable, game-agnostic helpers used by more than one system go in `src/shared/Utils` (such as `Utils/RateLimit`), one module per helper. Server-only helpers go in `src/server/Utils`. Helpers used by a single feature stay in that feature's folders.
+- Keep `src/shared` tidy: its root holds only the framework (`Lifecycle`, `FeatureLoader`, `Packet`, `Packets`) and folders. Reusable, game-agnostic helpers used by more than one system go in `src/shared/Utils` (such as `Utils/RateLimit`, or `Utils/Day` for whatever changes at midnight UTC), one module per helper. Server-only helpers go in `src/server/Utils`. Helpers used by a single feature stay in that feature's folders.
 
 ## Features
 
@@ -98,7 +98,7 @@ end
 - A `Page.luau` may return a list of pages, for a feature with several tabs.
 - `UIController` calls `Cards` or `Rows` again when player data, an attribute of the player or the second changes while the menu is open. They are matched by `Name` (unique in a tab), so a row keeps its instance and the text being typed.
 - Optional: `Badge()` (true when there is news: a red dot on the HUD key and the tab), `AutoOpen()` (open by itself once the data is loaded), `Opened()` (the player looked at it).
-- `context` gives the page `Data(path)`, `Request(fire, reply)` (one request at a time, with the error sound and toast handled), `Notify`, `Open(menu, tab?)`, `Close`, `Controllers`. `Types.luau` has every signature.
+- `context` gives the page `Data(path)`, `Request(fire, reply)` (one request at a time, with the error sound and toast handled; the text `reply` returns is the only toast of the result, so the service sends none), `Notify`, `Open(menu, tab?)`, `Close`, `Controllers`. `Types.luau` has every signature.
 - A menu no page attaches to does not exist: no window, no HUD key.
 - Other systems call `UIController:Open(name, tab?)`, `:Close(name)`, `:IsOpen(name)`, `:IsModalOpen()` and `:Notify(text)`.
 
@@ -172,9 +172,7 @@ Keep each system's concerns in separate files. Once a system has more than one c
 ```text
 src/server/Features/Shop/ShopService/
 	init.luau
-	Catalog.luau
 	Purchasing.luau
-	Types.luau
 src/client/Features/Camera/CameraController/
 	init.luau
 	Modes.luau
@@ -184,59 +182,14 @@ src/client/Features/Camera/CameraController/
 | File | Role |
 | --- | --- |
 | `init.luau` | The only file with `Name`, `Dependencies`, `Init`, `Start` and `Destroy`, and the only one `Lifecycle` starts. Owns the system's state, connections and packet handlers, and routes each request to a child module. |
-| Child modules (`Catalog`, `Purchasing`, `Modes`, ...) | One concern each. Plain modules: no lifecycle, no connections or state at module level, never registered. They receive what they need (the registry, the player, state) as arguments. |
+| Child modules (`Purchasing`, `Redeeming`, `Modes`, ...) | One concern each. Plain modules: no lifecycle, no connections or state at module level, never registered. They receive what they need (the registry, the player, state) as arguments. |
 | `Types.luau` | Types shared between the system's files. |
 
-- Only `init.luau` wires children together. Children may require `Types` and pure siblings such as `Catalog`, but never `init.luau` and never in a cycle.
+- Only `init.luau` wires children together. Children may require `Types` and pure siblings such as `Purchasing`, but never `init.luau` and never in a cycle.
 - Split by responsibility, not by line count: data lookup, validation and mutation, networking, and presentation belong in different files.
 - Non-UI controllers follow the same pattern, for example `CameraController/init.luau` with `Modes.luau` and `Smoothing.luau`.
 
-```lua
---!strict
-
-local Catalog = require(script.Parent.Catalog)
-local Types = require(script.Parent.Types)
-
-local Purchasing = {}
-
-function Purchasing.Buy(context: Types.Context, player: Player, itemId: string): boolean
-	local item = Catalog.Get(itemId)
-	if not item then
-		return false
-	end
-	return context.Services.DataService:AdjustCash(player, -item.Price)
-end
-
-return Purchasing
-```
-
-```lua
---!strict
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Packets = require(ReplicatedStorage.Features.Shop.Packets)
-local Purchasing = require(script.Purchasing)
-local Types = require(script.Types)
-
-local ShopService = { Name = "ShopService", Dependencies = { "DataService" } }
-local context: Types.Context = { Services = {} }
-
-function ShopService.Init(_self: any, registry: { [string]: any })
-	context.Services = registry
-end
-
-function ShopService.Start(_self: any)
-	Packets.Buy.OnServerInvoke = function(player: Player, itemId: string)
-		return Purchasing.Buy(context, player, itemId)
-	end
-end
-
-function ShopService.Destroy(_self: any)
-	Packets.Buy.OnServerInvoke = nil
-end
-
-return ShopService
-```
+Read `src/server/Features/Shop/ShopService/` for the shape: `Purchasing.luau` holds the pure rules (its tests need no Studio), `init.luau` owns the `BuyItem` handler and every write. The item list is not in it: the shop and the inventory both read it, so it is `src/shared/Features/Inventory/Catalog.luau`.
 
 ### Adding a system
 
@@ -372,7 +325,7 @@ Replica ([MadStudioRoblox/Replica](https://github.com/MadStudioRoblox/Replica)) 
 
 - **Adding a developer product:** add `[productId] = function(player, services): boolean` to `src/server/Features/Robux/PurchaseService/Products.luau`. Return `true` once the reward is granted, `false` to have Roblox retry later.
 - **Grants change only the player's profile data** (through `services.DataService`), such as `services.DataService:AdjustCash(player, 500)`. The receipt ID is recorded in the same profile (`Receipts`), and the purchase is confirmed only after one save contains both, so a crash cannot grant twice or lose a paid reward. Rewards outside the profile (server-wide effects) are not protected this way; ask the user before adding them.
-- Grants must not yield, prompt or wait on the player: the receipt is recorded right after the grant returns, and a yield would let a save capture the reward without it. If the player has left or their data is not loaded, the purchase stays pending and Roblox retries it when they next join.
+- Grants must not yield, prompt or wait on the player: the receipt is recorded right after the grant returns, and a yield would let a save capture the reward without it. A player still joining is waited for; if they left or the server is closing, the purchase stays pending and Roblox retries it when they next join.
 - Robux prompts open from the server: the client sends `PromptOffer`, `OfferService` validates and rate-limits it, then prompts. Never grant from a client request.
 - Game passes are not receipts: check ownership with `MarketplaceService:UserOwnsGamePassAsync` on the server (and on `PromptGamePassPurchaseFinished`), not in `Products`.
 - Receipt IDs are retained for deduplication. Monitor profile size before adding high-volume purchases; do not prune receipts without a durable replacement ledger.

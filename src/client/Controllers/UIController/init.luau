@@ -35,7 +35,7 @@ local current: Types.Menu? = nil
 local trove = Trove.new()
 local busy = false
 local autoOpened = false
-local scheduled = false
+local pending: thread? = nil
 
 local function speak(text: string): string
 	return Locale.Upper(Locale.Text(text))
@@ -51,7 +51,7 @@ local function find(name: string): Types.Menu?
 end
 
 local function refresh()
-	scheduled = false
+	pending = nil
 	for _, screen in screens do
 		if screen.Refresh then
 			screen.Refresh()
@@ -74,9 +74,8 @@ end
 
 -- Many changes in one frame redraw once.
 local function schedule()
-	if not scheduled then
-		scheduled = true
-		trove:Add(task.defer(refresh))
+	if not pending then
+		pending = task.defer(refresh)
 	end
 end
 
@@ -264,6 +263,10 @@ end
 
 function UIController.Destroy(_self: any)
 	trove:Clean()
+	if pending then
+		task.cancel(pending)
+		pending = nil
+	end
 	if current then
 		setAside(false)
 	end

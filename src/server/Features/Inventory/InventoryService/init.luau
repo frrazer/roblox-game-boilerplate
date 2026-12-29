@@ -4,7 +4,7 @@
 -- The equipped id is saved (PlayerData.Equipped) and mirrored as the Equipped player attribute.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GameConfig = require(ReplicatedStorage.Config.GameConfig)
+local StarterPlayer = game:GetService("StarterPlayer")
 local Packets = require(ReplicatedStorage.Features.Inventory.Packets)
 local ShopCatalog = require(ReplicatedStorage.Features.Inventory.Catalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
@@ -22,7 +22,9 @@ local function apply(player: Player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		local effect = item and item.Effect
-		humanoid.WalkSpeed = if effect and effect.WalkSpeed then effect.WalkSpeed else GameConfig.WalkSpeed
+		humanoid.WalkSpeed = if effect and effect.WalkSpeed
+			then effect.WalkSpeed
+			else StarterPlayer.CharacterWalkSpeed
 	end
 end
 

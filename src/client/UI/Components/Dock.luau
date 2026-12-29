@@ -1,9 +1,8 @@
 --!strict
 
 -- Dock: THE HUD layout on a mounted screen. Keys go down the right edge in the order added, above the touch
--- Jump button (on a phone: smaller, split between a right column above Jump and a left column above the
--- thumbstick, Layout.Keys); the Top item (the coin counter) sits in the top right corner, over them (Layout.Top). Nothing
--- is placed by the screen.
+-- Jump button (on a phone: smaller, in the top corners, Layout.Keys); the Top item (the coin counter) sits in the top
+-- right corner, over them (Layout.Top). Nothing is placed by the screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Layout = require(script.Parent.Parent.Layout)

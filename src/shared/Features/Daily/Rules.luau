@@ -5,11 +5,6 @@ export type State = { LastClaimDay: number, Streak: number }
 
 local DailyReward = {}
 
--- UTC day number; the server passes os.time(), the client workspace:GetServerTimeNow().
-function DailyReward.Today(unixSeconds: number): number
-	return unixSeconds // 86400
-end
-
 -- Returns whether a claim is possible today, the streak it would reach and its reward.
 function DailyReward.Evaluate(state: State, today: number, rewards: { number }): (boolean, number, number)
 	if state.LastClaimDay >= today then

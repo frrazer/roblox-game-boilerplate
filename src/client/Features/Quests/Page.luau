@@ -6,16 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Features.Quests.Config)
 local Packets = require(ReplicatedStorage.Features.Quests.Packets)
 local Rules = require(ReplicatedStorage.Features.Quests.Rules)
+local Day = require(ReplicatedStorage.Utils.Day)
 local UI = require(script.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
-local function clock(seconds: number): string
-	return string.format("%d:%02d:%02d", seconds // 3600, seconds // 60 % 60, seconds % 60)
-end
-
 return function(context: Types.Context): Types.Page
 	local function view()
-		return Rules.View(context.Data({ "Quests" }), Rules.Today(workspace:GetServerTimeNow()), Config.Daily)
+		return Rules.View(context.Data({ "Quests" }), Day.Today(workspace:GetServerTimeNow()), Config.Daily)
 	end
 	local function claim(id: string)
 		context.Request(function()
@@ -81,7 +78,7 @@ return function(context: Types.Context): Types.Page
 			return {
 				Icon = "Clock",
 				Text = "New quests in",
-				Note = clock(math.ceil(Rules.SecondsLeft(workspace:GetServerTimeNow()))),
+				Note = Day.Clock(Day.SecondsLeft(workspace:GetServerTimeNow())),
 			}
 		end,
 	}

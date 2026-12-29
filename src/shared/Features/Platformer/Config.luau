@@ -5,7 +5,7 @@
 return table.freeze({
 	-- The character the offline check proves jumps for. PlatformerService applies JumpPower to every
 	-- character, so the proof matches the game. Gravity is Workspace.Gravity's default; WalkSpeed is the
-	-- base speed (GameConfig.WalkSpeed), which items only raise.
+	-- base speed (StarterPlayer.CharacterWalkSpeed), which items only raise.
 	Movement = table.freeze({
 		Gravity = 196.2,
 		JumpPower = 50,
@@ -24,7 +24,7 @@ return table.freeze({
 	RespawnHeight = 3,
 	-- The Tester (Route.luau, tests/e2e/stage-play-*.luau): plays the course with player inputs only.
 	Tester = table.freeze({
-		-- Walk speeds it plays at, both a player's: the base speed (GameConfig.WalkSpeed) and the
+		-- Walk speeds it plays at, both a player's: the base speed (StarterPlayer.CharacterWalkSpeed) and the
 		-- SpeedBoots speed (ShopCatalog Effect.WalkSpeed).
 		Speeds = table.freeze({ Slow = 16, Fast = 24 }),
 		-- A stage is refused when the character gets no `Progress` studs closer to its target for this long.

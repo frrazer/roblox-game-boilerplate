@@ -63,7 +63,7 @@ Prompt de départ : « Lis AGENTS.md et utilise create-roblox-game pour construi
 
 ## Limites
 
-Aucune publication automatique, aucun secret inclus, aucun appel payant de génération au setup. Le catalogue d'assets commence vide ; les skills fournissent des workflows, pas des abonnements ni des assets déjà licenciés. Les API artistiques se configurent à la demande dans un environnement local.
+Aucune publication automatique, aucun secret inclus, aucun appel payant de génération au setup. Le catalogue d'assets (`assets/catalog.json`) ne liste que ceux du starter ; les skills fournissent des workflows, pas des abonnements ni des assets déjà licenciés. Les API artistiques se configurent à la demande dans un environnement local.
 
 La persistance, les achats et le multijoueur doivent être testés dans Studio avant publication. Un build ne capture pas les objets créés seulement dans Studio. Les imports IA ne sont pas tous audités.
 

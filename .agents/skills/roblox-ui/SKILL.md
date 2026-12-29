@@ -405,8 +405,8 @@ motion on buttons and content. The PNG cannot prove motion - playtest it.
 - `references/icons.example.json` - an example icon manifest showing the prompt
   budget and the shared style anchor
 - `references/theme.json` - the default theme, the template for your own
-- `references/fonts/` - Fredoka and Fredoka One, used by the renderer. These font
-  files are licensed under the SIL Open Font License (OFL) and may be redistributed.
+- `references/fonts/` - Fredoka One, used by the renderer. The font file
+  is licensed under the SIL Open Font License (OFL) and may be redistributed.
 
 ## `verify_labels.py` - the dead-label gate
 

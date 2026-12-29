@@ -52,7 +52,7 @@ end
 
 -- Icons and painted parts are the uploaded house art: every id matches an entry in an assets/source/ui kit's roblox-ids.json.
 local uploaded = {}
-for _, kit in { "shop", "social", "promo", "plates", "icons" } do
+for _, kit in { "shop", "social", "plates", "icons" } do
 	for _, id in serde.decode("json", fs.readFile(`assets/source/ui/{kit}/roblox-ids.json`)) do
 		uploaded[id] = true
 	end

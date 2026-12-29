@@ -24,6 +24,8 @@ local DataService = {
 local sessions: DataSessions.DataSessions? = nil
 local token: any = nil
 local replicas: { [Player]: ReplicaServer.Replica } = {}
+-- Whom PlayerLoaded fired for, until PlayerReleasing does: once each, even when the session ended first.
+local loaded: { [Player]: PlayerData.Data } = {}
 local connections: { { Disconnect: (self: any) -> () } } = {}
 local warnedMock = false
 
@@ -43,6 +45,14 @@ local function removeReplica(player: Player)
 	replicas[player] = nil
 	if replica then
 		replica:Destroy()
+	end
+end
+
+local function announceRelease(player: Player)
+	local data = loaded[player]
+	loaded[player] = nil
+	if data then
+		DataService.PlayerReleasing:Fire(player, data)
 	end
 end
 
@@ -71,6 +81,7 @@ local function load(player: Player)
 	if ReplicaServer.ReadyPlayers[player] then
 		replica:Subscribe(player)
 	end
+	loaded[player] = data
 	DataService.PlayerLoaded:Fire(player, data)
 end
 
@@ -117,10 +128,7 @@ function DataService.Start(_self: any)
 			if not activeSessions then
 				return
 			end
-			local data = activeSessions:GetData(player)
-			if data then
-				DataService.PlayerReleasing:Fire(player, data)
-			end
+			announceRelease(player)
 			activeSessions:Release(player)
 			removeReplica(player)
 		end)
@@ -172,11 +180,8 @@ function DataService.Destroy(_self: any)
 	table.clear(connections)
 	local activeSessions = sessions
 	if activeSessions then
-		for _, player in Players:GetPlayers() do
-			local data = activeSessions:GetData(player)
-			if data then
-				DataService.PlayerReleasing:Fire(player, data)
-			end
+		for player in table.clone(loaded) do
+			announceRelease(player)
 		end
 		activeSessions:Destroy()
 	end

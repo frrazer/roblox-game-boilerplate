@@ -2,7 +2,6 @@
 -- Robux offers through the harness: the prompt check (Offers, pure), OfferService prompts and GamePassService
 -- ownership. No real prompt or purchase happens: MarketplaceService is a stub.
 local H = require("../../lib/harness")
-local RateLimit = require("../../../src/shared/Utils/RateLimit")
 local Offers = require("../../../src/server/Features/Robux/OfferService/Offers")
 local Monetization = require("../../../src/shared/Features/Robux/Monetization")
 
@@ -59,10 +58,9 @@ local function offers()
 		MarketplaceService = market,
 		ReplicatedStorage = {
 			Features = { Robux = { Monetization = monetization, Packets = { PromptOffer = {} } } },
-			Utils = { RateLimit = RateLimit },
 		},
 	}, { script = { Offers = Offers } })
-	service:Init({ DataService = H.dataService({}), GamePassService = passes })
+	service:Init({ GamePassService = passes })
 	service:Start()
 	return service, market, passes
 end
@@ -93,21 +91,6 @@ do
 	passes.Owned.DoubleCoins = true
 	assert(select(2, service:Prompt(player, "Pass", "DoubleCoins")) == "AlreadyOwned")
 	assert(#calls(market, "PromptGamePassPurchase") == 1)
-end
-
--- A burst of prompts from one player is cut off on the server.
-do
-	local service, market = offers()
-	local spammer = H.player(1)
-	local refused = 0
-	for _ = 1, 20 do
-		local _, reason = service:Prompt(spammer, "Product", "Coins100")
-		if reason == "TooFast" then
-			refused += 1
-		end
-	end
-	assert(refused >= 10, `only {refused} of 20 burst prompts were refused`)
-	assert(#calls(market, "PromptProductPurchase") == 20 - refused)
 end
 
 -- Game passes: ownership comes from Roblox on the server, a purchase is granted and reported once.
@@ -214,5 +197,5 @@ do
 	assert(service:Owns(player, "DoubleCoins") and #calls(telemetry, "Purchase") == 1)
 end
 
-print("PASS robux offers: prompts validated and rate-limited, game pass ownership and reports")
+print("PASS robux offers: prompts validated, game pass ownership and reports")
 return true

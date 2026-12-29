@@ -65,7 +65,7 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
 
 1. Build, open build/starter.rbxlx in a separate Studio window, and connect Rojo on localhost:34873. The file name is distinct on purpose: other projects also build a `game.rbxlx`, and opening the wrong one lets Rojo inject this starter into another game.
    Before anything else, confirm the window holds this starter: in Edit, `workspace.StarterMap` and `ServerScriptService.Services.TelemetryService` exist and `workspace` has no unrelated top-level content. Stop if it does not.
-2. Identify that window with `list_roblox_studios` and `set_active_studio`. Start Play with `start_stop_play`, wait a few seconds, then read `get_console_output`. A healthy start prints, in any order:
+2. Identify that window with `list_roblox_studios` and pass its `studio_id` to every tool. Start Play with `start_stop_play`, wait a few seconds, then read `get_console_output`. A healthy start prints, in any order:
 
    ```text
    [Roblox House Starter] Server services ready

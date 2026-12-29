@@ -8,7 +8,6 @@ local rewards = { 5, 10, 15 }
 local function setup()
 	local data = { Cash = 0, Daily = { LastClaimDay = 0, Streak = 0 } }
 	local clock = H.clock(DAY * 100 + 3600)
-	local notifications = H.spy()
 	local telemetry = H.spy()
 	local packets = { ClaimDaily = {} :: { [string]: any } }
 	local service = H.load("src/server/Features/Daily/DailyRewardService.luau", {
@@ -20,16 +19,16 @@ local function setup()
 					Packets = packets,
 				},
 			},
+			Utils = { Day = require("../../../src/shared/Utils/Day") },
 		},
 	}, { os = clock.os })
 	service:Init({
 		DataService = H.dataService(data),
-		NotificationService = notifications,
 		TelemetryService = telemetry,
 		AchievementService = H.spy(),
 	})
 	service:Start()
-	return service, data, clock, notifications, telemetry, packets
+	return service, data, clock, telemetry, packets
 end
 
 local function calls(spy, method: string): { { any } }
@@ -43,11 +42,10 @@ local function calls(spy, method: string): { { any } }
 end
 
 do
-	local service, data, _, notifications, telemetry = setup()
+	local service, data, _, telemetry = setup()
 	local claimed, coins = service:Claim(H.player())
 	assert(claimed and coins == 5, "the first claim pays day 1")
 	assert(data.Cash == 5 and data.Daily.Streak == 1 and data.Daily.LastClaimDay == 100)
-	assert(#notifications.Calls == 1 and notifications.Calls[1].Method == "Send")
 	local reported = calls(telemetry, "Custom")
 	assert(
 		#reported == 1 and reported[1][2] == "DailyClaimed" and reported[1][3] == 1,
@@ -59,7 +57,7 @@ end
 
 do
 	-- The client request goes through the same validated claim; a refused claim reports nothing.
-	local _, data, _, _, telemetry, packets = setup()
+	local _, data, _, telemetry, packets = setup()
 	local claim = packets.ClaimDaily.OnServerInvoke
 	assert(type(claim) == "function", "ClaimDaily bound in Start")
 	assert(claim(H.player()))

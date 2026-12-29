@@ -66,7 +66,7 @@ function Primitives.Frame(kit: string): Frame
 	return gui("Frame", kit)
 end
 
--- A solid colour frame (scrim).
+-- A solid colour frame.
 function Primitives.Fill(colour: Color3, transparency: number, kit: string): Frame
 	local frame: Frame = gui("Frame", kit)
 	frame.BackgroundColor3 = colour
@@ -270,7 +270,7 @@ function Primitives.Art(art: Types.Art, kit: string): ImageLabel
 end
 
 -- An icon that casts a shadow, in a square or any frame it fits in: move and size the frame, change it with Set.
-export type Lifted = { Frame: Frame, Icon: ImageLabel, Set: (name: string, tint: Color3?) -> () }
+export type Lifted = { Frame: Frame, Set: (name: string, tint: Color3?) -> () }
 function Primitives.Lifted(kit: string): Lifted
 	local frame: Frame = gui("Frame", kit)
 	frame.Name = "Art"
@@ -287,7 +287,6 @@ function Primitives.Lifted(kit: string): Lifted
 	icon.Parent = frame
 	return {
 		Frame = frame,
-		Icon = icon,
 		Set = function(name: string, tint: Color3?)
 			local id = Primitives.IconId(name)
 			icon.Image, shadow.Image = id, id

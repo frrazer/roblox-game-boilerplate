@@ -5,14 +5,15 @@ state and ask to claim.
 
 ## What the player sees
 
-Both are tabs of the Rewards menu (`Config/Menus`), each a page of rows.
+Both are tabs of the Rewards menu (`Config/Menus`).
 
 - **Daily** (`src/client/Features/Daily/Page.luau`): the menu opens by itself on this tab once per session when a
-  reward is waiting, and flags `!` on the HUD key and the tab. A `Streak` row holding the `Claim` key when ready, then
-  one row per day of the config (`Day1`..`Day7`): claimed days have a check, today a gift, later days a lock.
-- **Quests** (`src/client/Features/Quests/Page.luau`): the `Reset` row counts down to the next midnight UTC, then one
-  row per quest (`Quest<Id>`): its title, `progress/goal` and reward, and a `Claim` key lit only when the quest is
-  done; a claimed quest's key reads `Done`. The badge counts the rewards waiting.
+  reward is waiting, and puts a red dot on the HUD key and the tab. One card per day of the config (`Day1`..`Day7`),
+  the last the big prize: claimed days have a check, today is put forward, later days have a lock. Today's `Claim` key
+  is in the footer.
+- **Quests** (`src/client/Features/Quests/Page.luau`): one row per quest (`Quest<Id>`): its title, progress and reward,
+  and a `Claim` key once it is done; a claimed quest reads `Done`. The footer counts down to the next midnight UTC. A
+  red dot says a reward waits. The `Daily` quest exists only in a game that keeps the Daily feature.
 
 ## Files
 
@@ -21,7 +22,8 @@ Both are tabs of the Rewards menu (`Config/Menus`), each a page of rows.
 | Daily streak rules (pure, shared) | `src/shared/Features/Daily/Rules.luau` |
 | Daily reward amounts | `src/shared/Features/Daily/Config.luau` (`Rewards`) |
 | Daily reward authority | `src/server/Features/Daily/DailyRewardService.luau` (`ClaimDaily`) |
-| Quest rules (pure, shared): day, progress, completion, claim, view | `src/shared/Features/Quests/Rules.luau` |
+| The UTC day both change on, and its countdown (core) | `src/shared/Utils/Day.luau` |
+| Quest rules (pure, shared): progress, completion, claim, view | `src/shared/Features/Quests/Rules.luau` |
 | Quest list | `src/shared/Features/Quests/Config.luau` |
 | Quest authority | `src/server/Features/Quests/QuestService.luau` (`ClaimQuest`) |
 | Saved state | each feature's server `Data.luau`: `PlayerData.Daily` (`LastClaimDay`, `Streak`), `PlayerData.Quests` (`Day`, `Progress`, `Claimed`) |

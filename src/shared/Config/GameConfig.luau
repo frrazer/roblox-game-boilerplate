@@ -7,8 +7,6 @@ return table.freeze({
 		Value = 1,
 		RespawnSeconds = 10,
 	}),
-	-- Default character speed; equipped items may raise it (Features/Inventory/Catalog).
-	WalkSpeed = 16,
 	-- Extra coin share for Roblox Premium members (also raises Premium engagement payouts).
 	PremiumBonus = 0.1,
 })

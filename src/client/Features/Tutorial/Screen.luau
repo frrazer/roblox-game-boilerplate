@@ -1,7 +1,6 @@
 --!strict
 
--- The first-minute tutorial (docs/features/tutorial.md) on the kit's Guide: the current step's card low on the
--- screen and a gold arrow at the key to tap (a Hud key, or the Equip key once Items is open), plus a gold beam
+-- The first-minute tutorial (docs/features/tutorial.md) on the kit's Guide: the current step's card and a gold arrow at the key to tap (a Hud key, or the Equip key once Items is open), plus a gold beam
 -- from the character to the nearest coin on the coin step. The server decides the step (TutorialService, the
 -- TutorialStep player attribute); this screen only shows it. The card steps aside while a menu or a toast is up.
 local CollectionService = game:GetService("CollectionService")
@@ -56,7 +55,7 @@ return function(context: Types.Context): Types.Screen
 	local guide = trove:Add(UI.Guide.new({ Root = root }))
 	trove:Add(root)
 	local beam = trove:Extend()
-	local beaming = false
+	local beamFrom: BasePart?, beamAt: BasePart? = nil, nil
 
 	local function current(): Tutorial.Step?
 		local id = player:GetAttribute(ATTRIBUTE)
@@ -113,7 +112,8 @@ return function(context: Types.Context): Types.Screen
 		return hudKeys(step.Target)
 	end
 
-	local function beamToCoins()
+	-- Built on the character and the coin, and again when either changes: a respawn destroys what it held.
+	local function beamTo(rootPart: BasePart, coin: BasePart)
 		local attachment0 = beam:Add(Instance.new("Attachment"))
 		local attachment1 = beam:Add(Instance.new("Attachment"))
 		local line = beam:Add(Instance.new("Beam"))
@@ -125,19 +125,24 @@ return function(context: Types.Context): Types.Screen
 		line.Color = ColorSequence.new(UI.Theme.World.GuideBeam)
 		line.Transparency = NumberSequence.new(0.2)
 		line.LightEmission = 0.6
-		return function()
-			local rootPart = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local coin = if rootPart and rootPart:IsA("BasePart") then nearestCoin(rootPart.Position) else nil
+		attachment0.Parent = rootPart
+		attachment1.Parent = coin
+		line.Parent = rootPart
+	end
+	local function aimBeam(wanted: boolean)
+		local found = if wanted and player.Character
+			then player.Character:FindFirstChild("HumanoidRootPart")
+			else nil
+		local rootPart = if found and found:IsA("BasePart") then found else nil
+		local coin = if rootPart then nearestCoin(rootPart.Position) else nil
+		if rootPart ~= beamFrom or coin ~= beamAt then
+			beamFrom, beamAt = rootPart, coin
+			beam:Clean()
 			if rootPart and coin then
-				attachment0.Parent = rootPart
-				attachment1.Parent = coin
-				line.Parent = rootPart
-			else
-				line.Parent = nil
+				beamTo(rootPart, coin)
 			end
 		end
 	end
-	local aimBeam: (() -> ())? = nil
 
 	local function refresh()
 		local step = current()
@@ -155,15 +160,7 @@ return function(context: Types.Context): Types.Screen
 		else
 			guide:Point(nil)
 		end
-		local wantBeam = step ~= nil and step.Id == COIN_STEP
-		if wantBeam ~= beaming then
-			beaming = wantBeam
-			beam:Clean()
-			aimBeam = if wantBeam then beamToCoins() else nil
-		end
-		if aimBeam then
-			aimBeam()
-		end
+		aimBeam(step ~= nil and step.Id == COIN_STEP)
 	end
 
 	trove:Connect(player:GetAttributeChangedSignal(ATTRIBUTE), refresh)

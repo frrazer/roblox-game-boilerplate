@@ -20,7 +20,7 @@ local function shop(cash: number?)
 				Inventory = { Catalog = ShopCatalog },
 				Shop = { Config = { DealDiscount = 0.3 }, DailyDeal = DailyDeal, Packets = packets },
 			},
-			Utils = { RateLimit = RateLimit },
+			Utils = { Day = require("../../../src/shared/Utils/Day"), RateLimit = RateLimit },
 		},
 	}, { os = clock.os, script = { Purchasing = Purchasing } })
 	service:Init({

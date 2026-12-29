@@ -19,7 +19,7 @@ return function(context: Types.Context): Types.Page
 		Menu = "Leaderboard",
 		Dense = true,
 		Status = function(): UI.Status
-			return { Icon = "Trophy", Text = `Top {Config.Size}`, Note = "Earn coins to climb" }
+			return { Icon = "Trophy", Text = `Top {Config.Size}`, Note = Config.Hint }
 		end,
 		Rows = function(): { UI.RowProps }
 			local rank = player:GetAttribute("LeaderboardRank")
@@ -32,7 +32,7 @@ return function(context: Types.Context): Types.Page
 						then `You are #{rank}`
 						else `Not in the top {Config.Size} yet`,
 					Value = if type(own) == "number" then abbreviate(own) else "...",
-					ValueIcon = "Coin",
+					ValueIcon = Config.Icon,
 				},
 			}
 			for index, row in Published.Read() do
@@ -43,7 +43,7 @@ return function(context: Types.Context): Types.Page
 						Icon = MEDALS[row.Rank],
 						Title = `#{row.Rank}  {row.Name}{if row.UserId == player.UserId then " (you)" else ""}`,
 						Value = abbreviate(row.Value),
-						ValueIcon = "Coin",
+						ValueIcon = Config.Icon,
 					} :: UI.RowProps
 				)
 			end

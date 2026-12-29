@@ -27,7 +27,7 @@ keys that change it:
   `DataService:Set`, so it is saved with the profile. `SetSetting` is rate-limited by Packet on the server (10 per
   second per player) before the handler runs.
 - The row redraws from the replicated value, never optimistically: what it shows is what the server stored.
-  Before the data loads its keys are disabled.
+  Before the data loads it reads `...` and has no keys.
 - Opening Settings goes through `UIController:Open`, which sends `ScreenOpened` to `TelemetryService`
   (every `Config/Menus` name is allowed): `[Analytics] screen Settings` in Studio.
 

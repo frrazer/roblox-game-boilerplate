@@ -41,7 +41,7 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 ## Coins
 
 - **What:** tagged `Coin` parts in `assets/world/Coins.model.json`. Touching one on the server pays coins and hides it for `RespawnSeconds`.
-- **Payout:** `src/shared/Utils/CoinReward.luau` (pure, tested): `Value` × 2 with the `DoubleCoins` pass × (1 + 10% per friend in the server, max 3, + `PremiumBonus` for Roblox Premium). The fractional part becomes a chance of one extra coin.
+- **Payout:** `src/shared/Utils/CoinReward.luau` (pure, tested): `Value` × 2 with the `DoubleCoins` pass × (1 + the friend bonus, `CommunityService:FriendBonus`, + `PremiumBonus` for Roblox Premium). The fractional part becomes a chance of one extra coin.
 - **Also triggers:** economy analytics (`Gameplay`), onboarding funnel `FirstCoin`, tutorial step `FirstCoin`.
 - **Test:** walk into a coin; `/pass DoubleCoins` then pick one up for 2.
 
@@ -65,8 +65,8 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 ## Inventory
 
-- **What:** the Inventory menu: the player's pets first (see [Pets](#pets)), then owned shop items with Equip / Equipped. One item is equipped at a time and saved (`Equipped`, `""` for none).
-- **Server:** `InventoryService` (`Equip` packet, `Equipping.luau` pure). It mirrors the item as the `Equipped` player attribute and applies `Effect` on every spawn. `Effect.WalkSpeed` is the example (Speed Boots → 24, default `GameConfig.WalkSpeed` in the core).
+- **What:** the Inventory menu: the player's pets first (see [Pets](#pets)), then the shop items: owned ones with Wear / Take off, the others locked with Open Shop. One item is worn at a time and saved (`Equipped`, `""` for none).
+- **Server:** `InventoryService` (`Equip` packet, `Equipping.luau` pure). It mirrors the item as the `Equipped` player attribute and applies `Effect` on every spawn. `Effect.WalkSpeed` is the example (Speed Boots → 24, otherwise the place's `StarterPlayer.CharacterWalkSpeed`).
 - **Add an effect:** add a field to `Effect` in the catalog type and apply it in `InventoryService.apply`. Visual accessories are not included.
 - **Test:** `/unlock`, open Inventory, equip Speed Boots, check `Humanoid.WalkSpeed`.
 
@@ -80,7 +80,7 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 ## Daily reward
 
-- **What:** the Daily tab of Rewards; the menu opens by itself on it when a reward is waiting. A streak row with the Claim key, then one calendar row per day (claimed with a check, today with a gift, later days locked). It pays `Config.Rewards[day]`. Missing a day restarts the streak.
+- **What:** the Daily tab of Rewards; the menu opens by itself on it when a reward is waiting. One card per day (claimed ones checked, today put forward, later ones locked), the last the big prize; the Claim key is in the footer. It pays `Config.Rewards[day]`. Missing a day restarts the streak.
 - **Server:** `DailyRewardService` (`ClaimDaily`, server clock, `Rules.luau` pure). It also awards badge `Streak7` at 7 days and reports `DailyClaimed`.
 - **Test:** `/daily` makes it claimable again with the streak continuing. Headless: `tests/Features/Daily/daily-reward-service.luau`; scenario `daily`. Details: [features/daily-and-quests.md](features/daily-and-quests.md).
 
@@ -139,13 +139,13 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 ## Settings and sound
 
-- **Settings:** the Settings menu, one row per setting with one `Change` key: Music and Effects step Off, 25%, 50%, 75%, 100% and wrap; Graphics High / Low (Low: no global shadows or Lighting post-effects); Reduce motion Off / On (kit motion lands at once). All go through `SetSetting` and `PlayerData.CleanSetting` and are saved in `PlayerData.Settings`; toggles are 0 or 1 and applied by `SettingsController`. The key shows the server's stored value, never an optimistic one. Details: [features/settings.md](features/settings.md); scenario `settings`.
+- **Settings:** the Settings menu, two tabs, Audio and Display, one row per setting. Music and Effects have a less and a more key, by 25%; Graphics (High, Low: no global shadows or Lighting post-effects) and Reduce motion (Off, On: kit motion lands at once) have one key per option. All go through `SetSetting` and `PlayerData.CleanSetting` and are saved in `PlayerData.Settings`; toggles are 0 or 1 and applied by `SettingsController`. The row shows the server's stored value, never an optimistic one. Details: [features/settings.md](features/settings.md); scenario `settings`.
 - **Sound:** `SoundController` plays `Sounds.Music` in a loop and `PlaySfx(name)` for Click, Coin, Purchase, Reward, Error and Open. Two SoundGroups follow the saved volumes.
 - **Sound ids:** Creator Store audio verified in Studio (`IsLoaded`, measured length) with the `roblox-sfx` skill; licences are in `assets/catalog.json`. Never invent ids; empty ids are silent.
 
 ## Notifications
 
-`NotificationService:Send(player, text, kind?)` on the server, `context.Notify(text, kind?)` in pages. The kind is its colour and icon (`Theme.Notice`): `Info` (default), `Good`, `Reward`, `Win`, `Bad`; the answer to a page's `Request` picks its own. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toast`, pure); one at a time, those that come together follow each other (1.4 s each while others wait, 3 waiting at most). Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
+`NotificationService:Send(player, text, kind?)` on the server, `context.Notify(text, kind?)` in pages. The kind is its colour and icon (`Theme.Notice`): `Info` (default), `Good`, `Reward`, `Win`, `Bad`; the answer to a page's `Request` picks its own. The result of something the player asked for in a menu is told by the page (the `reply` of `Request`), never by the service too; services send what nobody asked for. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toast`, pure); one at a time, those that come together follow each other (1.4 s each while others wait, 3 waiting at most). Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
 
 ## Loading screen
 
@@ -202,9 +202,9 @@ Roblox Premium members get `GameConfig.PremiumBonus` (+10%) on coins, and Roblox
 | `/kick <player> [reason]` | remove from this server |
 | `/ban <player> <30m\|12h\|7d\|perm> [reason]` | Roblox ban for the whole universe (`Players:BanAsync`, alt accounts included) |
 | `/unban <userId>` | lift a ban |
-| `/announce <text>` | toast to everyone in the server |
+| `/announce <text>` | toast to everyone in the server, filtered by Roblox, once a minute per admin |
 
-- Players are matched by name or display name, or a unique prefix (`Moderation.luau`, tested). Actions are printed to the server log.
+- Players are matched by exact username first, then by a display name or a prefix only one player has (`Moderation.luau`, tested). Actions are printed to the server log.
 - **Live only:** bans need a published game; Roblox shows the ban reason to the player.
 
 ## Error reporting
@@ -213,7 +213,7 @@ Roblox Premium members get `GameConfig.PremiumBonus` (+10%) on coins, and Roblox
 
 ## Soft shutdown
 
-When Roblox shuts servers down for an update, `ShutdownService` shows "Updating the game" and teleports everyone (if teleports are disabled, as in moderation shutdowns, the server just closes) to a temporary reserved server, which sends them back to a fresh public server after 8 seconds, instead of disconnecting them. Data is saved by the normal leave path. Studio, empty servers and private or reserved servers (VIP servers, matches) close normally. Live only: test by publishing an update to the test universe while connected.
+When Roblox shuts servers down for an update, `ShutdownService` shows "Updating the game" and teleports everyone (if teleports are disabled, as in moderation shutdowns, the server just closes) to a temporary reserved server, which sends them back to a fresh public server after 8 seconds (tried again every 15 while someone is still there), instead of disconnecting them. Data is saved by the normal leave path. Studio, empty servers and private or reserved servers (VIP servers, matches) close normally. Live only: test by publishing an update to the test universe while connected.
 
 ## Studio test commands
 
@@ -235,7 +235,7 @@ Agents type them through `user_keyboard_input`. If synthetic chat input does not
 
 ## Illustrated art kits
 
-The images in `assets/source/ui/{shop,promo,social,icons,plates}/` (`manifest.json` and `roblox-ids.json` per kit) are where `Theme.Icon`, the loading screen and the world board get their art. `assets/source/ui/shop/build_ui.py` generates `assets/world/Leaderboard.model.json` and `src/first/LoadingImages.luau`: edit the builder, never the outputs. `pnpm run check` fails if a model uses an image id no kit records. Menus need no art work: the kit draws them from `Theme.Art` ([design-system.md](design-system.md)).
+The images in `assets/source/ui/{shop,social,icons,plates}/` (`manifest.json` and `roblox-ids.json` per kit) are where `Theme.Icon`, the loading screen and the world board get their art. `assets/source/ui/shop/build_ui.py` generates `assets/world/Leaderboard.model.json` and `src/first/LoadingImages.luau`: edit the builder, never the outputs. `pnpm run check` fails if a model uses an image id no kit records. Menus need no art work: the kit draws them from `Theme.Art` ([design-system.md](design-system.md)).
 
 ## What only a published game can prove
 

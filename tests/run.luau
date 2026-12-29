@@ -6,6 +6,7 @@ local PlayerData = require("../src/server/Data/PlayerData")
 local RateLimit = require("../src/shared/Utils/RateLimit")
 local Commands = require("../src/server/Utils/ChatCommands")
 local CoinReward = require("../src/shared/Utils/CoinReward")
+local Day = require("../src/shared/Utils/Day")
 local Abbreviate = require("../src/shared/Utils/Abbreviate")
 local Locale = require("../src/shared/Utils/Locale")
 
@@ -63,15 +64,19 @@ assert(PlayerData.CleanSetting("MusicVolume", 0.37) == 0.37 and PlayerData.Clean
 assert(PlayerData.Validate({ Redeemed = { Code_WELCOME = true } }))
 assert(not PlayerData.Validate({ Redeemed = { Code_X = 1 } }))
 -- Coin payout with friend and Premium bonus
-local community = { FriendBonus = 0.1, MaxFriends = 3 }
-assert(CoinReward.Bonus(CoinReward.FriendBonus(0, community), false, 0.1) == 0)
-assert(math.abs(CoinReward.Bonus(CoinReward.FriendBonus(9, community), true, 0.1) - 0.4) < 1e-9)
-assert(CoinReward.FriendBonus(-2, community) == 0 and CoinReward.Bonus(0, true, 0.1) == 0.1)
+assert(CoinReward.Bonus(0, false, 0.1) == 0)
+assert(math.abs(CoinReward.Bonus(0.3, true, 0.1) - 0.4) < 1e-9)
+assert(CoinReward.Bonus(0, true, 0.1) == 0.1)
 assert(CoinReward.Amount(1, 1, 0, 0) == 1)
 assert(CoinReward.Amount(1, 2, 0, 0.99) == 2)
 assert(CoinReward.Amount(1, 1, 0.1, 0.05) == 2)
 assert(CoinReward.Amount(1, 1, 0.1, 0.5) == 1)
 assert(CoinReward.Amount(10, 1, 0.3, 0.99) == 13)
+
+-- The UTC day
+assert(Day.Today(86400 * 7) == 7 and Day.Today(86400 * 8 - 1) == 7)
+assert(Day.SecondsLeft(86400 * 7) == 86400 and Day.SecondsLeft(86400 * 8 - 1) == 1)
+assert(Day.Clock(5 * 3600 + 9 * 60 + 7) == "05:09:07")
 
 -- Formatting
 assert(

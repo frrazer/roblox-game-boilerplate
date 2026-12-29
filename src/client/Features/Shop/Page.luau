@@ -8,6 +8,7 @@ local Catalog = require(ReplicatedStorage.Features.Inventory.Catalog)
 local Config = require(ReplicatedStorage.Features.Shop.Config)
 local DailyDeal = require(ReplicatedStorage.Features.Shop.DailyDeal)
 local Packets = require(ReplicatedStorage.Features.Shop.Packets)
+local Day = require(ReplicatedStorage.Utils.Day)
 local UI = require(script.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
@@ -22,16 +23,12 @@ local MESSAGES: { [string]: string } = {
 	TooFast = "One moment, then try again.",
 }
 
-local function clock(seconds: number): string
-	return string.format("%02d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
-end
-
 return function(context: Types.Context): Types.Page
 	local player = Players.LocalPlayer
 	local seen = false
 
 	local function today(): number
-		return DailyDeal.Today(workspace:GetServerTimeNow())
+		return Day.Today(workspace:GetServerTimeNow())
 	end
 	local function buy(item: Catalog.Item, price: number)
 		context.Request(function()
@@ -76,7 +73,7 @@ return function(context: Types.Context): Types.Page
 				local price = DailyDeal.Price(item, today(), Catalog.Items, Config.DealDiscount)
 				local missing = price - coins
 				local onSale = item.Id == deal and not owned
-				local left = clock(DailyDeal.SecondsLeft(workspace:GetServerTimeNow()))
+				local left = Day.Clock(Day.SecondsLeft(workspace:GetServerTimeNow()))
 				table.insert(
 					cards,
 					-- The deal leads.

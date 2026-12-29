@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Features.Daily.Config)
 local Packets = require(ReplicatedStorage.Features.Daily.Packets)
 local Rules = require(ReplicatedStorage.Features.Daily.Rules)
 local Locale = require(ReplicatedStorage.Utils.Locale)
+local Day = require(ReplicatedStorage.Utils.Day)
 local UI = require(script.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
@@ -17,17 +18,21 @@ return function(context: Types.Context): Types.Page
 		if type(state) ~= "table" then
 			return nil, false, 0, 0
 		end
-		return state, Rules.Evaluate(state, Rules.Today(workspace:GetServerTimeNow()), Config.Rewards)
+		return state, Rules.Evaluate(state, Day.Today(workspace:GetServerTimeNow()), Config.Rewards)
 	end
 	local function claimable(): boolean
 		local _, ready = evaluate()
 		return ready
 	end
 	local function claim()
+		local _, _, streak = evaluate()
 		context.Request(function()
 			return Packets.ClaimDaily:Fire()
-		end, function(ok: boolean)
-			return nil, if ok then "Reward" else nil
+		end, function(ok: boolean, coins: any)
+			if ok then
+				return `Day {streak} reward: +{coins} coins`, "Reward"
+			end
+			return nil, nil
 		end)
 	end
 

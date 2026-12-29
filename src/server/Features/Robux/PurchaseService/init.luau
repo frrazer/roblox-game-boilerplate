@@ -6,6 +6,8 @@ local Products = require(script.Products)
 
 local PurchaseService = { Name = "PurchaseService", Dependencies = { "DataService", "TelemetryService" } }
 local registry: { [string]: any } = {}
+local closing = false
+
 -- Roblox may deliver a receipt more than once, on any server, concurrently: the grant runs only for a PurchaseId
 -- the profile has not recorded, the id is recorded right after the grant (no yield between), and PurchaseGranted
 -- is returned only once a save holds both.
@@ -23,6 +25,12 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local dataService = registry.DataService
 	local data = player and dataService:GetData(player)
+	-- A pending receipt comes back as the player joins, before their data: a refusal then would last until their next
+	-- purchase or visit. A player whose data fails to load is kicked, which ends the wait.
+	while player and not data and not closing and player.Parent == Players do
+		task.wait(0.2)
+		data = dataService:GetData(player)
+	end
 	if not player or not data then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -67,7 +75,9 @@ function PurchaseService.Start(_self: any)
 end
 
 function PurchaseService.Destroy(_self: any)
-	MarketplaceService.ProcessReceipt = nil :: any
+	-- The callback stays: players may still buy while the server closes, and without one Roblox would take the receipt as
+	-- handled. DataService has no data any more, so it is refused and comes back on the next server.
+	closing = true
 end
 
 return PurchaseService

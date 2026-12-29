@@ -6,19 +6,7 @@ export type Quest = { Id: string, Kind: string, Goal: number, Reward: number, Ti
 export type State = { Day: number, Progress: { [string]: number }, Claimed: { [string]: boolean } }
 export type Entry = { Quest: Quest, Progress: number, Goal: number, Done: boolean, Claimed: boolean }
 
-local DAY = 86400
-
 local DailyQuests = {}
-
--- UTC day number; the server passes os.time(), the client workspace:GetServerTimeNow().
-function DailyQuests.Today(unixSeconds: number): number
-	return unixSeconds // DAY
-end
-
--- Seconds until the next daily reset.
-function DailyQuests.SecondsLeft(unixSeconds: number): number
-	return DAY - unixSeconds % DAY
-end
 
 -- Today's state: the saved one if it is from today, else a fresh one.
 function DailyQuests.Current(state: State?, today: number): State
