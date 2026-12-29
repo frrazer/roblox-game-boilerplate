@@ -187,20 +187,25 @@ function H.overlaps(a, b)
 	return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
 end
 
-function H.inside(object, box)
+-- `side`: how far past the box's sides it may go (none by default).
+function H.inside(object, box, side)
+	local reach = (side or 0) + 0.5
 	local at, size, low, room =
 		object.AbsolutePosition, object.AbsoluteSize, box.AbsolutePosition, box.AbsoluteSize
-	return at.X >= low.X - 0.5
+	return at.X >= low.X - reach
 		and at.Y >= low.Y - 0.5
-		and at.X + size.X <= low.X + room.X + 0.5
+		and at.X + size.X <= low.X + room.X + reach
 		and at.Y + size.Y <= low.Y + room.Y + 0.5
 end
 
--- A key a thumb can use: 44 px or more both ways, inside `box`, clear of the touch controls.
+-- A key a thumb can use: 44 px or more both ways, inside `box`, clear of the touch controls. A phone's
+-- HUD keys may take the inner half of the inset beside it: they are above the notch (Layout.Keys).
 function H.checkKey(key, box)
 	local size = key.AbsoluteSize
 	H.check(size.X >= 44 and size.Y >= 44, `{key.Name} is {size.X} x {size.Y} px, under a thumb target`)
-	H.check(H.inside(key, box), `{key.Name} leaves {box.Name}`)
+	local inset = game:GetService("GuiService"):GetInsetArea(Enum.ScreenInsets.None).Width
+		- box.AbsoluteSize.X
+	H.check(H.inside(key, box, if H.isPhone() then inset / 4 else 0), `{key.Name} leaves {box.Name}`)
 	for _, control in H.touchControls() do
 		H.check(not H.overlaps(key, control), `{key.Name} under the touch {control.Name}`)
 	end

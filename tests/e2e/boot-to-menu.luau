@@ -73,7 +73,7 @@ do
 	local menu
 	do
 		-- The kit main menu (src/client/UI, docs/design-system.md): every key a thumb target (>= 44 px both ways),
-		-- inside the Hud's safe area (never under the notch or top bar) and clear of the touch Jump button and
+		-- inside the Hud's safe area (a phone's may reach beside it, above the notch) and clear of the touch Jump button and
 		-- thumbstick. Rectangles are AbsolutePosition/AbsoluteSize, one coordinate space for every ScreenGui.
 		local gui = H.player().PlayerGui
 		local hud = gui:FindFirstChild("Hud")
@@ -92,7 +92,10 @@ do
 		local expected = if listed == "" then 0 else #string.split(listed, ",")
 		H.check(#keys >= expected, `only {#keys} of {expected} menu keys shown`)
 		local cash = hud:FindFirstChild("CashDisplay", true)
-		H.check(cash and H.inside(cash, hud.Parent.Notifications), "coin counter leaves the safe area")
+		H.check(
+			cash and H.inside(cash, hud.Parent.Notifications, if H.isPhone() then 16 else 0),
+			"coin counter leaves the safe area"
+		)
 		for _, control in controls do
 			H.check(not H.overlaps(cash, control), `coin counter under the touch {control.Name}`)
 		end

@@ -145,7 +145,7 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 ## Notifications
 
-`NotificationService:Send(player, text, kind?)` on the server, `context.Notify(text, kind?)` in pages. The kind is its colour and icon (`Theme.Notice`): `Info` (default), `Good`, `Reward`, `Win`, `Bad`; the answer to a page's `Request` picks its own. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` stack for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toasts`, pure); at most 3 at once, 2 on a small phone. Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
+`NotificationService:Send(player, text, kind?)` on the server, `context.Notify(text, kind?)` in pages. The kind is its colour and icon (`Theme.Notice`): `Info` (default), `Good`, `Reward`, `Win`, `Bad`; the answer to a page's `Request` picks its own. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toast`, pure); one at a time, those that come together follow each other (1.4 s each while others wait, 3 waiting at most). Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
 
 ## Loading screen
 

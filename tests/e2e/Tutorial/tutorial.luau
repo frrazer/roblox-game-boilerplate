@@ -251,7 +251,7 @@ do
 		return not menu.Enabled
 	end)
 	local screen = gui.Tutorial
-	local pointer = H.waitFor("card and arrow for the shop", 5, function()
+	local pointer = H.waitFor("card and arrow for the shop, after the notifications", 10, function()
 		local card = screen:FindFirstChild("GuideCard", true)
 		local title = card and card:FindFirstChild("Title", true)
 		local found = screen:FindFirstChild("GuidePointer", true)

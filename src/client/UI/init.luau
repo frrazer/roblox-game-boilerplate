@@ -33,6 +33,7 @@ export type RowProps = Types.RowProps
 export type Shell = Types.Shell
 export type Status = Types.Status
 export type Tab = Types.Tab
+export type Toast = Types.Toast
 export type Toasts = Types.Toasts
 export type Variant = Types.Variant
 

@@ -1,0 +1,108 @@
+{
+  "round": "notifications-2026-12-29",
+  "createdAt": "2026-12-29T13:38:40.566Z",
+  "source": "manual",
+  "collection": "answers",
+  "capabilities": {
+    "db": {}
+  },
+  "artifactUrl": "https://claude.ai/artifact/DcKvg1Y3S5XGneR6uEB8ek",
+  "themeHash": "04c71a865f2543750288262ca8625f17d3c04ccb01584d2d0db4cf03f18b9f76",
+  "screens": [
+    {
+      "screen": "ecran-de-jeu",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T13-23-08-358Z/hud-phone-hud.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~ecran-de-jeu~phone",
+          "sha256": "0a0c231dd18c3f6931abbe9c19bc4b4dd5dd3ca762577f493cb9792dbdfd5fa0",
+          "bytes": 487982,
+          "embeddedBytes": 487982,
+          "resized": false
+        },
+        {
+          "device": "android",
+          "path": "qa/runs/2026-12-29T13-23-08-358Z/hud-android-hud.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~ecran-de-jeu~android",
+          "sha256": "2f8164a980faa4d28a27442703b7539383ca2a4dfb6a50e35e44a69d91b9b5f6",
+          "bytes": 410257,
+          "embeddedBytes": 410257,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "notification-longue",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T13-23-08-358Z/notifications-phone-toasts.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~notification-longue~phone",
+          "sha256": "f9fd3f22c6aa282ab92f0ca44cb3a79ac7cdc8fc9821fe810db253ccedd0be37",
+          "bytes": 508136,
+          "embeddedBytes": 508136,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T13-23-08-358Z/notifications-pc-toasts.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~notification-longue~pc",
+          "sha256": "64b3b34a12a2df03acb4d2e76263e108959342afd2886d0f14bb1b03974533b2",
+          "bytes": 2429505,
+          "embeddedBytes": 325611,
+          "resized": true
+        }
+      ]
+    },
+    {
+      "screen": "notification-dans-un-menu",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T13-23-08-358Z/daily-phone-claimed.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~notification-dans-un-menu~phone",
+          "sha256": "023b20347d7218852e2fd0b7d968f688f5eebb856899912dcef48e9a14721cf5",
+          "bytes": 370509,
+          "embeddedBytes": 370509,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "tutoriel",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T13-36-57-347Z/tutorial-phone-tutorial-move.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~tutoriel~phone",
+          "sha256": "e2258bbbab77096216e09dc515111f8da592ea9d464ad9f7c6fdfe90ea92b2a7",
+          "bytes": 489929,
+          "embeddedBytes": 489929,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "tutoriel-boutique",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T13-36-57-347Z/tutorial-phone-tutorial-shop.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29~tutoriel-boutique~phone",
+          "sha256": "9d6776df5df54012673ea3f81e7b737fc30f039a80936c3f39b5eb40a14ea263",
+          "bytes": 495079,
+          "embeddedBytes": 495079,
+          "resized": false
+        }
+      ]
+    }
+  ]
+}

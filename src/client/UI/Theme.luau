@@ -185,10 +185,10 @@ return table.freeze({
 		Display = 48, -- a value pill's height
 		DisplayWidth = 184,
 		DisplayIcon = 56, -- hangs over the pill's left end
-		Guide = 88, -- the tutorial card's height
+		Guide = 60, -- the tutorial card's height
 		Pointer = 56, -- its arrow
-		Toast = Vector2.new(560, 70), -- the widest a toast or the tutorial card gets, and a toast's height
-		NoticeBlock = 84, -- the width of the block that holds their icon
+		Toast = Vector2.new(440, 52), -- the widest a toast or the tutorial card gets, and a toast's height
+		NoticeBlock = 56, -- the width of the block that holds their icon
 		RowIcon = 112, -- the widest a row's icon block gets
 		RowValue = 160, -- a row's trailing value ("+40", "Done")
 		Bar = 32, -- a progress bar's height

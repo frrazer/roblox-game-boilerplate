@@ -15,9 +15,10 @@ local Types = require(script.Parent.Types)
 
 local Scale = {}
 
+-- The whole screen, notch included (Camera.ViewportSize leaves the notch out).
 local function screenPx(): Vector2
-	local camera = Workspace.CurrentCamera
-	return if camera then camera.ViewportSize else Vector2.zero
+	local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	return Vector2.new(screen.Width, screen.Height)
 end
 
 -- The current fit of a mounted screen (its ScreenGui's safe-area size).

@@ -39,18 +39,18 @@ local function modifier<T>(class: string, parent: Instance, kit: string, name: s
 end
 
 -- A kit screen: inside the device safe area (never under the notch) on a Theme.Layer, and clear of the Roblox top bar
--- unless it is over the HUD: a menu's header and the notifications sit level with Roblox's own buttons, and a menu's colours reach the screen edges. With
+-- unless it is over the HUD: a menu's header and the notifications sit level with Roblox's own buttons, and a menu's
+-- colours reach the screen edges. With
 -- one full-size root Frame that carries the kit scale. The caller parents it.
 function Primitives.Screen(name: string, layer: number): (ScreenGui, Frame, UIScale)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
-	local modal = layer == Theme.Layer.Modal
 	gui.ScreenInsets = if layer > Theme.Layer.Hud
 		then Enum.ScreenInsets.DeviceSafeInsets
 		else Enum.ScreenInsets.CoreUISafeInsets
-	gui.ClipToDeviceSafeArea = not modal
+	gui.ClipToDeviceSafeArea = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = layer
 	gui:SetAttribute("Kit", "Screen")

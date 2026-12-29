@@ -33,20 +33,20 @@ on the kit (`docs/design-system.md`); notifications never cover the touch contro
   or `context.Notify(text, kind?)` on the client. Kinds (`Theme.Notice`, colour and icon): `Info` (default), `Good`,
   `Reward`, `Win`, `Bad`. The answer to a page's `Request` picks its own from its success and its sound.
 - `UIController/Screens/Notifications.luau` (core) mounts `Notifications` on `Theme.Layer.Toast` and shows each text with
-  the kit's `UI.Toasts` stack for 3 s, at most 3 at once. A toast is as wide as its words, on up to two lines, drops from
+  the kit's `UI.Toasts` for 3 s, one at a time: those that come together wait their turn (3 at most, the oldest is
+  dropped past that) and each shows for 1.4 s while others wait. A toast is as wide as its words, on up to two lines, drops from
   the screen's top edge and goes back up; it never takes taps.
-- **Placement** (`Layout.Toasts`, pure): at the very top, centred, level with Roblox's own buttons, newest lowest (under
-  the tutorial card while it shows), clear of the coin counter, the HUD keys and the touch controls. Past the screen's
-  capacity the oldest toast goes; with a menu open only the latest one shows, on its header.
+- **Placement** (`Layout.Toast`, pure): at the very top, centred, level with Roblox's own buttons; the tutorial card steps
+  aside meanwhile. With a menu open, on its header.
 
 ## Tests
 
 - Headless: `tests/Features/Leaderboard/leaderboard.luau` (every ranking rule, then the real service publishing ranks and each
-  player's `LeaderboardRank`); `tests/notifications.luau` (`Layout.Toasts` on the four `qa/devices.json`
+  player's `LeaderboardRank`); `tests/notifications.luau` (`Layout.Toast` on the four `qa/devices.json`
   profiles: inside the safe area, clear of the Jump button, the thumbstick frame, the HUD keys and the coin
-  counter, two-line readable text; then `UI.Toasts` built in Lune: newest lowest, oldest dropped, reflow).
+  counter, two-line readable text; then `UI.Toasts` built in Lune: one at a time; and the real screen: those that come together follow each other).
 - Studio, `--@ devices all`: `tests/e2e/Leaderboard/leaderboard.luau` (ranked board and own rank published, walks to the
   board and triggers its prompt, checks the Shell and the rows, capture `leaderboard`, `[Analytics] screen
-  Leaderboard`, closes) and `tests/e2e/notifications.luau` (three `/notify` toasts, measured against the real
+  Leaderboard`, closes) and `tests/e2e/notifications.luau` (three `/notify` sent together, shown in turn and measured against the real
   `TouchGui` Jump button and thumbstick frame, the Hud keys and the counter, capture `toasts`).
 - Live only: the cross-server board on a published test universe, real-device touch controls.

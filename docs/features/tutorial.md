@@ -44,7 +44,7 @@ mid-way resumes at the first open step on the next join (the pet is not given tw
 `Done`, as the `TutorialStep` player attribute; the screen only shows it.
 
 - **Card:** icon, title and hint, small, at the very top, centred (`Layout.Guide`). It steps aside while a menu
-  is open and for 3 s after a notification, so it never overlaps a menu or a toast.
+  is open and while notifications show, so it never overlaps a menu or a toast.
 - **Arrow:** a gold arrow placed by `Layout.Pointer` beside the step's key, on the first free side (left, below,
   above, right) clear of the other Hud keys, the coin counter, the card and the touch controls. A key boxed in by
   others (the phone's two-column key grid) gets the arrow on its own top-left corner, pointing in. Inside Items it

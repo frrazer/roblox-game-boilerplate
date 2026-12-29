@@ -34,6 +34,8 @@ function Layout.Fit(areaPx: Vector2, screenPx: Vector2, touch: boolean, corePx: 
 		S = s,
 		Area = areaPx / s,
 		Phone = areaPx.Y < Theme.Scale.Phone,
+		-- The same on both sides, as phones do it.
+		Inset = math.max(0, screenPx.X - areaPx.X) / 2 / s,
 		Touch = touch,
 		Jump = Layout.JumpPx(screenPx, touch) / s,
 		Core = (corePx or 0) / s,
@@ -87,27 +89,38 @@ local function block(count: number, key: Vector2, top: number, bottom: number, e
 	return positions
 end
 
--- The HUD keys. Tablet and PC: one block of Theme.Size.Key down the right edge above the Jump zone. Phone: keys
--- as small as their word allows (Layout.PhoneKey), the first half in a column hugging the right edge above the Jump button and the
--- rest in a column hugging the left edge above the thumbstick pad (Layout.Stick); a column too short for its
--- keys wraps into a second one beside it, so nothing sits in the middle of the screen. Returns each key's
--- top-left and the key size.
+-- How much of a phone's side inset its HUD keys may use. They stay in the upper part of the screen, above any notch or
+-- camera hole, which takes the outer half of the inset at mid height.
+local INSET = 0.42
+
+-- The left x of what hugs a phone's edge: `right` or left, `width` wide.
+local function edge(fit: Fit, width: number, right: boolean): number
+	local out = Theme.Space.S - fit.Inset * INSET
+	return if right then fit.Area.X - out - width else out
+end
+
+-- The HUD keys. Tablet and PC: one block of Theme.Size.Key down the right edge above the Jump zone. Phone: keys as small
+-- as their word allows (Layout.PhoneKey), out of the way of both thumbs: against the top corners, under Roblox's buttons
+-- on the left and the coin counter on the right, two side by side from the edge inwards, then a second line under them.
+-- The first half is on the right. Returns each key's top-left and the key size.
 function Layout.Keys(fit: Fit, count: number): ({ Vector2 }, Vector2)
 	local gap, margin = Theme.Hud.Gap, Theme.Hud.Margin
-	local function above(zone: number): number
-		return fit.Area.Y - margin - (if zone > 0 then zone + gap else 0)
-	end
 	if not fit.Phone then
 		local key = Theme.Size.Key
-		local right = fit.Area.X - margin - key.X
-		return block(count, key, margin, above(fit.Jump.Y), right, -(key.X + gap)), key
+		local bottom = fit.Area.Y - margin - (if fit.Jump.Y > 0 then fit.Jump.Y + gap else 0)
+		return block(count, key, margin, bottom, fit.Area.X - margin - key.X, -(key.X + gap)), key
 	end
 	local key = Layout.PhoneKey(fit)
-	local rightCount = math.ceil(count / 2)
-	local positions =
-		block(rightCount, key, margin, above(fit.Jump.Y), fit.Area.X - margin - key.X, -(key.X + gap))
-	for _, at in block(count - rightCount, key, margin, above(fit.Jump.Y), margin, key.X + gap) do
-		table.insert(positions, at)
+	local positions = {}
+	local half = math.ceil(count / 2)
+	for index = 1, count do
+		local right = index <= half
+		local place = (if right then index else index - half) - 1
+		local inward = place % 2 * (key.X + Theme.Space.S)
+		positions[index] = Vector2.new(
+			math.floor(edge(fit, key.X, right) + (if right then -inward else inward)),
+			Theme.Space.S + place // 2 * (key.Y + Theme.Space.M)
+		)
 	end
 	return positions, key
 end
@@ -116,7 +129,7 @@ end
 -- it is over the keys and the top centre stays free for notifications. Returns its top-left.
 function Layout.Top(fit: Fit, size: Vector2): Vector2
 	return Vector2.new(
-		math.floor(fit.Area.X - Theme.Hud.Margin - size.X),
+		math.floor(if fit.Phone then edge(fit, size.X, true) else fit.Area.X - Theme.Hud.Margin - size.X),
 		-fit.Bar + math.max(Theme.Space.XS, math.floor((fit.Bar - size.Y) / 2))
 	)
 end
@@ -237,61 +250,43 @@ function Layout.Stack(height: number, count: number, dense: boolean?): (number, 
 	return fits, math.floor(math.min(share, if dense then row.Least else row.Most))
 end
 
--- The share of the screen height, from the top, that notifications and the tutorial card stay in.
-Layout.TopBand = 0.45
-
--- The slots notifications and the tutorial card share: at the very top, centred, level with Roblox's own buttons and
--- between them and the coin counter, clear of two key columns at each edge. Returns their left x, top y and width.
+-- The slot a notification and the tutorial card share (one steps aside for the other): at the very top, centred, level with Roblox's own buttons and
+-- between them and the coin counter, clear of two keys at each edge. Returns its left x, top y and width.
 local function band(fit: Fit): (number, number, number)
 	local margin, gap = Theme.Hud.Margin, Theme.Hud.Gap
 	local key = if fit.Phone then Layout.PhoneKey(fit) else Theme.Size.Key
 	local side = math.max(margin + 2 * (key.X + gap), margin + Theme.Size.DisplayWidth + gap, fit.Core + gap)
 	local width = math.floor(math.min(Theme.Size.Toast.X, fit.Area.X - 2 * side))
-	return math.floor((fit.Area.X - width) / 2), Theme.Space.XS, width
+	-- A phone has no height to spare; a larger screen leaves air above it.
+	local top = if fit.Phone then Theme.Space.XS else Theme.Space.M
+	return math.floor((fit.Area.X - width) / 2), top, width
 end
 
--- THE guide card (UI.Guide, the tutorial): in the first slot, Theme.Size.Guide tall. Returns its top-left and size.
+-- THE guide card (UI.Guide, the tutorial): in the slot, Theme.Size.Guide tall. Returns its top-left and size.
 function Layout.Guide(fit: Fit): (Vector2, Vector2)
 	local x, y, width = band(fit)
 	return Vector2.new(x, y), Vector2.new(width, Theme.Size.Guide)
 end
 
--- The toast stack (notifications): from the first slot down (under the guide card while one is shown, `guide`), newest
--- lowest, within the top Layout.TopBand share of the screen. Returns the top-left of the last min(count, capacity) slots
--- (oldest first), their size (a toast is as wide as its words, centred in its slot) and the capacity (at least one).
--- Over an open menu (`menu`) there is one, on the header, never on the player's coins; a phone's header has no room beside
--- its title, so there it takes the title's place: its slot starts where the title does (the last value: true).
-function Layout.Toasts(
-	fit: Fit,
-	count: number,
-	guide: boolean?,
-	menu: boolean?
-): ({ Vector2 }, Vector2, number, boolean?)
-	local gap, height = Theme.Hud.Gap, Theme.Size.Toast.Y
+-- THE notification (UI.Toasts): in the slot, or over an open menu (`menu`) on its header, never on the player's coins.
+-- Returns its slot's top-left and size: it is as wide as its words, centred. A phone's header has no room beside its
+-- title, so there it takes the title's place and starts where the title does (the last value: true).
+function Layout.Toast(fit: Fit, menu: boolean?): (Vector2, Vector2, boolean)
+	local gap, height = Theme.Menu.Gap, Theme.Size.Toast.Y
 	local x, top, width = band(fit)
-	if menu then
-		local wallet = fit.Area.X
-			- Theme.Menu.Side
-			- Theme.Size.Tap
-			- 2 * Theme.Space.M
-			- Theme.Size.DisplayWidth
-		if fit.Phone then
-			local start = math.max(Theme.Menu.Side, fit.Core + Theme.Menu.Gap) - Theme.Space.S
-			local room = Vector2.new(math.floor(math.min(width, wallet - gap - start)), height)
-			return if count > 0 then { Vector2.new(start, top) } else {}, room, 1, true
-		end
-		local at = Vector2.new(math.min(x, math.floor(wallet - gap - width)), top)
-		return if count > 0 then { at } else {}, Vector2.new(width, height), 1
+	if not menu then
+		return Vector2.new(x, top), Vector2.new(width, height), false
 	end
-	if guide then
-		top += Theme.Size.Guide + gap
+	local wallet = fit.Area.X - Theme.Menu.Side - Theme.Size.Tap - 2 * Theme.Space.M - Theme.Size.DisplayWidth
+	if fit.Phone then
+		local start = math.max(Theme.Menu.Side, fit.Core + gap) - Theme.Space.S
+		local room = math.floor(math.min(width, wallet - gap - start))
+		return Vector2.new(start, top), Vector2.new(room, height), true
 	end
-	local capacity = math.max(1, math.floor((fit.Area.Y * Layout.TopBand - top + gap) / (height + gap)))
-	local positions = {}
-	for index = 1, math.clamp(count, 0, capacity) do
-		positions[index] = Vector2.new(x, top + (index - 1) * (height + gap))
-	end
-	return positions, Vector2.new(width, height), capacity
+	local middle = math.floor((Theme.Menu.Band - height) / 2)
+	return Vector2.new(math.min(x, math.floor(wallet - gap - width)), middle),
+		Vector2.new(width, height),
+		false
 end
 
 -- THE guide pointer: a Theme.Size.Pointer square arrow beside a target rect, on the first side (left, below,
@@ -319,11 +314,12 @@ function Layout.Pointer(fit: Fit, target: Rect, avoid: { Rect }): (Vector2, numb
 		end
 	end
 	local square = Vector2.new(side, side)
+	local reach = fit.Inset * INSET -- as far out as the keys
 	for _, candidate in candidates do
 		local spot = candidate.At
-		local free = spot.X >= 0
+		local free = spot.X >= -reach
 			and spot.Y >= 0
-			and spot.X + side <= fit.Area.X
+			and spot.X + side <= fit.Area.X + reach
 			and spot.Y + side <= fit.Area.Y
 		for _, rect in blocked do
 			if free and Layout.Overlaps(spot, square, rect.At, rect.Size) then

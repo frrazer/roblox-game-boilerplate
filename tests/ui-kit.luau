@@ -95,8 +95,11 @@ for _, device in devices do
 	for index, at in keys do
 		local label = `{device.name} key {index}`
 		assert(
-			at.X >= 0 and at.Y >= 0 and at.X + key.X <= fit.Area.X and at.Y + key.Y <= fit.Area.Y,
-			`{label} leaves the safe area`
+			at.X >= -fit.Inset / 2
+				and at.Y >= 0
+				and at.X + key.X <= fit.Area.X + fit.Inset / 2
+				and at.Y + key.Y <= fit.Area.Y,
+			`{label} is under the notch`
 		)
 		assert(key.Y * fit.S >= 44, `{label} under a tap`)
 		if device.touch then
@@ -107,7 +110,10 @@ for _, device in devices do
 			end
 		end
 		if fit.Phone then
-			-- Phone keys hug the edges: no key centre in the middle third of the screen's width.
+			-- Phone keys keep to the top corners: over the middle of the screen, where a notch and the thumbs are.
+			if index <= 2 or (index > math.ceil(KEYS / 2) and index <= math.ceil(KEYS / 2) + 2) then
+				assert((bar + (at.Y + key.Y) * fit.S) <= device.screen.Y * 0.37, `{label} is too low`)
+			end
 			local centre = at.X + key.X / 2
 			assert(
 				centre < fit.Area.X / 3 or centre > fit.Area.X * 2 / 3,
@@ -120,7 +126,10 @@ for _, device in devices do
 	end
 	local pill = Vector2.new(Theme.Size.DisplayWidth, Theme.Size.Display)
 	local top = Layout.Top(fit, pill)
-	assert(top.X >= 0 and top.X + pill.X <= fit.Area.X, `{device.name} counter leaves the area`)
+	assert(
+		top.X >= 0 and top.X + pill.X <= fit.Area.X + fit.Inset / 2,
+		`{device.name} counter leaves the area`
+	)
 	for index, at in keys do
 		assert(not Layout.Overlaps(top, pill, at, key), `{device.name} counter overlaps key {index}`)
 	end
@@ -133,16 +142,16 @@ for _, device in devices do
 		)
 	end
 end
--- The iPhone splits the keys into one column at each edge (the first half right above Jump, the rest left above the
--- stick); a PC keeps one column.
+-- The iPhone splits the keys between its top corners, from the edge inwards (the first half right); a PC keeps one column.
 local phoneFit = Layout.Fit(devices[2].area, devices[2].screen, true)
 local phoneKeys, phoneSize = Layout.Keys(phoneFit, KEYS)
 local right = math.ceil(KEYS / 2)
-for index, at in phoneKeys do
-	assert(at.X == phoneKeys[if index <= right then 1 else KEYS].X, `iphone key {index} is out of its column`)
-end
-assert(phoneKeys[1].X + phoneSize.X == phoneFit.Area.X - Theme.Hud.Margin, "iphone right column off the edge")
-assert(phoneKeys[KEYS].X == Theme.Hud.Margin, "iphone left column off the edge")
+assert(phoneKeys[1].X + phoneSize.X > phoneFit.Area.X, "iphone right keys do not reach for the edge")
+assert(phoneKeys[right + 1].X < 0, "iphone left keys do not reach for the edge")
+assert(
+	phoneKeys[2].X < phoneKeys[1].X and phoneKeys[2].Y == phoneKeys[1].Y,
+	"iphone keys are not side by side"
+)
 local pcKeys = Layout.Keys(Layout.Fit(devices[6].area, devices[6].screen, false), KEYS)
 assert(pcKeys[1].X == pcKeys[KEYS].X, "pc keys wrap needlessly")
 assert(Layout.JumpPx(Vector2.new(844, 390), true) == Theme.Touch.Jump.Small)

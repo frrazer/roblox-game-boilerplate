@@ -1,13 +1,11 @@
 --@ scenario notifications
 --@ fresh
 --@ devices all
--- Toasts (Screens/Notifications.luau on the kit's Toasts stack, docs/features/leaderboard-and-notifications.md) on
--- every device profile: three `/notify` toasts (the Studio chat command, sent through the real NotificationService
--- and Notify packet) stack small at the very top, centred (under the tutorial card while it
--- shows), inside the safe area, never under the real TouchGui Jump button or thumbstick pad, the Hud keys or the
--- coin counter, with readable text; as many as the kit's Layout.Toasts capacity says, up to three.
--- Toasts last 3 s: the checks and the capture run right after the last one shows. Not yet run live: the chat
--- command is sent with TextChannel:SendAsync from the client step, which is unproven in plugin context.
+-- Notifications (Screens/Notifications.luau on the kit's Toasts, docs/features/leaderboard-and-notifications.md) on
+-- every device profile: three `/notify` sent together (the Studio chat command, through the real NotificationService
+-- and Notify packet) follow each other, never two at a time, each small at the very top and centred, inside the safe
+-- area, never under the real TouchGui Jump button or thumbstick pad, the tutorial card, the Hud keys or the coin
+-- counter, with readable text. The last one lasts 3 s: the capture runs right after its checks.
 --@ step Client toasts placed
 do
 	local TEXTS =
@@ -50,22 +48,6 @@ do
 		end
 		return found
 	end
-	for index, text in TEXTS do
-		H.waitFor(`toast {index} shown`, 10, function()
-			for _, toast in toasts() do
-				local label = toast:FindFirstChild("Label", true)
-				if label and label.Text == string.upper(text) then
-					return true
-				end
-			end
-			return false
-		end)
-		task.wait(0.3) -- the stack reflows and the toast's pop settles
-	end
-
-	H.check(not sender:GetAttribute("SendError"), tostring(sender:GetAttribute("SendError")))
-	sender:Destroy()
-
 	-- The real touch controls, Hud keys and coin counter: one coordinate space (AbsolutePosition) for every ScreenGui.
 	local controls = H.touchControls()
 	if H.device and H.device.touch then
@@ -81,59 +63,44 @@ do
 		end
 	end
 
-	local shown = toasts()
 	local kitScale = screen:FindFirstChild("KitScale", true)
 	local scale = if kitScale and kitScale:IsA("UIScale") then kitScale.Scale else 1
-	-- The capacity the kit computes for this screen (tests/notifications.luau proves two fit without the card);
-	-- the third toast may have pushed the first out.
-	local Layout = require(player.PlayerScripts:WaitForChild("UI"):WaitForChild("Layout"))
-	local fit = Layout.Fit(
-		screen.AbsoluteSize,
-		workspace.CurrentCamera.ViewportSize,
-		game:GetService("UserInputService").TouchEnabled
-	)
 	local tutorial = gui:FindFirstChild("Tutorial")
-	local card = tutorial and tutorial:FindFirstChild("GuideCard", true)
-	local guide = card ~= nil and H.shown(card)
-	local _, _, capacity = Layout.Toasts(fit, #TEXTS, guide)
-	local expected = math.min(capacity, #TEXTS)
-	H.check(
-		#shown >= math.min(2, expected) and #shown <= expected,
-		`{#shown} toasts shown, expected {math.min(2, expected)} to {expected} (guide card shown: {guide})`
-	)
-	for index, toast in shown do
-		local middle = toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - screen.AbsolutePosition.X
-		H.check(math.abs(middle - screen.AbsoluteSize.X / 2) <= 2, `toast {index} is not centred`)
-		H.check(
-			toast.AbsolutePosition.Y + toast.AbsoluteSize.Y - screen.AbsolutePosition.Y
-				<= screen.AbsoluteSize.Y * Layout.TopBand + 2,
-			`toast {index} is not at the top`
-		)
-		if guide then
-			H.check(not H.overlaps(toast, card), `toast {index} covers the tutorial card`)
-		end
-	end
 	local placed = {}
-	for index, toast in shown do
-		local label = H.check(toast:FindFirstChild("Label", true), `toast {index} has no label`)
-		H.check(H.inside(toast, screen), `toast "{label.Text}" leaves the safe area`)
-		H.check(label.TextSize * scale >= 14, `toast text renders at {label.TextSize * scale} px, under 14`)
-		H.check(not toast.Active, `toast "{label.Text}" takes taps`)
+	for index, text in TEXTS do
+		local toast = H.waitFor(`toast {index} shown`, 10, function()
+			local shown = toasts()
+			H.check(#shown <= 1, `{#shown} toasts at a time`)
+			local label = shown[1] and shown[1]:FindFirstChild("Label", true)
+			return label and label.Text == string.upper(text) and shown[1]
+		end)
+		task.wait(0.4) -- it drops into place
+		H.check(#toasts() == 1 and toast.Parent, `toast {index} is not alone or left at once`)
+		local at, size = toast.AbsolutePosition, toast.AbsoluteSize
+		local middle = at.X + size.X / 2 - screen.AbsolutePosition.X
+		H.check(math.abs(middle - screen.AbsoluteSize.X / 2) <= 2, `toast {index} is not centred`)
+		local above = at.Y - screen.AbsolutePosition.Y
+		H.check(above <= if H.isPhone() then 12 else 32, `toast {index} is not at the top`)
+		H.check(H.isPhone() or above >= 14, `toast {index} is stuck to the top edge`)
+		H.check(H.inside(toast, screen), `toast {index} leaves the safe area`)
+		local letters = toast:FindFirstChild("Label", true).TextSize * scale
+		H.check(letters >= 14, `toast text renders at {letters} px, under 14`)
+		H.check(not toast.Active, `toast {index} takes taps`)
+		local card = tutorial and tutorial:FindFirstChild("GuideCard", true)
+		H.check(
+			not (card and H.shown(card) and H.overlaps(toast, card)),
+			`toast {index} covers the tutorial card`
+		)
 		for _, control in controls do
-			H.check(not H.overlaps(toast, control), `toast "{label.Text}" under the touch {control.Name}`)
+			H.check(not H.overlaps(toast, control), `toast {index} under the touch {control.Name}`)
 		end
 		for _, item in hudItems do
-			H.check(not H.overlaps(toast, item), `toast "{label.Text}" over the Hud {item.Name}`)
+			H.check(not H.overlaps(toast, item), `toast {index} over the Hud {item.Name}`)
 		end
-		for other = index + 1, #shown do
-			H.check(not H.overlaps(toast, shown[other]), `toast "{label.Text}" overlaps another toast`)
-		end
-		table.insert(placed, {
-			text = label.Text,
-			at = { toast.AbsolutePosition.X, toast.AbsolutePosition.Y },
-			size = { toast.AbsoluteSize.X, toast.AbsoluteSize.Y },
-		})
+		table.insert(placed, { text = text, at = { at.X, at.Y }, size = { size.X, size.Y } })
 	end
+	H.check(not sender:GetAttribute("SendError"), tostring(sender:GetAttribute("SendError")))
+	sender:Destroy()
 	local controlNames = {}
 	for _, control in controls do
 		table.insert(controlNames, control.Name)

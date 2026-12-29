@@ -10,7 +10,15 @@ local Vector2 = roblox.Vector2
 local Client = {}
 
 function Client.new()
-	local client = { Handlers = {}, Sent = {}, Replies = {}, Toasts = {}, Sounds = {}, Now = 86400 * 20000 }
+	local client = {
+		Handlers = {},
+		Sent = {},
+		Replies = {},
+		Toasts = {},
+		Sounds = {},
+		Delayed = {},
+		Now = 86400 * 20000,
+	}
 	local deferred = {}
 
 	local function start(callback, ...)
@@ -29,7 +37,9 @@ function Client.new()
 			table.insert(deferred, thread)
 			return thread
 		end,
-		delay = function()
+		-- Recorded, never run: a test calls it when its time has come.
+		delay = function(seconds, callback)
+			table.insert(client.Delayed, { Seconds = seconds, Callback = callback })
 			return coroutine.create(function() end)
 		end,
 		wait = coroutine.yield, -- a loop runs its first turn only

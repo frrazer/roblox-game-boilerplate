@@ -55,7 +55,7 @@ for _, profile in profiles do
 	assert(inside(fit, cardAt, card), `{label}: card leaves the safe area`)
 	assert(card.Y == Theme.Size.Guide and card.X <= Theme.Size.Toast.X, `{label}: card is not small`)
 	-- Top, centred: its centre on the screen's centre line.
-	assert(cardAt.Y + card.Y <= fit.Area.Y * Layout.TopBand, `{label}: card is not in the top band`)
+	assert(cardAt.Y + card.Y <= fit.Area.Y / 4, `{label}: card is not in the top band`)
 	assert(math.abs(cardAt.X + card.X / 2 - fit.Area.X / 2) <= 1, `{label}: card is not centred`)
 	for _, control in touch do
 		assert(
@@ -72,7 +72,7 @@ for _, profile in profiles do
 		-- The font averages under 0.55 em per character.
 		for _, line in
 			{
-				{ step.Title, Theme.Text.Body },
+				{ step.Title, Theme.Text.Key },
 				{ step.Text, Theme.Text.Small },
 				{ step.TouchText or "", Theme.Text.Small },
 			}
@@ -95,7 +95,12 @@ for _, profile in profiles do
 		local side = Vector2.new(Theme.Size.Pointer, Theme.Size.Pointer)
 		local spot, angle = Layout.Pointer(fit, { At = keys[index], Size = key }, avoid)
 		local where = `{label}: pointer at {name} ({angle} deg)`
-		assert(inside(fit, spot, side), `{where} leaves the safe area`)
+		local reach = Vector2.new(fit.Inset / 2, 0)
+		assert(
+			inside(fit, spot + reach, side) or inside(fit, spot - reach, side),
+			`{where} leaves the safe area`
+		)
+		assert(angle ~= 45, `{where} hides its key`)
 		for _, rect in avoid do
 			assert(not Layout.Overlaps(spot, side, rect.At, rect.Size), `{where} over something it avoids`)
 		end

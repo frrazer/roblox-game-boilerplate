@@ -7,6 +7,7 @@ export type Fit = {
 	S: number, -- the kit scale: design px -> rendered px
 	Area: Vector2, -- the safe area (no notch, no top bar) in design px
 	Phone: boolean,
+	Inset: number, -- the room on each side the device keeps for its notch, design px
 	Touch: boolean,
 	Jump: Vector2, -- the touch Jump button's zone from the area's bottom-right corner, design px (zero without touch)
 	Core: number, -- how much of the area's top-left corner Roblox's own buttons take, design px
@@ -131,8 +132,7 @@ export type Row = {
 }
 
 export type ToastsProps = {
-	Root: Root, -- the mounted screen (Theme.Layer.Toast) it stacks on
-	Max: number?, -- the most toasts shown at once (fewer when the screen fits fewer, Layout.Toasts)
+	Root: Root, -- the mounted screen (Theme.Layer.Toast) it shows on
 }
 
 -- What a notification says (Theme.Notice): news, done, something won, a feat, a refusal.
@@ -144,8 +144,8 @@ export type Toast = {
 }
 
 export type Toasts = {
-	SetMenu: (self: Toasts, open: boolean) -> (), -- over an open menu: one toast, on its header
-	Show: (self: Toasts, text: string, kind: NoticeKind?) -> Toast, -- a new toast at the bottom (Info by default)
+	SetMenu: (self: Toasts, open: boolean) -> (), -- over an open menu: on its header
+	Show: (self: Toasts, text: string, kind: NoticeKind?) -> Toast, -- replaces the one shown (Info by default)
 	Destroy: (self: Toasts) -> (),
 }
 

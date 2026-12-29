@@ -16,7 +16,6 @@ local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types
 
 local ATTRIBUTE = "TutorialStep"
 local REFRESH = 0.2 -- seconds between target lookups (menus open, rows redraw, keys move)
-local TOAST_SECONDS = 3 -- how long a notification keeps the card away (Screens/Notifications.luau)
 local COIN_STEP = "FirstCoin"
 
 local function nearestCoin(from: Vector3): BasePart?
@@ -58,7 +57,6 @@ return function(context: Types.Context): Types.Screen
 	trove:Add(root)
 	local beam = trove:Extend()
 	local beaming = false
-	local toastUntil = 0
 
 	local function current(): Tutorial.Step?
 		local id = player:GetAttribute(ATTRIBUTE)
@@ -68,6 +66,12 @@ return function(context: Types.Context): Types.Screen
 			end
 		end
 		return nil
+	end
+
+	-- A notification is on screen, in the card's place.
+	local function notified(): boolean
+		local screen = playerGui:FindFirstChild("Notifications")
+		return screen ~= nil and screen:FindFirstChild("Toast", true) ~= nil
 	end
 
 	-- The Hud's key named `name`, and everything else the Hud shows (its other keys, the coin counter).
@@ -137,7 +141,7 @@ return function(context: Types.Context): Types.Screen
 
 	local function refresh()
 		local step = current()
-		local hidden = step == nil or controller:IsModalOpen() or os.clock() < toastUntil
+		local hidden = step == nil or controller:IsModalOpen() or notified()
 		if step and not hidden then
 			local hint = if UserInputService.TouchEnabled and step.TouchText
 				then step.TouchText
@@ -162,10 +166,6 @@ return function(context: Types.Context): Types.Screen
 		end
 	end
 
-	trove:Connect(controller.Notified, function()
-		toastUntil = os.clock() + TOAST_SECONDS
-		refresh()
-	end)
 	trove:Connect(player:GetAttributeChangedSignal(ATTRIBUTE), refresh)
 	local elapsed = 0
 	trove:Connect(RunService.Heartbeat, function(dt: number)

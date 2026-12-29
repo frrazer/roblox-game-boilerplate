@@ -1,0 +1,38 @@
+{
+  "round": "notifications-2026-12-29-b",
+  "createdAt": "2026-12-29T13:55:10.840Z",
+  "source": "manual",
+  "collection": "answers",
+  "capabilities": {
+    "db": {}
+  },
+  "artifactUrl": "https://claude.ai/artifact/6PGbdp19HePKVjvMA2qjhz",
+  "themeHash": "04c71a865f2543750288262ca8625f17d3c04ccb01584d2d0db4cf03f18b9f76",
+  "screens": [
+    {
+      "screen": "notification-pc",
+      "captures": [
+        {
+          "device": "tablet",
+          "path": "qa/runs/2026-12-29T13-54-03-174Z/notifications-tablet-toasts.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29-b~notification-pc~tablet",
+          "sha256": "403f9ddfd1f1a3d5f9f244f25420ee65fbeb27370b4a1fe579c2a5ba8960a1e6",
+          "bytes": 1235195,
+          "embeddedBytes": 1235195,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T13-54-03-174Z/notifications-pc-toasts.png",
+          "scenario": null,
+          "docId": "notifications-2026-12-29-b~notification-pc~pc",
+          "sha256": "e4657fcdd5e7e9a8047fe41e17dd242bc18ac941db237345199de4c28a9aa4c5",
+          "bytes": 2425314,
+          "embeddedBytes": 324897,
+          "resized": true
+        }
+      ]
+    }
+  ]
+}

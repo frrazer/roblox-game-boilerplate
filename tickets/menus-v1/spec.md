@@ -21,3 +21,13 @@ Brawl Stars: heavy lettering, flat leaning plates, huge objects, one icon family
 Fourth request (2026-12-29), on the notifications: "mon designer senior me dit qu'il est capable de faire des
 notifications plus jolie, plus haute et pas au milieu de l'ecran". They drop from the top edge, coloured by what they say;
 the coin counter gives them the top centre and moves to the top right corner.
+
+Fifth request (2026-12-29), from the validation page: the phone keys "sont pas assez sur les exterieurs et doivent être
+plus hbaut pour pas bloquer les deplacmeents", and with three stacked notifications "j'ai peur que l'on ne puisse pas voir
+l'ecran facielment". The keys go to the top corners, nearer the edges; notifications show one at a time, in turn.
+
+Sixth request (2026-12-29): "les notifs on l'air bcp trop grosses non ?". A notification and the tutorial card lose about
+a third in height and width (`Theme.Size`: Toast, Guide, NoticeBlock); their words stay above the text floor.
+
+Seventh request (2026-12-29), from the validation page, on the PC notification: "trop colle en haut". Tablet and PC leave
+`Theme.Space.M` above it and above the tutorial card; phones, approved, do not change.
