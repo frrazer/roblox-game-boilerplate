@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { releaseBlocker } from '../tools/validation/release.mjs';
+import { assertOneCheckout } from './one-checkout.mjs';
 import { tool, toolchainEnv } from './toolchain.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -91,6 +92,7 @@ try {
     case 'test': test(); break;
     case 'ui:check': uiCheck(); break;
     case 'check':
+      assertOneCheckout();
       run('stylua', ['--check', 'src', 'tests']);
       uiCheck();
       typecheck();

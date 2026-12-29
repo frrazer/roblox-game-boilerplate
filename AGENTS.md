@@ -52,7 +52,7 @@ Prove your tier, report the checks actually run, what stays pending and any live
 
 - **One checkout.** Work in this folder, never in a new worktree or clone (each is a full copy of the assets: 338 forgotten ones once took over 100 GB). One task at a time, on a short branch from an up-to-date `master`, then a small PR: CI `check` green, merge, delete the branch, pull, next task. Never start a branch while another one has uncommitted work here.
 - Subagents share this checkout and its branch: disjoint paths, no `git switch`, `stash`, `reset` or commit; the integrator commits. Two tasks touching the same files run one after the other.
-- A worktree needs the owner's explicit yes for that task; whoever creates it removes it (`git worktree remove`) once its branch is merged, before the task is reported done.
+- Enforced: `.githooks/post-checkout` undoes `git worktree add`, and `pnpm run check` (so every commit) fails while one exists. Only the owner's explicit yes for that task allows `ALLOW_WORKTREE=1`; whoever creates it removes it (`git worktree remove`) once its branch is merged, before the task is reported done.
 - Edit only the paths your brief names; send any other needed change to the integrator (`docs/owners.md`). Every delegated task gets a brief from `docs/brief-template.md`.
 - Workers never run the full scenario suite, the gate or a baseline update; workers never push. The integrator pushes the branch and opens its PR after each green batch.
 - Stop and report what you tried, the output and the smallest yes/no question for the owner after 2 failed attempts at the same check, on conflicting rules, or when a needed seat, login or owner action is missing. At most 2 capture→edit rounds per task unless the brief gives more.

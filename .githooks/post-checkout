@@ -1,0 +1,13 @@
+#!/bin/sh
+# One checkout (AGENTS.md): a new `git worktree add` is undone at once, whoever runs it (an agent, T3, a person).
+# With the owner's yes for that task: ALLOW_WORKTREE=1. A worktree's first checkout comes from the null commit; nothing
+# has been written in it yet, and `git worktree remove` without --force refuses if that is ever untrue.
+[ "$ALLOW_WORKTREE" = 1 ] && exit 0
+case "$1" in *[!0]*) exit 0 ;; esac
+common=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+[ "$(cd "$(git rev-parse --git-dir)" && pwd -P)" = "$common" ] && exit 0
+tree=$(pwd -P)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+cd / && git --git-dir="$common" worktree remove "$tree"
+echo "Refused: this project uses one checkout, no worktree (AGENTS.md, One checkout). Work on a branch in the main folder." >&2
+exit 1
