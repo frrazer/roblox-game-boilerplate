@@ -16,7 +16,6 @@ ok, streak, reward = DailyReward.Evaluate({ LastClaimDay = 99, Streak = 3 }, 100
 assert(ok and streak == 4 and reward == 5)
 ok, streak = DailyReward.Evaluate({ LastClaimDay = 97, Streak = 6 }, 100, rewards)
 assert(ok and streak == 1)
-assert(DailyReward.Today(86400 * 3 + 5) == 3)
 
 print("PASS daily rules")
 return true

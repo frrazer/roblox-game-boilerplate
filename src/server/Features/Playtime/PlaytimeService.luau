@@ -2,7 +2,7 @@
 
 -- Playtime gifts (Config): each unlocks after its minutes of play in this
 -- session and is claimed once. The session start is the player attribute SessionStart (server
--- time) and the claimed count is GiftsClaimed, so the Hud shows a countdown without packets.
+-- time) and the claimed count is GiftsClaimed, so the client shows a countdown without packets.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Features.Playtime.Config)
@@ -12,7 +12,7 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local PlaytimeService = {
 	Name = "PlaytimeService",
-	Dependencies = { "DataService", "NotificationService", "TelemetryService" },
+	Dependencies = { "DataService", "TelemetryService" },
 }
 local services: { [string]: any } = {}
 local trove = Trove.new()
@@ -40,7 +40,6 @@ local function claim(player: Player): (boolean, number)
 	end
 	taken[index] = true
 	player:SetAttribute("GiftsClaimed", index)
-	services.NotificationService:Send(player, `Playtime gift: +{coins} coins`, "Reward")
 	services.TelemetryService:Economy(
 		player,
 		"Source",

@@ -14,27 +14,32 @@ function Moderation.IsAdmin(userId: number, admins: Admins, ownerId: number, ran
 	return admins.GroupId ~= 0 and rank >= admins.MinRank
 end
 
--- Finds one player by exact name/display name, then by unique prefix (case-insensitive).
+-- Finds one player by exact username, then by a display name or a prefix only one player has (case-insensitive): display
+-- names are not unique, so one never wins over a username or over another player.
 function Moderation.FindTarget<T>(players: { T }, query: string?): (T?, string?)
 	if not query or query == "" then
 		return nil, "Name a player"
 	end
 	local lowered = string.lower(query)
-	local prefixed: { T } = {}
+	local displayed: { T }, prefixed: { T } = {}, {}
 	for _, player in players do
 		local target = player :: any
 		local name, display = string.lower(target.Name), string.lower(target.DisplayName)
-		if name == lowered or display == lowered then
+		if name == lowered then
 			return player, nil
+		end
+		if display == lowered then
+			table.insert(displayed, player)
 		end
 		if string.sub(name, 1, #lowered) == lowered or string.sub(display, 1, #lowered) == lowered then
 			table.insert(prefixed, player)
 		end
 	end
-	if #prefixed == 1 then
-		return prefixed[1], nil
+	local matches = if #displayed > 0 then displayed else prefixed
+	if #matches == 1 then
+		return matches[1], nil
 	end
-	return nil, if #prefixed == 0 then `No player matches {query}` else `{query} matches several players`
+	return nil, if #matches == 0 then `No player matches {query}` else `{query} matches several players`
 end
 
 -- "30m", "12h", "7d" -> seconds; "perm" -> -1 (permanent); anything else -> nil.

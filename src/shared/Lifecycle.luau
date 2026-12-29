@@ -82,14 +82,11 @@ function Lifecycle.Destroy(self: Lifecycle)
 	self._state = "Destroyed"
 	for index = #self._initialized, 1, -1 do
 		local system = self._initialized[index]
-		local destroy = system.Destroy
-		if destroy then
-			local ok, message = xpcall(function()
-				destroy(system)
-			end, debug.traceback)
-			if not ok then
-				warn(`[{system.Name}.Destroy] {message}`)
-			end
+		local ok, message = xpcall(function()
+			system:Destroy()
+		end, debug.traceback)
+		if not ok then
+			warn(`[{system.Name}.Destroy] {message}`)
 		end
 	end
 	table.clear(self._initialized)
@@ -104,18 +101,12 @@ function Lifecycle.Start(self: Lifecycle)
 		for _, system in self._systems do
 			activeName = system.Name
 			table.insert(self._initialized, system)
-			local init = system.Init
-			if init then
-				init(system, self._byName)
-			end
+			system:Init(self._byName)
 		end
 		phase = "Start"
 		for _, system in self._systems do
 			activeName = system.Name
-			local start = system.Start
-			if start then
-				start(system)
-			end
+			system:Start()
 		end
 	end, debug.traceback)
 	if not ok then

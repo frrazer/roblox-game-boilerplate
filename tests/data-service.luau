@@ -68,6 +68,7 @@ function players.GetPlayers()
 end
 local save = table.clone(PlayerData.Template) :: any
 save.Settings = table.clone(save.Settings)
+local ended = false
 local DataService = H.load("src/server/Services/DataService.luau", {
 	Players = players,
 	RunService = {
@@ -92,6 +93,7 @@ local DataService = H.load("src/server/Services/DataService.luau", {
 			New = function(params)
 				return {
 					Data = params.Data,
+					Destroy = function() end,
 					Set = function(self, path, value)
 						replicaSets += 1
 						local parent = self.Data
@@ -115,8 +117,10 @@ local DataService = H.load("src/server/Services/DataService.luau", {
 						new = function()
 							return {
 								Load = function() end,
+								Release = function() end,
+								Destroy = function() end,
 								GetData = function()
-									return save
+									return if ended then nil else save
 								end,
 							}
 						end,
@@ -130,6 +134,11 @@ DataService:Init({})
 DataService:Start()
 local player = H.player()
 player.Parent = players
+local releases = 0
+DataService.PlayerReleasing:Connect(function(_player, data)
+	assert(data == save, "the release hands over the data")
+	releases += 1
+end)
 assert(not DataService:Set(player, { "Cash" }, 5), "nothing is writable before the replica exists")
 players.PlayerAdded:Fire(player)
 assert(DataService:Set(player, { "Cash" }, 5) and save.Cash == 5 and replicaSets == 1)
@@ -145,5 +154,13 @@ assert(
 )
 assert(DataService:AdjustCash(player, -5) and save.Cash == 0 and not DataService:AdjustCash(player, -1))
 assert(not DataService:AdjustCash(player, 0.5) and not DataService:AdjustCash(player, 0 / 0))
-print("PASS data service: damaged saves are refused untouched, only known public keys are written")
+-- PlayerReleasing answers PlayerLoaded once, even when another server took the session first.
+ended = true
+players.PlayerRemoving:Fire(player)
+players.PlayerRemoving:Fire(player)
+DataService:Destroy()
+assert(releases == 1, "one release per load")
+print(
+	"PASS data service: damaged saves refused untouched, only known public keys written, one release per load"
+)
 return true

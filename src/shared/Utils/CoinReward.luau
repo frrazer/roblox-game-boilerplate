@@ -5,13 +5,6 @@
 -- so a +10% bonus on a 1-coin pickup still pays out 10% more on average.
 local CoinReward = {}
 
-export type Community = { FriendBonus: number, MaxFriends: number }
-
--- Extra share from friends in the server, capped (CommunityService, the rewards feature).
-function CoinReward.FriendBonus(friends: number, community: Community): number
-	return math.min(math.max(friends, 0), community.MaxFriends) * community.FriendBonus
-end
-
 -- The friend share plus the Premium bonus when it applies.
 function CoinReward.Bonus(friendBonus: number, premium: boolean, premiumBonus: number): number
 	return friendBonus + if premium then premiumBonus else 0

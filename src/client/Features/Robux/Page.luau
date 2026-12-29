@@ -18,7 +18,6 @@ local MESSAGES: { [string]: string } = {
 	UnknownOffer = "This offer is not for sale.",
 	Soon = "Coming soon.",
 	NoPrice = "Price unavailable, try again later.",
-	TooFast = "One moment, then try again.",
 	PromptFailed = "The purchase window could not open, try again.",
 }
 

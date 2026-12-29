@@ -1,6 +1,6 @@
 --!strict
 
--- Joins every model tagged Rig into one animatable assembly (Utils/Rig.luau). The client
+-- Joins every model tagged Rig into one animatable assembly (shared Rig.luau). The client
 -- animates the joints (client Components/Motion.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Component = require(ReplicatedStorage.Packages.Component)

@@ -1,6 +1,6 @@
 --!strict
 
--- Redeems promo codes from Config/Codes (server-only) once per player.
+-- Redeems promo codes from the Codes module (server-only) once per player.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Features.Codes.Packets)
 local Codes = require(script.Parent.Codes)

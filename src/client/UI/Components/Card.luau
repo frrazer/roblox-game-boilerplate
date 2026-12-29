@@ -145,7 +145,6 @@ function Card.new(props: Types.CardProps, onSelect: (name: string) -> ()): Types
 		local middle = above / 2
 		body.Position = UDim2.new(0.5, 0, 0.5, middle)
 		body.Size = UDim2.new(1, 0, 1, -above)
-		root.LayoutOrder = current.LayoutOrder or 0
 		-- A white frame goes round the card.
 		local grown = if current.Selected then sides else 0
 		Primitives.Dress(frame, if current.Selected then Theme.Art.FrameOn else Theme.Art.Frame)

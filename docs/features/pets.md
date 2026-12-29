@@ -87,7 +87,7 @@ that rewards it.
 - Headless: `pnpm run check` runs both suites.
 - Studio: join; the Pup hops and spins as it is equipped, follows you, bobs and sways when you stand still and
   hops and spins each time you jump. Open Items (Inventory): Pets shows
-  `Following 1/3`, the Pup row has a check and Unequip; tap it, the Pup disappears; tap Equip, it comes back.
+  `1 of 3 following you`, the Pup card has a check and Unequip; tap it, the Pup disappears; tap Equip, it comes back.
 - Scenarios: `pnpm run studio:test --only inventory,pet-follow,pet-closeup`.
 - Live only: other players seeing your pets needs a multi-client test (Studio's server test with two players, or
   the test universe); saving across rejoins needs DataStore access (docs/release.md).

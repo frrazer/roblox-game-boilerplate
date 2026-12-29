@@ -5,7 +5,7 @@
 -- Features/Quests/Config row and the reset countdown show. The run completes the "Daily" quest by claiming the daily
 -- reward, claims the quest with a tap (the key turns to Done and the coins rise) and checks the server console for the
 -- completion and the claim. With saved DataStore data (API access on) a later device run may join with today's quest
--- already claimed; the claim step then says so. Not yet run live.
+-- already claimed; the claim step then says so, as it does in a game without the Daily feature.
 --@ step Client quests open
 do
 	H.ready()
@@ -25,6 +25,9 @@ end
 do
 	local gui = H.player().PlayerGui
 	local menu = gui.Rewards
+	if not H.item(menu, "QuestDaily") then
+		return "no Daily quest: the game has no daily reward"
+	end
 	local function questKey()
 		local row = H.item(menu, "QuestDaily")
 		local value = row:FindFirstChild("Value", true)

@@ -87,7 +87,6 @@ function Row.new(props: Types.RowProps): Types.Row
 
 	local keys: { Types.Button } = {}
 	local function render()
-		root.LayoutOrder = current.LayoutOrder or 0
 		Primitives.Paint(plate, if current.Ready then Theme.Plates.Ready else colours)
 		-- The icon's block: the row's whole end, square while it is not too tall.
 		local side = math.min((current.Height or Theme.Menu.Row.Least) + space.S, s.RowIcon)

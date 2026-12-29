@@ -148,17 +148,11 @@ function Shell.new(props: Types.ShellProps): Types.Shell
 	previous = trove:Add(Button.new({
 		Name = "Previous",
 		Size = "S",
-		OnClick = function()
-			turn(-1)
-		end,
 	}))
 	previous.Instance.Parent = pager
 	following = trove:Add(Button.new({
 		Name = "Next",
 		Size = "S",
-		OnClick = function()
-			turn(1)
-		end,
 	}))
 	following.Instance.AnchorPoint = Vector2.new(1, 0)
 	following.Instance.Position = UDim2.fromScale(1, 0)
@@ -187,7 +181,6 @@ function Shell.new(props: Types.ShellProps): Types.Shell
 				items[given.Name] = item
 				item.Instance.Parent = body
 			end
-			item.Instance.LayoutOrder = index
 			place(item.Instance, at(index - first))
 		end
 		for name, item in items do

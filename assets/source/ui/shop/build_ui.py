@@ -3,7 +3,7 @@ at runtime by the UI kit (src/client/UI, docs/design-system.md).
 
     .venv/bin/python assets/source/ui/shop/build_ui.py   (run from the repository root)
 
-Inputs: manifest.json (sizes, 9-slice rects) and roblox-ids.json (uploaded asset ids) in this folder and in ../promo.
+Inputs: manifest.json (sizes, 9-slice rects) and roblox-ids.json (uploaded asset ids) in this folder and in ../social.
 Outputs: assets/world/Leaderboard.model.json and src/first/LoadingImages.luau.
 Edit layout here and rerun; do not hand-edit the generated files.
 """
@@ -12,7 +12,7 @@ import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-KITS = [HERE, HERE.parent / "promo", HERE.parent / "social"]
+KITS = [HERE, HERE.parent / "social"]
 IDS = {k: v for kit in KITS for k, v in json.loads((kit / "roblox-ids.json").read_text()).items()}
 SLICE = {e["file"]: e["sliceCenter"] for kit in KITS for e in json.loads((kit / "manifest.json").read_text())}
 

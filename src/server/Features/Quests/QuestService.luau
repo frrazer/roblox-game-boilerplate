@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyQuests = require(ReplicatedStorage.Features.Quests.Rules)
 local Packets = require(ReplicatedStorage.Features.Quests.Packets)
 local Quests = require(ReplicatedStorage.Features.Quests.Config)
+local Day = require(ReplicatedStorage.Utils.Day)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local QuestService = {
@@ -22,7 +23,7 @@ local paying: { [Player]: boolean } = {}
 local trove = Trove.new()
 
 local function today(): number
-	return DailyQuests.Today(os.time())
+	return Day.Today(os.time())
 end
 
 -- Writes the deepest paths that changed; a new day replaces the whole table.

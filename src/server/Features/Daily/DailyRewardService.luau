@@ -4,10 +4,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyReward = require(ReplicatedStorage.Features.Daily.Rules)
 local Config = require(ReplicatedStorage.Features.Daily.Config)
 local Packets = require(ReplicatedStorage.Features.Daily.Packets)
+local Day = require(ReplicatedStorage.Utils.Day)
 
 local DailyRewardService = {
 	Name = "DailyRewardService",
-	Dependencies = { "DataService", "NotificationService", "TelemetryService" },
+	Dependencies = { "DataService", "TelemetryService" },
 	-- The Streak7 badge, when the game keeps badges.
 	Optional = { "AchievementService" },
 }
@@ -24,13 +25,11 @@ function DailyRewardService.Claim(_self: any, player: Player): (boolean, number)
 	if not data then
 		return false, 0
 	end
-	local claimable, streak, reward =
-		DailyReward.Evaluate(data.Daily, DailyReward.Today(os.time()), Config.Rewards)
+	local claimable, streak, reward = DailyReward.Evaluate(data.Daily, Day.Today(os.time()), Config.Rewards)
 	if not claimable or not dataService:AdjustCash(player, reward) then
 		return false, 0
 	end
-	dataService:Set(player, { "Daily" }, { LastClaimDay = DailyReward.Today(os.time()), Streak = streak })
-	services.NotificationService:Send(player, `Day {streak} reward: +{reward} coins`, "Reward")
+	dataService:Set(player, { "Daily" }, { LastClaimDay = Day.Today(os.time()), Streak = streak })
 	services.TelemetryService:Economy(
 		player,
 		"Source",

@@ -29,7 +29,7 @@ return function(context: Types.Context): Types.Page
 			return Packets.ClaimPlaytimeGift:Fire()
 		end, function(ok: boolean, coins: any)
 			if ok then
-				return `Gift: +{coins} coins`, "Reward"
+				return `Playtime gift: +{coins} coins`, "Reward"
 			end
 			return nil, nil
 		end)

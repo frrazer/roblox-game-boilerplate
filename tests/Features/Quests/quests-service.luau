@@ -35,6 +35,7 @@ local function setup()
 				},
 			},
 			Packages = { Trove = H.trove() },
+			Utils = { Day = require("../../../src/shared/Utils/Day") },
 		},
 	}, { os = clock.os })
 	local dataService = H.dataService(data)

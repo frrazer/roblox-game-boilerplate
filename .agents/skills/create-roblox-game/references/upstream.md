@@ -3,7 +3,7 @@ name: create-roblox-game
 description: Take a Roblox game from a genre to something built, assembled, playable and published, ONE SECTION PER SESSION - research and plan, code, art, animation and sound, playtest, publish - with a HANDOFF.md between sessions so the chat can be cleared after each approved section. Drives the whole toolchain - market research, a design contract, the code project, map, meshes, textures, UI, animation, VFX and sound, then assembly in Studio, playtest and publish. This is the FRONT DOOR: it owns research, design and assembly itself and delegates each asset stage to the skill that already proves that stage. Use whenever the user wants a Roblox game made, built, started or prototyped, says "make me a game" or names a genre to build (incremental, battlegrounds, ...), asks to "complete the research and plan stage" or any other stage, says "continue with the development of the <genre> game", approves a finished stage ("approved", "looks good"), or asks what is still missing before a game can be built.
 ---
 
-Read [house integration rules](../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
+Read [house integration rules](../../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
 
 
 # Make a Roblox game, end to end

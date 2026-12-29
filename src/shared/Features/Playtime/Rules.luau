@@ -1,6 +1,6 @@
 --!strict
 
--- Pure playtime gift rule shared by PlaytimeService (authority) and the Hud gift button.
+-- Pure playtime gift rule shared by PlaytimeService (authority) and the Gifts page.
 -- claimed holds the gift indexes already taken this session.
 local PlaytimeGifts = {}
 

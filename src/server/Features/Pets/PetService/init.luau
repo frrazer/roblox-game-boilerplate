@@ -77,12 +77,6 @@ function PetService.Reset(_self: any, player: Player)
 	end
 end
 
--- The equipped ids, in slot order (a copy for other server features; empty before data loads).
-function PetService.Equipped(_self: any, player: Player): { string }
-	local data = services.DataService:GetData(player)
-	return if data then table.clone(data.Pets.Equipped) else {}
-end
-
 local function loaded(player: Player, data: any)
 	local state = Rules.Clean(data.Pets, Config)
 	local saved = data.Pets

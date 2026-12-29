@@ -5,7 +5,6 @@
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CoinReward = require(ReplicatedStorage.Utils.CoinReward)
 local Config = require(ReplicatedStorage.Features.Community.Config)
 local Packets = require(ReplicatedStorage.Features.Community.Packets)
 local Trove = require(ReplicatedStorage.Packages.Trove)
@@ -118,7 +117,7 @@ end
 
 -- The extra coin share a pickup pays for the friends in this server (Coin.luau).
 function CommunityService.FriendBonus(self: any, player: Player): number
-	return CoinReward.FriendBonus(self:FriendsInServer(player), Config)
+	return math.min(self:FriendsInServer(player), Config.MaxFriends) * Config.FriendBonus
 end
 
 function CommunityService.Start(_self: any)

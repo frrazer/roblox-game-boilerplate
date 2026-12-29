@@ -94,9 +94,12 @@ export function reachProblems(root, list = loadList(root)) {
 }
 
 // Every system a system calls is in its Dependencies or Optional; a dependency is in the core or in a required feature.
+// The other files of a feature (commands, pages, products, components) call those too, or what a system of it lists as
+// Optional.
 export function systemProblems(root, list = loadList(root)) {
   const problems = [];
   const systems = new Map();
+  const calls = (path) => [...stripComments(read(root, path)).matchAll(/(?:services|Services|registry|controllers|Controllers)\.([A-Z]\w*(?:Service|Controller))\b/g)].map((m) => m[1]);
   const folderOf = (path) => (path.endsWith('/init.luau') ? path.slice(0, -'/init.luau'.length) : null);
   for (const path of walk(root, 'src').filter((p) => /\/(\w+(?:Service|Controller))(\/init)?\.luau$/.test(p))) {
     const folder = folderOf(path);
@@ -113,9 +116,19 @@ export function systemProblems(root, list = loadList(root)) {
       if (!target) problems.push(`${name} depends on ${need}, which does not exist`);
       else if (target.feature && target.feature !== feature && !closure(list, [target.feature]).includes(feature)) problems.push(`${name} depends on ${need}, of the feature ${target.feature} it does not require`);
     }
-    const used = new Set(files.flatMap((path) => [...stripComments(read(root, path)).matchAll(/(?:services|registry|controllers|Controllers)\.([A-Z]\w*(?:Service|Controller))\b/g)].map((m) => m[1])));
+    const used = new Set(files.flatMap(calls));
     for (const other of used) {
       if (other !== name && !dependencies.includes(other) && !optional.includes(other)) problems.push(`${name} calls ${other} without listing it in Dependencies or Optional`);
+    }
+  }
+  const owned = new Set([...systems.values()].flatMap(({ files }) => files));
+  for (const path of ['src/server/Features', 'src/client/Features'].flatMap((dir) => walk(root, dir)).filter((p) => p.endsWith('.luau') && !owned.has(p))) {
+    const feature = path.split('/')[3];
+    const optional = [...systems.values()].filter((system) => system.feature === feature).flatMap((system) => system.optional);
+    for (const other of calls(path)) {
+      const target = systems.get(other);
+      if (!target) problems.push(`${path} calls ${other}, which does not exist`);
+      else if (target.feature && target.feature !== feature && !optional.includes(other) && !closure(list, [target.feature]).includes(feature)) problems.push(`${path} calls ${other}, of the feature ${target.feature} that ${feature} does not require`);
     }
   }
   return problems;

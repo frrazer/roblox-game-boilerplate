@@ -15,6 +15,8 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 
 -- Seconds a player waits in the holding server so the old servers finish closing first.
 local HOLD_SECONDS = 8
+-- Then between two tries: a teleport can fail, and nobody should stay in that server.
+local RETRY_SECONDS = 15
 local MESSAGE = "Updating the game: moving you to a fresh server..."
 
 local ShutdownService = { Name = "ShutdownService", Dependencies = {} }
@@ -76,8 +78,9 @@ function ShutdownService.Start(_self: any)
 			end
 		end)
 		task.delay(HOLD_SECONDS, function()
-			if player.Parent == Players then
+			while player.Parent == Players do
 				teleport({ player }, nil)
+				task.wait(RETRY_SECONDS)
 			end
 		end)
 	end

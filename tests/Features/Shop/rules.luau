@@ -33,7 +33,6 @@ assert(
 		and DailyDeal.Price(dealItems[1], 0, dealItems, 0.3) == 10
 )
 assert(DailyDeal.Price({ Id = "A", Price = 1 }, 0, dealItems, 0.9) == 1)
-assert(DailyDeal.SecondsLeft(86400 * 5) == 86400 and DailyDeal.SecondsLeft(86400 * 5 + 86399) == 1)
 
 print("PASS shop rules")
 return true

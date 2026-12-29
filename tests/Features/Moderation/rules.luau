@@ -16,6 +16,15 @@ assert(Moderation.FindTarget(roster, "zz") == nil and Moderation.FindTarget(rost
 local pair = { roster[2], { Name = "Bobcat", DisplayName = "C", UserId = 3 } }
 assert((Moderation.FindTarget(pair, "bobc") :: any).UserId == 3)
 assert(Moderation.FindTarget(pair, "bob") == nil)
+-- A display name is anyone's choice: it never takes a username's place, and two alike name nobody.
+local copies = {
+	{ Name = "Copy", DisplayName = "Builder", UserId = 4 },
+	roster[1],
+	{ Name = "Other", DisplayName = "Copycat", UserId = 5 },
+	{ Name = "Another", DisplayName = "Copycat", UserId = 6 },
+}
+assert(Moderation.FindTarget(copies, "builder") == roster[1])
+assert(Moderation.FindTarget(copies, "copycat") == nil)
 assert(
 	Moderation.Duration("30m") == 1800
 		and Moderation.Duration("2d") == 172800

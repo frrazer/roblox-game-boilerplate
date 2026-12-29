@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Component = require(ReplicatedStorage.Packages.Component)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
-type Openable = { Instance: Instance, _trove: typeof(Trove.new()) }
+type Openable = { Instance: Instance, _trove: typeof(Trove.new()), _closing: thread? }
 
 return function(_services: { [string]: any })
 	local Openable = Component.new({ Tag = "Openable" }) :: any
@@ -45,15 +45,20 @@ return function(_services: { [string]: any })
 			model:SetAttribute("Open", true)
 			prompt.Enabled = false
 			if delay > 0 then
-				self._trove:Add(task.delay(delay, function()
+				self._closing = task.delay(delay, function()
+					self._closing = nil
 					model:SetAttribute("Open", false)
 					prompt.Enabled = true
-				end))
+				end)
 			end
 		end)
 	end
 
 	function Openable.Stop(self: Openable)
+		if self._closing then
+			task.cancel(self._closing)
+			self._closing = nil
+		end
 		self._trove:Clean()
 	end
 

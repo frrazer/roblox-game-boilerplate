@@ -97,7 +97,6 @@ export type CardProps = {
 	About: string?, -- the footer's text, the Title by default
 	Note: string?,
 	Action: ButtonProps?,
-	LayoutOrder: number?,
 	Height: number?, -- set by the Shell: a tall card has larger words
 	Width: number?, -- set by the Shell
 	Wrap: boolean?, -- set by the Shell: its name may take two lines
@@ -121,7 +120,6 @@ export type RowProps = {
 	Action: ButtonProps?, -- the one key, or
 	Keys: { ButtonProps }?, -- several, left to right (a choice, less and more)
 	Ready: boolean?, -- something to claim: a gold frame
-	LayoutOrder: number?,
 	Height: number?, -- set by the Shell
 }
 
@@ -153,7 +151,7 @@ export type GuideProps = {
 	Root: Root, -- the mounted screen (Theme.Layer.Toast, so the pointer shows over menus) it draws on
 }
 
--- The guide card: a Theme.Icon name, a Body title and a Small hint.
+-- The guide card: a Theme.Icon name, a Key title and a Small hint.
 export type GuideCard = {
 	Icon: string,
 	Title: string,

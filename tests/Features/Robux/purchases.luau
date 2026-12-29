@@ -2,18 +2,22 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local data = { Cash = 0, Receipts = {} }
-local player = {}
+local players = {}
+local player = { Parent = players }
 local market = {}
 local grants = 0
 local savesSucceed = true
 local connected = true
+-- Turns of task.wait before the data is there; `onWait` runs at each one.
+local loadsAfter = 0
+local onWait: (() -> ())? = nil
 -- Called inside WaitForSave, while the first callback is still waiting: a concurrent delivery of a receipt.
 local duringSave: (() -> ())? = nil
 local reports = {}
 local services = {
 	DataService = {
 		GetData = function()
-			return if connected then data else nil
+			return if connected and loadsAfter == 0 then data else nil
 		end,
 		WaitForSave = function(_self, _player, predicate)
 			local nested = duringSave
@@ -37,6 +41,9 @@ local products = {
 		return true
 	end,
 }
+function players.GetPlayerByUserId()
+	return if connected then player else nil
+end
 local purchaseService = luau.load(fs.readFile("src/server/Features/Robux/PurchaseService/init.luau"), {
 	environment = {
 		game = {
@@ -44,11 +51,7 @@ local purchaseService = luau.load(fs.readFile("src/server/Features/Robux/Purchas
 				if name == "MarketplaceService" then
 					return market
 				end
-				return {
-					GetPlayerByUserId = function()
-						return if connected then player else nil
-					end,
-				}
+				return players
 			end,
 		},
 		script = { Products = products },
@@ -57,6 +60,14 @@ local purchaseService = luau.load(fs.readFile("src/server/Features/Robux/Purchas
 		end,
 		Enum = { ProductPurchaseDecision = { NotProcessedYet = "pending", PurchaseGranted = "granted" } },
 		warn = function() end,
+		task = {
+			wait = function()
+				loadsAfter -= 1
+				if onWait then
+					onWait()
+				end
+			end,
+		},
 	},
 })()
 purchaseService:Init(services)
@@ -103,11 +114,28 @@ for _, bad in
 do
 	assert(market.ProcessReceipt(bad) == "pending" and grants == 113)
 end
+-- A pending receipt delivered as the player joins waits for their data, not longer than the player stays.
+loadsAfter = 3
+assert(receipt("early") == "granted" and grants == 114, "the receipt waited for the data")
+loadsAfter = 3
+onWait = function()
+	player.Parent = nil :: any
+end
+assert(receipt("left") == "pending" and grants == 114, "a player who left ends the wait")
+player.Parent = players
 connected = false
 assert(receipt("offline") == "pending")
-purchaseService:Destroy()
-assert(market.ProcessReceipt == nil)
+connected = true
+-- A server that closes keeps the callback and refuses: without one, Roblox would take the receipt as handled.
+loadsAfter = 3
+onWait = function()
+	purchaseService:Destroy()
+end
+assert(receipt("closing") == "pending" and grants == 114)
+loadsAfter = 1
+onWait = nil
+assert(receipt("closed") == "pending" and grants == 114 and loadsAfter == 1, "no wait once closed")
 print(
-	"PASS receipt replay, save retry, concurrent delivery, malformed receipts, unknown products, disconnected player and purchase reports"
+	"PASS receipt replay, save retry, concurrent delivery, malformed receipts, unknown products, receipts before the data, closing server, disconnected player and purchase reports"
 )
 return true

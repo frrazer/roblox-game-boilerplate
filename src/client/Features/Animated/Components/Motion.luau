@@ -1,6 +1,6 @@
 --!strict
 
--- Code-driven animation for models tagged Rig (joints made by the server, Utils/Rig.luau).
+-- Code-driven animation for models tagged Rig (joints made by the server, shared Rig.luau).
 -- Every frame each Motor6D.Transform rotates its part around the joint's pivot, from the
 -- attributes on that part (angles in degrees):
 --   OpenAngle  springs to this angle while the model attribute Open is true (lids, doors)
