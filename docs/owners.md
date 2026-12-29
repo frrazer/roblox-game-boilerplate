@@ -8,7 +8,7 @@ A worker edits only the paths its brief names. Any other change it needs (a sign
 | `src/shared/Lifecycle.luau`, `src/shared/Packets.luau` | Integrator only | Framework and network contract |
 | `src/shared/Packet/**`, `vendor/**` | Integrator only | Vendored (Packet, Replica): update the pinned source intentionally, keep licences |
 | `src/server/Data/**`, `src/server/Services/DataService.luau` | Integrator only | Saved-key template, sessions, public/private split; never reject old saves |
-| `src/client/Controllers/UIController/{init,Types,DeviceScale,Find,Effects}.luau` | Integrator only | Screen context, registry and shared screen helpers |
+| `src/client/Controllers/UIController/{init,Types,DeviceScale,Find}.luau` | Integrator only | Screen context, registry and shared screen helpers |
 | `src/shared/Config/GameConfig.luau`, `assets/localization/Strings.csv` | Worker on a brief that names its section or keys | Shared by many features: one writer per batch |
 | `scripts/**`, `tests/run.luau`, `tests/lib/**` | Integrator only | CLI, test runner and headless harness |
 | `package.json`, `pnpm-lock.yaml`, `default.project.json`, `wally.toml`, `wally.lock`, `rokit.toml`, `places.json`, `.mcp.json`, `.luaurc`, `.stylua.toml`, `.styluaignore`, `requirements-art.lock` | Integrator only | Commands, toolchain, Rojo tree, publish targets |

@@ -46,6 +46,7 @@ local function profile(data)
 	return p
 end
 
+local now = 0
 local DataSessions = luau.load(fs.readFile("src/server/Data/DataSessions.luau"), {
 	environment = {
 		script = { Parent = { PlayerData = PlayerData } },
@@ -53,6 +54,11 @@ local DataSessions = luau.load(fs.readFile("src/server/Data/DataSessions.luau"),
 			return value
 		end,
 		warn = function() end,
+		os = setmetatable({
+			clock = function()
+				return now
+			end,
+		}, { __index = os }),
 		task = { wait = function() end },
 	},
 })()
@@ -118,6 +124,22 @@ sessions(function()
 	return late
 end):Load(erin)
 assert(late.ended == 1 and erin.kicked == nil)
+
+-- A session another server never lets go is given up after the load timeout.
+local held = player(7)
+local waits = 0
+DataSessions.new({
+	StartSessionAsync = function(_self, _key, options)
+		while not options.Cancel() do
+			waits += 1
+			now += 30
+		end
+		return nil
+	end,
+}, function(p)
+	return p.present
+end):Load(held)
+assert(waits == 4 and held.kicked, "gives up after 120 s")
 
 -- Another server stealing the session kicks and hides the data.
 good.OnSessionEnd:Fire()

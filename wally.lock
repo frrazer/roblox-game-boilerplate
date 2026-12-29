@@ -8,24 +8,19 @@ version = "4.0.0"
 dependencies = []
 
 [[package]]
+name = "house/roblox-house-starter"
+version = "0.1.0"
+dependencies = [["Component", "sleitnick/component@2.4.8"], ["Signal", "sleitnick/signal@2.0.3"], ["Trove", "sleitnick/trove@1.8.0"], ["WaitFor", "sleitnick/wait-for@1.0.0"], ["ProfileStore", "lm-loleris/profilestore@1.0.3"]]
+
+[[package]]
 name = "lm-loleris/profilestore"
 version = "1.0.3"
 dependencies = []
 
 [[package]]
-name = "novaware/game-boilerplate"
-version = "0.1.0"
-dependencies = [["Component", "sleitnick/component@2.4.8"], ["Input", "sleitnick/input@3.0.0"], ["Signal", "sleitnick/signal@2.0.3"], ["TableUtil", "sleitnick/table-util@1.2.1"], ["Trove", "sleitnick/trove@1.8.0"], ["WaitFor", "sleitnick/wait-for@1.0.0"], ["ProfileStore", "lm-loleris/profilestore@1.0.3"]]
-
-[[package]]
 name = "sleitnick/component"
 version = "2.4.8"
 dependencies = [["Promise", "evaera/promise@4.0.0"], ["Signal", "sleitnick/signal@2.0.3"], ["Symbol", "sleitnick/symbol@2.0.1"], ["Trove", "sleitnick/trove@1.8.0"]]
-
-[[package]]
-name = "sleitnick/input"
-version = "3.0.0"
-dependencies = [["Signal", "sleitnick/signal@2.0.3"], ["Trove", "sleitnick/trove@1.8.0"]]
 
 [[package]]
 name = "sleitnick/signal"
@@ -35,11 +30,6 @@ dependencies = []
 [[package]]
 name = "sleitnick/symbol"
 version = "2.0.1"
-dependencies = []
-
-[[package]]
-name = "sleitnick/table-util"
-version = "1.2.1"
 dependencies = []
 
 [[package]]

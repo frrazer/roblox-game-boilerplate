@@ -28,7 +28,7 @@ per offer, each with one trailing key:
 
 | Request | Packet (limit) | Validation |
 | --- | --- | --- |
-| Buy a coin item | `BuyItem(itemId)` (5/1 s) | `ShopService:Buy`: per-player shop budget (6 per 3 s), data loaded, regional policy, `Purchasing.Check` (known item, not owned, enough coins at the server's deal price); charge and grant in one frame |
+| Buy a coin item | `BuyItem(itemId, shown price)` (5/1 s) | `ShopService:Buy`: per-player shop budget (6 per 3 s), data loaded, regional policy, `Purchasing.Check` (known item, not owned, enough coins at the server's deal price), shown price not below the server's (`PriceChanged`); charge and grant in one frame |
 | Prompt a Robux offer | `PromptOffer(kind, name)` (3/2 s) | `ShopService:Prompt`: same budget, `Offers.Check` (kind `Product` or `Pass`, known name, id not a placeholder, pass not owned), then `PromptProductPurchase` / `PromptGamePassPurchase` from the server |
 
 A refusal returns `(false, reason)` (`TooFast`, `Soon`, `UnknownOffer`, `AlreadyOwned`, `NotEnoughCash`, ...) and the

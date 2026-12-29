@@ -463,7 +463,8 @@ if RunService:IsServer() then
 	playerThreads = {}
 	packetCounter = 0
 
-	local playerBytes = {}
+	-- Bytes a client may send per second, whatever the frame rate.
+	local ingress = RateLimit.new(8_000, 1)
 
 	local thread = task.spawn(function()
 		while true do
@@ -490,7 +491,6 @@ if RunService:IsServer() then
 				end
 			end
 			table.clear(playerCursors)
-			table.clear(playerBytes)
 		end
 	end)
 
@@ -506,16 +506,18 @@ if RunService:IsServer() then
 	end
 
 	local respond = function(packet: Packet, player: Player, threadIndex: number, ...)
-		if not allowed(packet, player) then
-			return
-		end
 		if packet.OnServerInvoke == nil then
 			if RunService:IsStudio() then
 				warn("OnServerInvoke not found for packet:", packet.Name, "discarding event:", ...)
 			end
 			return
 		end
-		local values = { packet.OnServerInvoke(player, ...) }
+		-- A failing handler is reported and gets no reply; the client's timeout answers it.
+		local results = table.pack(pcall(packet.OnServerInvoke, player, ...))
+		if not results[1] then
+			warn(`[Packet] {packet.Name} handler failed: {results[2]}`)
+			return
+		end
 		if player.Parent == nil then
 			return
 		end
@@ -528,39 +530,48 @@ if RunService:IsServer() then
 		})
 		WriteU8(packet.Id)
 		WriteU8(threadIndex + 128)
-		WriteParameters(packet.ResponseWrites, values)
+		WriteParameters(packet.ResponseWrites, { table.unpack(results, 2, results.n) })
 		playerCursors[player] = Export()
 	end
 
 	local onServerEvent = function(player: Player, receivedBuffer: buffer, instances: { Instance }?)
-		local bytes = (playerBytes[player] or 0) + math.max(buffer.len(receivedBuffer), 800)
-		if bytes > 8_000 then
+		-- No client packet carries instances; refuse them, since they would escape the byte budget.
+		local size = buffer.len(receivedBuffer)
+		if size == 0 or instances ~= nil or not ingress:Allow(player, size) then
 			if RunService:IsStudio() then
-				warn(player.Name, "is exceeding the data/rate limit; some events may be dropped")
+				warn(player.Name, "sent an oversized, empty or instance-carrying message; it was dropped")
 			end
 			return
 		end
-		playerBytes[player] = bytes
 		Import({
 			Buffer = receivedBuffer,
 			BufferLength = buffer.len(receivedBuffer),
 			BufferOffset = 0,
-			Instances = instances or {},
+			Instances = {},
 			InstancesOffset = 0,
 		})
 		while Ended() == false do
 			local packet = packets[ReadU8()]
+			if not packet then
+				return -- the rest of the message cannot be decoded
+			end
 			if packet.ResponseReads then
 				local threadIndex = ReadU8()
 				if threadIndex < 128 then
-					Task:Defer(respond, packet, player, threadIndex, ReadParameters(packet.Reads))
+					-- Limited before scheduling, so a flood of requests never queues threads.
+					if allowed(packet, player) then
+						Task:Defer(respond, packet, player, threadIndex, ReadParameters(packet.Reads))
+					else
+						ReadParameters(packet.Reads)
+					end
 				else
 					threadIndex -= 128
-					local responseThreads = playerThreads[player][threadIndex]
+					local pending = playerThreads[player]
+					local responseThreads = pending and pending[threadIndex]
 					if responseThreads then
 						task.cancel(responseThreads.Timeout)
 						task.defer(responseThreads.Yielded, ReadParameters(packet.ResponseReads))
-						playerThreads[player][threadIndex] = nil
+						pending[threadIndex] = nil
 					elseif RunService:IsStudio() then
 						warn(
 							"Response thread not found for packet:",
@@ -615,6 +626,8 @@ if RunService:IsServer() then
 		local _success, errorMessage: string?
 		if typeof(arg1) == "buffer" then
 			_success, errorMessage = pcall(onServerEvent, player, arg1, ...)
+		elseif Settings.UseBuffers then
+			errorMessage = "sent an unbuffered message; it was dropped" -- raw values skip type decoding
 		else
 			_success, errorMessage = pcall(onServerEventUnbuffered, player, arg1, ...)
 		end
@@ -642,7 +655,7 @@ if RunService:IsServer() then
 	PlayersService.PlayerRemoving:Connect(function(player)
 		playerCursors[player] = nil
 		playerThreads[player] = nil
-		playerBytes[player] = nil
+		ingress:Remove(player)
 		for _, packet in packets do
 			if packet.RateLimiter then
 				packet.RateLimiter:Remove(player)

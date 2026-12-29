@@ -47,7 +47,7 @@ The starter ships small, working features that cross every layer. Copy them as p
 | Live moderation | `Services/AdminService/` (`Moderation.luau` pure), admins in `src/server/Config/Admins.luau` | chat `/kick`, `/ban`, `/unban`, `/announce` | none | none |
 | Error reporting | `Services/ErrorReportService/` (`Errors.luau` pure), `TelemetryService:Error` | `AppController` forwards client errors | `ReportError` packet | none |
 | Soft shutdown | `ShutdownService` (BindToClose, reserved holding server) | none | none | none |
-| Display settings | `SettingsService` (0/1 toggles) | `SettingsController` (LowGraphics, ReduceMotion via `UI.Motion.SetReduced` and `Effects.Reduced`), Settings `Graphics` and `Motion` rows | `Settings.LowGraphics`, `Settings.ReduceMotion` | `ui/Settings.model.json` |
+| Display settings | `SettingsService` (0/1 toggles) | `SettingsController` (LowGraphics, ReduceMotion via `UI.Motion.SetReduced`), Settings `Graphics` and `Motion` rows | `Settings.LowGraphics`, `Settings.ReduceMotion` | `ui/Settings.model.json` |
 | Screen fitting | none | `UIController/DeviceScale.luau` resizes every `DeviceScale` UIScale | none | `DesignWidth`/`DesignHeight` attributes from `build_ui.py` |
 | Studio test commands | `Services/DebugService/` | chat | none | none |
 | Analytics | `TelemetryService` (session start/end with departure point, screens, stages, onboarding funnel, Shop funnel, purchases, daily claims, quests, coin economy, custom events; [features/analytics.md](features/analytics.md)) | `UIController:Open` sends `ScreenOpened`; Shop sends `ShopOpened` (forwarded by `ShopService`) | `ScreenOpened`, `ShopOpened` packets, `SCREENS` allowlist | none |
@@ -371,9 +371,7 @@ Shared packages are in `ReplicatedStorage.Packages`; server-only ones in `Server
 | `Trove` | Cleaning up connections, instances and threads owned by a system or component. |
 | `Signal` | Custom events between systems. Also used by Packet for `OnServerEvent`/`OnClientEvent`. Prefer `Fire`; Packet uses `FireDeferred`. |
 | `Component` | Tag-driven behaviour; see Components. |
-| `Input` | Client input: `Input.Keyboard.new()`, `Input.Mouse.new()`, `Input.Gamepad.new()`, `Input.Touch.new()`, and `Input.PreferredInput.observe(callback)` to adapt UI to the current device. Create them in a controller's `Start` and `Destroy` them in `Destroy`. |
 | `WaitFor` | Waiting for authored instances with a timeout, such as `WaitFor.Child(parent, "Name", 15)`. It returns a Promise: use `:andThen`/`:catch`, and on failure `warn` with the full path and leave that feature disabled rather than hanging. |
-| `TableUtil` | Table helpers (`Copy`, `Sync`, `Reconcile`, `Map`, `Filter`, `Keys`, `Values`, ...). Use it instead of rewriting common helpers. |
 | `ProfileStore` | Server only, used by `DataService` alone. |
 | `Replica` | Replicating player data to clients, used by `DataService` and `DataController`; see Player data. |
 

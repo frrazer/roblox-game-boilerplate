@@ -11,7 +11,10 @@ local Packets = {
 	-- Server to client only; the limit only bounds clients that fire it anyway.
 	Notify = Packet("Notify", Packet.String):RateLimit(1, 1),
 	-- feature: shop
-	BuyItem = Packet("BuyItem", Packet.String):Response(Packet.Boolean8, Packet.String):RateLimit(5, 1),
+	-- (item id, the price shown to the player). Replies (ok, reason).
+	BuyItem = Packet("BuyItem", Packet.String, Packet.NumberF64)
+		:Response(Packet.Boolean8, Packet.String)
+		:RateLimit(5, 1),
 	-- Analytics and the tutorial only: tells the server the shop screen opened.
 	ShopOpened = Packet("ShopOpened"):RateLimit(2, 1),
 	-- end feature: shop

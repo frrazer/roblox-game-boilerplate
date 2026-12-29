@@ -25,6 +25,7 @@ local MESSAGES: { [string]: string } = {
 	Ok = "Purchased!",
 	NotEnoughCash = "Not enough coins.",
 	AlreadyOwned = "You already own this.",
+	PriceChanged = "The price changed. Check it and try again.",
 	UnknownItem = "This item is not for sale.",
 	UnknownOffer = "This offer is not for sale.",
 	NotLoaded = "Still loading, try again.",
@@ -150,7 +151,8 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 			context.Notify(MESSAGES.AlreadyOwned)
 			return
 		end
-		local missing = priceOf(item) - cash()
+		local price = priceOf(item)
+		local missing = price - cash()
 		if missing > 0 then
 			controllers.SoundController:PlaySfx("Error")
 			context.Notify(`You need {missing} more coins.`)
@@ -159,7 +161,7 @@ function Shop.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		busy = true
 		controllers.SoundController:PlaySfx("Click")
 		task.spawn(function()
-			local ok, reason = Packets.BuyItem:Fire(item.Id)
+			local ok, reason = Packets.BuyItem:Fire(item.Id, price)
 			busy = false
 			controllers.SoundController:PlaySfx(if ok == true then "Purchase" else "Error")
 			context.Notify(

@@ -18,27 +18,32 @@ local function attribute(name: string): string
 end
 
 -- Asks Roblox, retrying with backoff: a throttled check must not cost a paying player their pass.
--- Returns nil when every attempt failed.
-local function ownsOnRoblox(player: Player, name: string, id: number): boolean?
-	for attempt = 1, 4 do
+-- Returns nil when every attempt failed or the player left.
+local function ownsOnRoblox(player: Player, name: string, id: number, attempts: number): boolean?
+	for attempt = 1, attempts do
 		local ok, owns =
 			pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
 		if ok then
 			return owns == true
 		end
-		if attempt == 4 or player.Parent ~= Players then
+		if attempt == attempts or player.Parent ~= Players then
 			warn(`[GamePassService] Ownership check failed for {name}: {owns}`)
 			return nil
 		end
-		task.wait(2 ^ attempt)
+		task.wait(math.min(2 ^ attempt, 60))
 	end
 	return nil
 end
 
 local function refresh(player: Player)
 	for name, pass in Monetization.GamePasses do
-		if pass.Id ~= 0 and ownsOnRoblox(player, name, pass.Id) == true and player.Parent == Players then
-			player:SetAttribute(attribute(name), true)
+		if pass.Id ~= 0 then
+			-- Retried for as long as the player stays: an outage on join must not hide a paid pass all session.
+			task.spawn(function()
+				if ownsOnRoblox(player, name, pass.Id, math.huge) and player.Parent == Players then
+					player:SetAttribute(attribute(name), true)
+				end
+			end)
 		end
 	end
 end
@@ -50,7 +55,7 @@ local function purchaseFinished(player: Player, passId: number, purchased: boole
 	for name, pass in Monetization.GamePasses do
 		if pass.Id == passId and player:GetAttribute(attribute(name)) ~= true then
 			-- A failed check trusts the server-side event; only an explicit "not owned" refuses.
-			if ownsOnRoblox(player, name, passId) == false then
+			if ownsOnRoblox(player, name, passId, 4) == false then
 				warn(`[GamePassService] {name} reported purchased but not owned; not granted`)
 				return
 			end

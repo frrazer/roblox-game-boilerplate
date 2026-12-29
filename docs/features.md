@@ -248,7 +248,7 @@ Agents type them through `user_keyboard_input`. If synthetic chat input does not
   - `social`: group, invite, heart, trophy, medals, backpack, input field, hint banner, board.
 - **Layouts:** `assets/source/ui/shop/build_ui.py` generates `assets/ui/*.model.json` (the Rewards layout, and an empty ScreenGui for every kit screen), `assets/world/Leaderboard.model.json`, `Config/UiImages.luau` and `src/first/LoadingImages.luau`. Edit the builder, never the outputs.
 - **Checks:** `pnpm run check` fails if a model uses an image id no kit records, or writes attributes with a capital `Attributes` (Rojo only reads `attributes`).
-- **Motion** is deliberately calm (`UIController/Effects.luau`): a small press dip, short fades, no hover growth, no bounce, no pulsing.
+- **Motion** is deliberately calm (`UI.Motion`): a small press dip, short fades, no hover growth, no bounce, no pulsing.
 
 ## What only a published game can prove
 

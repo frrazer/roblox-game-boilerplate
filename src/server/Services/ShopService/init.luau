@@ -29,7 +29,8 @@ local services: { [string]: any } = {}
 local limiter = RateLimit.new(REQUESTS, WINDOW)
 local opened: { Disconnect: (self: any) -> () }? = nil
 
-function ShopService.Buy(_self: any, player: Player, itemId: any): (boolean, string)
+-- confirmedPrice: the price the player saw. A higher server price (the deal just ended) refuses the purchase.
+function ShopService.Buy(_self: any, player: Player, itemId: any, confirmedPrice: any): (boolean, string)
 	if not limiter:Allow(player) then
 		return false, "TooFast"
 	end
@@ -52,6 +53,10 @@ function ShopService.Buy(_self: any, player: Player, itemId: any): (boolean, str
 		return false, result
 	end
 	local price = priceOf(ShopCatalog.ById[itemId])
+	-- NaN fails the comparison, so it is refused too.
+	if type(confirmedPrice) ~= "number" or not (confirmedPrice >= price) then
+		return false, "PriceChanged"
+	end
 	-- No yield between the check and both writes, so the price cannot be spent twice.
 	if not dataService:AdjustCash(player, -price) then
 		return false, "NotEnoughCash"
@@ -100,8 +105,12 @@ function ShopService.Init(_self: any, registry: { [string]: any })
 end
 
 function ShopService.Start(_self: any)
-	Packets.BuyItem.OnServerInvoke = function(player: Player, itemId: string): (boolean, string)
-		return ShopService:Buy(player, itemId)
+	Packets.BuyItem.OnServerInvoke = function(
+		player: Player,
+		itemId: string,
+		confirmedPrice: number
+	): (boolean, string)
+		return ShopService:Buy(player, itemId, confirmedPrice)
 	end
 	-- feature: robux
 	Packets.PromptOffer.OnServerInvoke = function(

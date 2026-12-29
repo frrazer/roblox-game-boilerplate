@@ -281,6 +281,8 @@ print(
 assert(require("./purchases"))
 assert(require("./shop"))
 assert(require("./sessions"))
+assert(require("./data-service"))
+assert(require("./packet"))
 assert(require("./studio-audio"))
 assert(require("./lifecycle"))
 assert(require("./telemetry"))

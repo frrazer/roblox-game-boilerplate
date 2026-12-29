@@ -104,7 +104,7 @@ end
 
 -- Coin purchase: validated, charged at the server's deal price once, reported as a Purchase.
 do
-	local service, data, _, telemetry, _, packets = shop(0)
+	local service, data, _, telemetry, _, packets, dataService = shop(0)
 	local player = H.player()
 	assert(packets.BuyItem.OnServerInvoke, "coin purchases are served")
 	-- feature: robux
@@ -114,16 +114,25 @@ do
 	local opened = calls(telemetry, "ShopStep")
 	assert(#opened == 1 and opened[1][2] == "Opened", "opening the shop starts a shop funnel session")
 	assert(calls(telemetry, "Onboarding")[1][2] == "OpenedShop", "and reports the onboarding step")
-	local ok, reason = service:Buy(player, "RedHat")
+	local ok, reason = service:Buy(player, "RedHat", 1e6)
 	assert(not ok and reason == "NotEnoughCash" and data.Cash == 0)
 	assert(select(2, service:Buy(player, "Nope")) == "UnknownItem")
 	assert(select(2, service:Buy(player, 7)) == "UnknownItem", "a non-string id is refused")
 	data.Cash = 100
 	local item = ShopCatalog.ById.GoldenCrown
 	local price = DailyDeal.Price(item, 200, ShopCatalog.Items, 0.3)
-	assert(service:Buy(player, "GoldenCrown"))
+	for _, shown in { price - 1, 0 / 0, "9999", false } do
+		assert(select(2, service:Buy(player, "GoldenCrown", shown)) == "PriceChanged" and data.Cash == 100)
+		dataService.PlayerReleasing:Fire(player) -- fresh request budget
+	end
+	assert(
+		service:Buy(player, "GoldenCrown", price + 1),
+		"a price that dropped is charged at the lower price"
+	)
 	assert(data.Cash == 100 - price and data.Inventory.GoldenCrown == true)
-	assert(select(2, service:Buy(player, "GoldenCrown")) == "AlreadyOwned" and data.Cash == 100 - price)
+	assert(
+		select(2, service:Buy(player, "GoldenCrown", price)) == "AlreadyOwned" and data.Cash == 100 - price
+	)
 	local purchases = calls(telemetry, "Purchase")
 	assert(#purchases == 1, "one report per purchase, none for a refusal")
 	assert(purchases[1][2] == "Item" and purchases[1][3] == "GoldenCrown" and purchases[1][4] == price)
@@ -161,7 +170,7 @@ do
 	end
 	assert(refused >= 10, `only {refused} of 20 burst prompts were refused`)
 	assert(#calls(market, "PromptProductPurchase") == 20 - refused)
-	assert(select(2, service:Buy(spammer, "RedHat")) == "TooFast", "buying shares the shop budget")
+	assert(select(2, service:Buy(spammer, "RedHat", 1e6)) == "TooFast", "buying shares the shop budget")
 	assert(data.Inventory.RedHat == nil)
 end
 -- end feature: robux
@@ -178,7 +187,10 @@ do
 		end
 	end
 	assert(refused >= 10, `only {refused} of 20 burst requests were refused`)
-	assert(select(2, service:Buy(spammer, "RedHat")) == "TooFast", "every shop request shares the budget")
+	assert(
+		select(2, service:Buy(spammer, "RedHat", 1e6)) == "TooFast",
+		"every shop request shares the budget"
+	)
 	assert(data.Inventory.RedHat == nil)
 	assert(select(2, service:Buy(other, "Nope")) == "UnknownItem", "the limit is per player")
 	dataService.PlayerReleasing:Fire(spammer)
@@ -233,6 +245,22 @@ do
 	players.PlayerAdded:Fire(player)
 	assert(service:Owns(player, "DoubleCoins"), "ownership is read from Roblox on join")
 	assert(not service:Owns(player, "Vip"), "a placeholder pass is never owned")
+end
+
+do
+	-- Roblox is down for longer than one round of retries when the player joins: the pass still arrives.
+	local service, market, players = passService(true)
+	local player, checks = H.player(), 0
+	player.Parent = players
+	function market.UserOwnsGamePassAsync(): boolean
+		checks += 1
+		if checks < 9 then
+			error("outage")
+		end
+		return true
+	end
+	players.PlayerAdded:Fire(player)
+	assert(service:Owns(player, "DoubleCoins"))
 end
 
 do
