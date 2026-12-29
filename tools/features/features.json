@@ -1,0 +1,172 @@
+{
+  "why": "What `pnpm run feature:remove` cannot read from the feature folders (docs/architecture.md, Features): `requires` (features this one names, removed with it when they go), `files` (what it owns outside its folders), `scripts` (its package.json commands), `liveOnly` (what only a published game proves). tools/features/features.test.mjs fails when a folder, a require or this list disagree.",
+  "features": {
+    "Settings": {
+      "title": "Settings menu: music, effects, graphics, reduce motion",
+      "requires": [],
+      "files": [
+        "docs/features/settings.md"
+      ],
+      "notes": "PlayerData.Settings and SoundController stay in core: sound plays at the default volumes.",
+      "liveOnly": [
+        "saved settings across a rejoin (DataStores)"
+      ]
+    },
+    "Inventory": {
+      "title": "Inventory: owned catalog items, equip one, its effect (Speed Boots)",
+      "requires": [],
+      "notes": "Owns the item catalog, which the shop sells.",
+      "liveOnly": [
+        "owned and equipped items across a rejoin (DataStores)"
+      ]
+    },
+    "Shop": {
+      "title": "Shop: today's deal and coin items",
+      "requires": [
+        "Inventory"
+      ],
+      "files": [
+        "docs/features/shop.md"
+      ],
+      "liveOnly": [
+        "regional policy for real players (PolicyService)"
+      ]
+    },
+    "Robux": {
+      "title": "Robux offers: coin packs (developer products) and game passes",
+      "requires": [
+        "Shop"
+      ],
+      "notes": "PlayerData.Receipts stays in core (DataService keeps the receipt bookkeeping).",
+      "liveOnly": [
+        "real Robux prompts and receipts",
+        "game pass ownership",
+        "DoubleCoins on real pickups"
+      ]
+    },
+    "Pets": {
+      "title": "Pets: collect, equip up to three, followers with living motion, starter Pup",
+      "requires": [],
+      "files": [
+        "assets/source/pets",
+        "docs/features/pets.md"
+      ],
+      "liveOnly": [
+        "other players seeing your pets (multi-client)",
+        "pets across a rejoin (DataStores)"
+      ]
+    },
+    "Tutorial": {
+      "title": "First-minute tutorial: move, coin, equip a pet, open the shop",
+      "requires": [
+        "Pets",
+        "Shop"
+      ],
+      "files": [
+        "docs/features/tutorial.md"
+      ],
+      "notes": "Its steps teach the starter's pets and shop; a game writes its own. UI.Guide stays in the kit.",
+      "liveOnly": [
+        "shown once per account across rejoins (DataStores)",
+        "the onboarding funnel in the Creator Dashboard"
+      ]
+    },
+    "Daily": {
+      "title": "Daily reward: 7-day streak",
+      "requires": [],
+      "liveOnly": [
+        "the streak across real days and rejoins (DataStores)"
+      ]
+    },
+    "Quests": {
+      "title": "Daily quests: a few quests a day, claim each once",
+      "requires": [],
+      "liveOnly": [
+        "the reset at a real midnight UTC and progress across rejoins (DataStores)"
+      ]
+    },
+    "Playtime": {
+      "title": "Playtime gifts: coins for staying in one session",
+      "requires": [],
+      "liveOnly": []
+    },
+    "Codes": {
+      "title": "Promo codes",
+      "requires": [],
+      "liveOnly": []
+    },
+    "Community": {
+      "title": "Group reward, friend invites and bonus, favorite, Premium",
+      "requires": [],
+      "liveOnly": [
+        "group membership and the group reward",
+        "invites, favorites and the Premium prompt"
+      ],
+      "notes": "The Premium coin bonus itself stays in Components/Coin."
+    },
+    "Leaderboard": {
+      "title": "Global leaderboard: world board and top-list menu",
+      "requires": [],
+      "files": [
+        "assets/world/Leaderboard.model.json"
+      ],
+      "liveOnly": [
+        "the cross-server top list (OrderedDataStore)"
+      ]
+    },
+    "Leaderstats": {
+      "title": "Player list stat: Coins column",
+      "requires": [],
+      "liveOnly": []
+    },
+    "Achievements": {
+      "title": "Badges: Welcome, FirstPurchase, Streak7",
+      "requires": [],
+      "liveOnly": [
+        "badges awarded by Roblox (BadgeService)"
+      ]
+    },
+    "Moderation": {
+      "title": "Live moderation: /kick, /ban, /unban, /announce",
+      "requires": [],
+      "liveOnly": [
+        "bans (Players:BanAsync) on a published game"
+      ]
+    },
+    "Errors": {
+      "title": "Error reporting: server and client errors to analytics",
+      "requires": [],
+      "liveOnly": [
+        "ScriptError events in the Creator Dashboard"
+      ]
+    },
+    "Shutdown": {
+      "title": "Soft shutdown: updates move players to a fresh server",
+      "requires": [],
+      "liveOnly": [
+        "a real update shutdown teleporting players (test universe)"
+      ]
+    },
+    "Animated": {
+      "title": "Animated models: the chest that opens (code motion)",
+      "requires": [],
+      "files": [
+        "assets/world/Chest.model.json"
+      ],
+      "notes": "Keep it when the game tags its own models Rig or Openable (skill roblox-motion).",
+      "liveOnly": []
+    },
+    "Platformer": {
+      "title": "Platformer genre module: stages, checkpoints, death, respawn, Tester",
+      "requires": [],
+      "files": [
+        "tools/platformer",
+        "docs/features/platformer.md"
+      ],
+      "scripts": [
+        "level:prove"
+      ],
+      "liveOnly": []
+    }
+  }
+}

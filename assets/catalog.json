@@ -1007,6 +1007,636 @@
       "creator": "Codex (OpenAI) on request of the project owner",
       "robloxAssetId": "rbxassetid://139422963886678",
       "use": "Tutorial hint speech icon"
+    },
+    {
+      "name": "PupBody",
+      "kind": "model",
+      "source": "assets/source/pets/Pup/out/PupBody.glb",
+      "licence": "CC0 1.0",
+      "creator": "Quaternius (Dog base), recoloured for the starter",
+      "robloxAssetId": "rbxassetid://93621827995712",
+      "use": "Starter Pup body"
+    },
+    {
+      "name": "PupTail",
+      "kind": "model",
+      "source": "assets/source/pets/Pup/out/PupTail.glb",
+      "licence": "CC0 1.0",
+      "creator": "Quaternius (Dog base), recoloured for the starter",
+      "robloxAssetId": "rbxassetid://86115938729230",
+      "use": "Starter Pup wagging tail"
+    },
+    {
+      "name": "PupPalette",
+      "kind": "image",
+      "source": "assets/source/pets/Pup/out/palette.png",
+      "licence": "CC0 1.0",
+      "creator": "Starter project (authored palette)",
+      "robloxAssetId": "rbxassetid://108400115116007",
+      "use": "Shared colour texture for the Pup body and tail"
+    },
+    {
+      "name": "plates_back_common",
+      "kind": "image",
+      "source": "assets/source/ui/plates/back_common.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://87200474434346",
+      "use": "Behind a common card's object"
+    },
+    {
+      "name": "plates_back_deal",
+      "kind": "image",
+      "source": "assets/source/ui/plates/back_deal.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://130012579256664",
+      "use": "Behind a deal card's object"
+    },
+    {
+      "name": "plates_back_epic",
+      "kind": "image",
+      "source": "assets/source/ui/plates/back_epic.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://103746731308204",
+      "use": "Behind a epic card's object"
+    },
+    {
+      "name": "plates_back_legendary",
+      "kind": "image",
+      "source": "assets/source/ui/plates/back_legendary.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://83193717507630",
+      "use": "Behind a legendary card's object"
+    },
+    {
+      "name": "plates_back_rare",
+      "kind": "image",
+      "source": "assets/source/ui/plates/back_rare.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://74424227575789",
+      "use": "Behind a rare card's object"
+    },
+    {
+      "name": "plates_close",
+      "kind": "image",
+      "source": "assets/source/ui/plates/close.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://92969260540302",
+      "use": "The close sign"
+    },
+    {
+      "name": "plates_corner",
+      "kind": "image",
+      "source": "assets/source/ui/plates/corner.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://71624588753977",
+      "use": "The close key, in the screen's corner"
+    },
+    {
+      "name": "plates_dot",
+      "kind": "image",
+      "source": "assets/source/ui/plates/dot.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://112161660783879",
+      "use": "There is news"
+    },
+    {
+      "name": "plates_fill",
+      "kind": "image",
+      "source": "assets/source/ui/plates/fill.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://125032007701423",
+      "use": "What is done of it"
+    },
+    {
+      "name": "plates_flag",
+      "kind": "image",
+      "source": "assets/source/ui/plates/flag.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://114481500332260",
+      "use": "A flag: a deal, today"
+    },
+    {
+      "name": "plates_frame",
+      "kind": "image",
+      "source": "assets/source/ui/plates/frame.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://124026978642202",
+      "use": "A card's frame"
+    },
+    {
+      "name": "plates_frame_on",
+      "kind": "image",
+      "source": "assets/source/ui/plates/frame_on.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://126086405478002",
+      "use": "A card's frame, selected"
+    },
+    {
+      "name": "plates_key_blue",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_blue.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://121633024142822",
+      "use": "A secondary key"
+    },
+    {
+      "name": "plates_key_gold",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_gold.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://89316245735628",
+      "use": "The key put forward"
+    },
+    {
+      "name": "plates_key_green",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_green.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://77322066905633",
+      "use": "The main action, an option that is on"
+    },
+    {
+      "name": "plates_key_off",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_off.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://72544319459821",
+      "use": "An option not chosen, a text field"
+    },
+    {
+      "name": "plates_key_red",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_red.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://113514884233004",
+      "use": "Close, a no"
+    },
+    {
+      "name": "plates_key_slate",
+      "kind": "image",
+      "source": "assets/source/ui/plates/key_slate.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://104279838023091",
+      "use": "A key that is off"
+    },
+    {
+      "name": "plates_minus",
+      "kind": "image",
+      "source": "assets/source/ui/plates/minus.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://137735542123670",
+      "use": "The minus sign"
+    },
+    {
+      "name": "plates_pill",
+      "kind": "image",
+      "source": "assets/source/ui/plates/pill.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://119048712696286",
+      "use": "A value on black"
+    },
+    {
+      "name": "plates_plus",
+      "kind": "image",
+      "source": "assets/source/ui/plates/plus.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://104025850596134",
+      "use": "The plus sign"
+    },
+    {
+      "name": "plates_room",
+      "kind": "image",
+      "source": "assets/source/ui/plates/room.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://93007882536592",
+      "use": "Behind a menu"
+    },
+    {
+      "name": "plates_row",
+      "kind": "image",
+      "source": "assets/source/ui/plates/row.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://74127412506504",
+      "use": "A row"
+    },
+    {
+      "name": "plates_row_on",
+      "kind": "image",
+      "source": "assets/source/ui/plates/row_on.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://100663455161240",
+      "use": "A row with something to claim"
+    },
+    {
+      "name": "plates_seal",
+      "kind": "image",
+      "source": "assets/source/ui/plates/seal.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://131911448523558",
+      "use": "A discount"
+    },
+    {
+      "name": "plates_strike",
+      "kind": "image",
+      "source": "assets/source/ui/plates/strike.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://130873742066174",
+      "use": "Strikes an old price out"
+    },
+    {
+      "name": "plates_tab_off",
+      "kind": "image",
+      "source": "assets/source/ui/plates/tab_off.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://121049844943504",
+      "use": "A resting tab"
+    },
+    {
+      "name": "plates_tab_on",
+      "kind": "image",
+      "source": "assets/source/ui/plates/tab_on.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://79309388499915",
+      "use": "The selected tab"
+    },
+    {
+      "name": "plates_tile",
+      "kind": "image",
+      "source": "assets/source/ui/plates/tile.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://126801215259404",
+      "use": "The icon block of a row"
+    },
+    {
+      "name": "plates_timer",
+      "kind": "image",
+      "source": "assets/source/ui/plates/timer.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://97234668761705",
+      "use": "A countdown"
+    },
+    {
+      "name": "plates_toast",
+      "kind": "image",
+      "source": "assets/source/ui/plates/toast.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://73494044591339",
+      "use": "A notification"
+    },
+    {
+      "name": "plates_bell",
+      "kind": "image",
+      "source": "assets/source/ui/plates/bell.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://97748588236625",
+      "use": "News"
+    },
+    {
+      "name": "plates_track",
+      "kind": "image",
+      "source": "assets/source/ui/plates/track.png",
+      "licence": "Original geometry drawn for this project by assets/source/ui/plates/build.py",
+      "creator": "Claude (Anthropic) on request of the project owner",
+      "robloxAssetId": "rbxassetid://113343087918051",
+      "use": "A progress bar"
+    },
+    {
+      "name": "icons_backpack",
+      "kind": "image",
+      "source": "assets/source/ui/icons/backpack.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://101589079751693",
+      "use": "Inventory and owned items"
+    },
+    {
+      "name": "icons_boots",
+      "kind": "image",
+      "source": "assets/source/ui/icons/boots.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://129007739281494",
+      "use": "Winged speed boots"
+    },
+    {
+      "name": "icons_calendar",
+      "kind": "image",
+      "source": "assets/source/ui/icons/calendar.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://95570101924171",
+      "use": "Daily rewards calendar"
+    },
+    {
+      "name": "icons_cart",
+      "kind": "image",
+      "source": "assets/source/ui/icons/cart.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://82186151802666",
+      "use": "Shop and market"
+    },
+    {
+      "name": "icons_check",
+      "kind": "image",
+      "source": "assets/source/ui/icons/check.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://74446814511131",
+      "use": "Confirmed or completed"
+    },
+    {
+      "name": "icons_chest",
+      "kind": "image",
+      "source": "assets/source/ui/icons/chest.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://77562054657915",
+      "use": "Closed reward chest"
+    },
+    {
+      "name": "icons_clock",
+      "kind": "image",
+      "source": "assets/source/ui/icons/clock.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://121763907588180",
+      "use": "Time remaining"
+    },
+    {
+      "name": "icons_coin",
+      "kind": "image",
+      "source": "assets/source/ui/icons/coin.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://133031571773926",
+      "use": "Currency and prices"
+    },
+    {
+      "name": "icons_coins_bag",
+      "kind": "image",
+      "source": "assets/source/ui/icons/coins_bag.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://124729422007866",
+      "use": "Large currency pack"
+    },
+    {
+      "name": "icons_coins_medium",
+      "kind": "image",
+      "source": "assets/source/ui/icons/coins_medium.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://128563981730771",
+      "use": "Medium currency pack"
+    },
+    {
+      "name": "icons_coins_pair",
+      "kind": "image",
+      "source": "assets/source/ui/icons/coins_pair.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://79880520502843",
+      "use": "Double coin reward"
+    },
+    {
+      "name": "icons_coins_small",
+      "kind": "image",
+      "source": "assets/source/ui/icons/coins_small.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://123010262605388",
+      "use": "Small currency pack"
+    },
+    {
+      "name": "icons_crown",
+      "kind": "image",
+      "source": "assets/source/ui/icons/crown.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://131527934653315",
+      "use": "Royal crown"
+    },
+    {
+      "name": "icons_equipped",
+      "kind": "image",
+      "source": "assets/source/ui/icons/equipped.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://109969682865083",
+      "use": "Equipped item"
+    },
+    {
+      "name": "icons_gear",
+      "kind": "image",
+      "source": "assets/source/ui/icons/gear.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://81880482625439",
+      "use": "Settings"
+    },
+    {
+      "name": "icons_gift",
+      "kind": "image",
+      "source": "assets/source/ui/icons/gift.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://138832401246481",
+      "use": "Wrapped present and daily reward"
+    },
+    {
+      "name": "icons_group",
+      "kind": "image",
+      "source": "assets/source/ui/icons/group.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://117961808308801",
+      "use": "Community and group rewards"
+    },
+    {
+      "name": "icons_hat",
+      "kind": "image",
+      "source": "assets/source/ui/icons/hat.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://119191149866081",
+      "use": "Red top hat"
+    },
+    {
+      "name": "icons_heart",
+      "kind": "image",
+      "source": "assets/source/ui/icons/heart.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://74185841379910",
+      "use": "Like or favourite"
+    },
+    {
+      "name": "icons_invite",
+      "kind": "image",
+      "source": "assets/source/ui/icons/invite.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://121533851653955",
+      "use": "Invite a friend"
+    },
+    {
+      "name": "icons_joystick",
+      "kind": "image",
+      "source": "assets/source/ui/icons/joystick.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://125266426689303",
+      "use": "Controls and input"
+    },
+    {
+      "name": "icons_lock",
+      "kind": "image",
+      "source": "assets/source/ui/icons/lock.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://85155563801449",
+      "use": "Locked item or reward"
+    },
+    {
+      "name": "icons_medal_bronze",
+      "kind": "image",
+      "source": "assets/source/ui/icons/medal_bronze.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://87581393872143",
+      "use": "Bronze rank medal"
+    },
+    {
+      "name": "icons_medal_gold",
+      "kind": "image",
+      "source": "assets/source/ui/icons/medal_gold.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://111641801270306",
+      "use": "Gold rank medal"
+    },
+    {
+      "name": "icons_medal_silver",
+      "kind": "image",
+      "source": "assets/source/ui/icons/medal_silver.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://103646063687271",
+      "use": "Silver rank medal"
+    },
+    {
+      "name": "icons_monitor",
+      "kind": "image",
+      "source": "assets/source/ui/icons/monitor.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://133651025266707",
+      "use": "Display and graphics settings"
+    },
+    {
+      "name": "icons_motion",
+      "kind": "image",
+      "source": "assets/source/ui/icons/motion.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://106192840728616",
+      "use": "Reduced motion setting"
+    },
+    {
+      "name": "icons_music",
+      "kind": "image",
+      "source": "assets/source/ui/icons/music.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://134910489460614",
+      "use": "Music volume"
+    },
+    {
+      "name": "icons_paw",
+      "kind": "image",
+      "source": "assets/source/ui/icons/paw.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://116696657904404",
+      "use": "Pets and companions"
+    },
+    {
+      "name": "icons_speaker",
+      "kind": "image",
+      "source": "assets/source/ui/icons/speaker.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://80848938344250",
+      "use": "Sound effects volume"
+    },
+    {
+      "name": "icons_star",
+      "kind": "image",
+      "source": "assets/source/ui/icons/star.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://88778803214092",
+      "use": "Favourite and progress star"
+    },
+    {
+      "name": "icons_ticket",
+      "kind": "image",
+      "source": "assets/source/ui/icons/ticket.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://85722850247266",
+      "use": "Reward ticket"
+    },
+    {
+      "name": "icons_trophy",
+      "kind": "image",
+      "source": "assets/source/ui/icons/trophy.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://90650249479821",
+      "use": "Leaderboard and achievements"
+    },
+    {
+      "name": "icons_wand",
+      "kind": "image",
+      "source": "assets/source/ui/icons/wand.png",
+      "licence": "Original vector drawing made for this project by assets/source/ui/icons/build_icons.cjs",
+      "creator": "Codex (OpenAI) on request of the project owner",
+      "robloxAssetId": "rbxassetid://75142551891024",
+      "use": "Magic wand"
     }
   ]
 }

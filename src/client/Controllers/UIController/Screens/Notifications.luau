@@ -1,81 +1,73 @@
 --!strict
 
--- Short toasts at the bottom of the screen. Any system calls UIController:Notify(text),
--- screens call context.Notify(text), services call NotificationService:Send(player, text).
+-- Short notifications on the kit's Toasts (docs/design-system.md): at the top, one at a time so they never hide the game;
+-- those that come together follow each other, faster. Any system calls UIController:Notify(text, kind?), pages call
+-- context.Notify(text, kind?), services call NotificationService:Send(player, text, kind?). Kinds: Theme.Notice.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local Find = require(script.Parent.Parent.Find)
+local UI = require(script.Parent.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Types)
 
 local DURATION = 3
-local MAX_VISIBLE = 4
+local HURRIED = 1.4 -- when others wait
+local MAX_WAITING = 3 -- past that the oldest is dropped
 
-local Notifications = {}
-
-function Notifications.new(context: Types.Context, gui: ScreenGui): Types.Screen
+return function(context: Types.Context): Types.Screen
 	local trove = Trove.new()
-	local stack: Frame? = Find(gui, "Stack", "Frame")
-	local template: GuiObject? = Find(gui, "Toast", "GuiObject")
-	local shown: { GuiObject } = {}
-	-- Live timers only; each removes itself, so nothing accumulates (unlike trove:Add per toast).
-	local timers: { [thread]: true } = {}
-	local order = 0
+	local root = trove:Add(UI.Mount("Notifications", UI.Theme.Layer.Toast))
+	local toasts = trove:Add(UI.Toasts.new({ Root = root }))
+	local controller = context.Controllers.UIController
+	trove:Connect(controller.ModalChanged, function(menuOpen: boolean)
+		toasts:SetMenu(menuOpen)
+	end)
 
-	if stack and template then
-		local toastTemplate: GuiObject = template
-		toastTemplate.Visible = false
-		trove:Connect(context.Controllers.UIController.Notified, function(text: string)
-			if #shown >= MAX_VISIBLE then
-				local oldest = table.remove(shown, 1)
-				if oldest then
-					oldest:Destroy()
-				end
-			end
-			order += 1
-			local toast = toastTemplate:Clone()
-			toast.Name = "Toast"
-			local label = toast:FindFirstChild("Label")
-			if label and label:IsA("TextLabel") then
-				label.Text = text
-			end
-			toast.LayoutOrder = order
-			toast.Visible = true
-			toast.Parent = stack
-			table.insert(shown, toast)
-			local timer: thread
-			timer = task.delay(DURATION, function()
-				timers[timer] = nil
-				local index = table.find(shown, toast)
-				if index then
-					table.remove(shown, index)
-				end
-				toast:Destroy()
-			end)
-			timers[timer] = true
-		end)
+	local waiting: { { Text: string, Kind: UI.NoticeKind? } } = {}
+	local toast: UI.Toast? = nil
+	local since = 0
+	-- The one live timer: until the toast leaves, then (`leaving`) until it is gone.
+	local timer: thread? = nil
+	local leaving = false
+
+	local advance: () -> ()
+	local function leave()
+		leaving = true
+		if toast then
+			toast:Leave()
+		end
+		timer = task.delay(UI.Theme.Motion.Drop, advance)
 	end
+	function advance()
+		timer, leaving = nil, false
+		if toast then
+			toast:Destroy()
+			toast = nil
+		end
+		local next = table.remove(waiting, 1)
+		if next then
+			toast = toasts:Show(next.Text, next.Kind)
+			since = os.clock()
+			timer = task.delay(if #waiting > 0 then HURRIED else DURATION, leave)
+		end
+	end
+	trove:Connect(controller.Notified, function(text: string, kind: UI.NoticeKind?)
+		table.insert(waiting, { Text = text, Kind = kind })
+		if #waiting > MAX_WAITING then
+			table.remove(waiting, 1)
+		end
+		if not timer then
+			advance()
+		elseif not leaving then
+			task.cancel(timer)
+			timer = task.delay(math.max(0, since + HURRIED - os.clock()), leave)
+		end
+	end)
 
 	return {
-		Modal = false,
-		StartsOpen = true,
-		Open = function(_self: Types.Screen)
-			gui.Enabled = true
-		end,
-		Close = function(_self: Types.Screen)
-			gui.Enabled = false
-		end,
-		Destroy = function(_self: Types.Screen)
-			trove:Destroy()
-			for timer in timers do
+		Destroy = function()
+			if timer then
 				task.cancel(timer)
 			end
-			table.clear(timers)
-			for _, toast in shown do
-				toast:Destroy()
-			end
-			table.clear(shown)
+			trove:Destroy()
 		end,
 	}
 end
-
-return Notifications

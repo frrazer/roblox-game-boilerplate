@@ -1,0 +1,274 @@
+[
+  {
+    "file": "coin.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Currency and prices",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "coins_pair.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Double coin reward",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "coins_small.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Small currency pack",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "coins_medium.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Medium currency pack",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "coins_bag.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Large currency pack",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "chest.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Closed reward chest",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "gift.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Wrapped present and daily reward",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "cart.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Shop and market",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "backpack.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Inventory and owned items",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "calendar.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Daily rewards calendar",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "trophy.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Leaderboard and achievements",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "ticket.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Reward ticket",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "gear.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Settings",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "lock.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Locked item or reward",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "clock.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Time remaining",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "star.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Favourite and progress star",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "check.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Confirmed or completed",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "equipped.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Equipped item",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "music.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Music volume",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "speaker.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Sound effects volume",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "monitor.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Display and graphics settings",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "motion.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Reduced motion setting",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "joystick.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Controls and input",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "paw.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Pets and companions",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "heart.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Like or favourite",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "invite.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Invite a friend",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "group.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Community and group rewards",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "medal_gold.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Gold rank medal",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha. Leave the face empty for an overlaid rank number. Face centre (256, 215), clear radius 128 px."
+  },
+  {
+    "file": "medal_silver.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Silver rank medal",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha. Leave the face empty for an overlaid rank number. Face centre (256, 215), clear radius 128 px."
+  },
+  {
+    "file": "medal_bronze.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Bronze rank medal",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha. Leave the face empty for an overlaid rank number. Face centre (256, 215), clear radius 128 px."
+  },
+  {
+    "file": "hat.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Red top hat",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "boots.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Winged speed boots",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "wand.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Magic wand",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  },
+  {
+    "file": "crown.png",
+    "width": 512,
+    "height": 512,
+    "purpose": "Royal crown",
+    "generator": "build_icons.cjs",
+    "notes": "Original vector artwork for this project. Three-tone cel shading, 3x area sampling, straight alpha."
+  }
+]

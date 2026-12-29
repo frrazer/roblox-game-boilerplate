@@ -1,12 +1,18 @@
 ---
 name: roblox-animation
-description: Author Roblox character animations (R15 or R6) headlessly in Blender from a JSON pose spec, verify them by rendering contact sheets and GIFs and match a reference pose. Use this whenever the user wants to make, generate, or automate a Roblox animation — a punch, swing, emote, idle, walk, death, tool action — or wants an animation built to match a reference pose, or asks to animate a .blend rig without opening Blender's UI. Also trigger when a Roblox animation "comes apart", limbs detach, a rig poses correctly in script but renders wrong, limbs pop or flip between frames, or a pose looks nothing like the reference.
+description: Adapt a CC0 character animation (Quaternius, Kenney) to a Roblox R15 or R6 rig headlessly in Blender and adjust it with a JSON pose spec, verify them by rendering contact sheets and GIFs and match a reference pose. Use this whenever the user wants to make, generate, or automate a Roblox animation — a punch, swing, emote, idle, walk, death, tool action — or wants an animation built to match a reference pose, or asks to animate a .blend rig without opening Blender's UI. Also trigger when a Roblox animation "comes apart", limbs detach, a rig poses correctly in script but renders wrong, limbs pop or flip between frames, or a pose looks nothing like the reference.
 ---
 
 Read [house integration rules](../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
 
 
 # Roblox animation, headless
+
+## House rule first: start from a CC0 clip (ADR 0001)
+
+Agent-keyframed animations moved stiffly (`docs/adr/0001-3d-from-cc0-bases-not-from-scratch.md`). Every humanoid clip therefore starts from a professional CC0 animation: Quaternius (quaternius.com, CC0 rigged characters and animation libraries) first, then Kenney and other CC0 sources. Retarget it to the R15 rig, then use this skill's JSON pose spec to **adjust** it (timing, a held prop, a stance), never to author a clip from an empty timeline. Record the clip's source URL, author and licence and report it for `assets/catalog.json` / `THIRD_PARTY.md` (integrator). Astra may paint a pose Concept for the look; it is never a keyframe source. Creature and prop motion is code (`roblox-motion`).
+
+The render, contact-sheet and look-before-believing loop below applies unchanged to the adjusted clip.
 
 > **First time on this machine?** Read `LOCAL.md` in this folder. If it does not exist, run the
 > `roblox-skills-setup` skill (or copy `LOCAL.template.md` to `LOCAL.md` and fill it in).

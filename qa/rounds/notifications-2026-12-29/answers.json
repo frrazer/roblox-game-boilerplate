@@ -1,0 +1,123 @@
+{
+  "round": "notifications-2026-12-29",
+  "answers": [
+    {
+      "docId": "notifications-2026-12-29~ecran-de-jeu~phone",
+      "screen": "ecran-de-jeu",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:52:46.039Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~ecran-de-jeu~android",
+      "screen": "ecran-de-jeu",
+      "device": "android",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:52:46.877Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~notification-longue~phone",
+      "screen": "notification-longue",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:52:48.848Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~notification-longue~pc",
+      "screen": "notification-longue",
+      "device": "pc",
+      "answer": "no",
+      "comment": "trop colle en haut",
+      "updatedAt": "2026-12-29T13:52:57.273Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~notification-dans-un-menu~phone",
+      "screen": "notification-dans-un-menu",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:52:58.864Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~tutoriel~phone",
+      "screen": "tutoriel",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:53:00.784Z"
+    },
+    {
+      "docId": "notifications-2026-12-29~tutoriel-boutique~phone",
+      "screen": "tutoriel-boutique",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:53:02.762Z"
+    }
+  ],
+  "unknown": [],
+  "readBy": "validation:round read",
+  "artifactUrl": "https://claude.ai/artifact/DcKvg1Y3S5XGneR6uEB8ek",
+  "readAt": "2026-12-29T13:53:28.456Z",
+  "decision": {
+    "round": "notifications-2026-12-29",
+    "approved": [
+      "ecran-de-jeu",
+      "notification-dans-un-menu",
+      "tutoriel",
+      "tutoriel-boutique"
+    ],
+    "screens": [
+      {
+        "screen": "ecran-de-jeu",
+        "status": "approved",
+        "devices": {
+          "phone": "yes",
+          "android": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "notification-longue",
+        "status": "rejected",
+        "devices": {
+          "phone": "yes",
+          "pc": "no"
+        },
+        "comments": [
+          {
+            "device": "pc",
+            "comment": "trop colle en haut"
+          }
+        ]
+      },
+      {
+        "screen": "notification-dans-un-menu",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "tutoriel",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "tutoriel-boutique",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      }
+    ]
+  }
+}

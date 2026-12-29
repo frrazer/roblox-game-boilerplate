@@ -1,0 +1,5 @@
+#!/bin/sh
+# A new worktree (its first checkout comes from the null commit) cleans up the forgotten ones: scripts/worktrees.mjs.
+case "$1" in *[!0]*) exit 0 ;; esac
+command -v node >/dev/null && [ -f scripts/worktrees.mjs ] && node scripts/worktrees.mjs --quiet
+exit 0

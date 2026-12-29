@@ -38,11 +38,6 @@
         "$path": "src/client"
       }
     },
-    "StarterGui": {
-      "$className": "StarterGui",
-      "$ignoreUnknownInstances": true,
-      "$path": "assets/ui"
-    },
     "Workspace": {
       "$className": "Workspace",
       "$ignoreUnknownInstances": true,

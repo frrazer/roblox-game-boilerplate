@@ -2,8 +2,10 @@
 
 export type System = {
 	Name: string,
-	-- Names of systems this one calls ({} if none). Each must be registered earlier in the registry.
+	-- Names of systems this one calls ({} if none). They start before it and are destroyed after it.
 	Dependencies: { string },
+	-- Optional = { ... } (not typed, so systems without it still match): systems of features a game may not have.
+	-- Same order when present; the caller checks first: `local x = systems.X if x then ... end`.
 	-- All three hooks are required, empty when unused, so cleanup is never forgotten by omission.
 	Init: (self: any, systems: { [string]: any }) -> (),
 	Start: (self: any) -> (),
@@ -12,6 +14,34 @@ export type System = {
 
 local Lifecycle = {}
 Lifecycle.__index = Lifecycle
+
+-- Dependencies first; systems that do not depend on each other keep their registry order.
+local function ordered(systems: { System }, byName: { [string]: any }): { System }
+	local out: { System } = {}
+	local state: { [string]: "Visiting" | "Done" } = {}
+	local function visit(system: any, from: string?)
+		if state[system.Name] == "Done" then
+			return
+		end
+		assert(state[system.Name] == nil, `{from} and {system.Name} depend on each other`)
+		state[system.Name] = "Visiting"
+		for _, name in system.Dependencies do
+			assert(byName[name], `{system.Name} depends on {name}, which is not registered`)
+			visit(byName[name], system.Name)
+		end
+		for _, name in system.Optional or {} do
+			if byName[name] then
+				visit(byName[name], system.Name)
+			end
+		end
+		state[system.Name] = "Done"
+		table.insert(out, system)
+	end
+	for _, system in systems do
+		visit(system)
+	end
+	return out
+end
 
 function Lifecycle.new(systems: { System })
 	local byName: { [string]: any } = {}
@@ -29,17 +59,16 @@ function Lifecycle.new(systems: { System })
 			type(system.Dependencies) == "table",
 			`{system.Name} must declare Dependencies (an empty table if none)`
 		)
-		for _, dependency in system.Dependencies do
-			assert(
-				byName[dependency] ~= nil,
-				`{system.Name} depends on {dependency}, which must be registered before it`
-			)
-		end
+		local optionals = (system :: any).Optional
+		assert(
+			optionals == nil or type(optionals) == "table",
+			`{system.Name} Optional must be a table of system names`
+		)
 		byName[system.Name] = system
 	end
 
 	return setmetatable({
-		_systems = table.clone(systems),
+		_systems = ordered(systems, byName),
 		_byName = table.freeze(byName),
 		_initialized = {} :: { System },
 		_state = "Created",

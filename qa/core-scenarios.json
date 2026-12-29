@@ -1,0 +1,4 @@
+{
+  "why": "The common base: run with every --affected selection (ticket 08), whatever changed. Add an id only if it stays fast and covers something no other core id does.",
+  "ids": ["boot-to-menu", "menus"]
+}

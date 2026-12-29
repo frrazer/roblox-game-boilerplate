@@ -1,0 +1,51 @@
+{
+  "why": "`pnpm run studio:test --affected [ref]` maps each changed file to scenarios, then adds qa/core-scenarios.json. A file under src/*/Features/<Name>/ selects tests/e2e/<Name>/*, so a feature needs no entry here: this map is for the core only (globs: `**` any depth, `*` one segment). `base` is the default ref (the integration branch). A changed scenario selects itself; the kit, Theme, harness, runner, QA policy and build mapping select everything; docs, tickets, tools, assets/source and Lune tests select nothing. A src or asset file no entry names selects everything (fail safe).",
+  "base": "master",
+  "map": [
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Hud.luau",
+        "src/server/Components/Coin.luau",
+        "assets/world/Coins.model.json"
+      ],
+      "scenarios": [
+        "boot-to-menu",
+        "hud"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/UIController/Screens/Notifications.luau",
+        "src/server/Services/NotificationService.luau"
+      ],
+      "scenarios": [
+        "notifications"
+      ]
+    },
+    {
+      "paths": [
+        "src/server/Services/TelemetryService.luau"
+      ],
+      "scenarios": [
+        "analytics-session"
+      ]
+    },
+    {
+      "paths": [
+        "src/client/Controllers/SoundController.luau",
+        "src/shared/Config/Sounds.luau"
+      ],
+      "scenarios": [
+        "settings"
+      ]
+    },
+    {
+      "paths": [
+        "assets/world/Leaderboard.model.json"
+      ],
+      "scenarios": [
+        "leaderboard"
+      ]
+    }
+  ]
+}

@@ -18,6 +18,9 @@ type Store = {
 	StartSessionAsync: (self: any, key: string, options: { Cancel: () -> boolean }) -> Profile?,
 }
 
+-- Another server may hold the session for a while; past this many seconds the player is asked to rejoin.
+local LOAD_TIMEOUT = 120
+
 local DataSessions = {}
 DataSessions.__index = DataSessions
 
@@ -36,10 +39,11 @@ function DataSessions.Load(self: DataSessions, player: Player)
 		return
 	end
 	self._loading[player] = true
+	local deadline = os.clock() + LOAD_TIMEOUT
 	local ok, result = pcall(function()
 		return self._store:StartSessionAsync(`Player_{player.UserId}`, {
 			Cancel = function()
-				return self._closed or not self._isPresent(player)
+				return self._closed or not self._isPresent(player) or os.clock() >= deadline
 			end,
 		})
 	end)

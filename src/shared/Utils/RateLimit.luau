@@ -18,7 +18,9 @@ function RateLimit.new(count: number, window: number)
 	}, RateLimit)
 end
 
-function RateLimit.Allow(self: RateLimit, key: any): boolean
+-- cost: how much of the budget this call spends (1 by default; bytes for the Packet transport).
+function RateLimit.Allow(self: RateLimit, key: any, cost: number?): boolean
+	local spend = cost or 1
 	local now = os.clock()
 	local bucket = self._buckets[key]
 	if not bucket then
@@ -27,10 +29,11 @@ function RateLimit.Allow(self: RateLimit, key: any): boolean
 	end
 	bucket.Tokens = math.min(self.Count, bucket.Tokens + (now - bucket.UpdatedAt) * self.Count / self.Window)
 	bucket.UpdatedAt = now
-	if bucket.Tokens < 1 then
+	-- The epsilon absorbs refill rounding, so an exactly refilled budget is spendable.
+	if bucket.Tokens + 1e-9 < spend then
 		return false
 	end
-	bucket.Tokens -= 1
+	bucket.Tokens = math.max(0, bucket.Tokens - spend)
 	return true
 end
 

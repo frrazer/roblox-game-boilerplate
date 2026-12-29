@@ -1,0 +1,366 @@
+[
+  {
+    "file": "key_green.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "The main action, an option that is on",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "key_blue.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "A secondary key",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "key_gold.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "The key put forward",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "key_red.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "Close, a no",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "key_slate.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "A key that is off",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "key_off.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "An option not chosen, a text field",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "tab_off.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "A resting tab",
+    "sliceCenter": [
+      20,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "tab_on.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "The selected tab",
+    "sliceCenter": [
+      20,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "row.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "A row",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "row_on.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "A row with something to claim",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "tile.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "The icon block of a row",
+    "sliceCenter": [
+      40,
+      0,
+      70,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "pill.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "A value on black",
+    "sliceCenter": [
+      20,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "toast.png",
+    "width": 160,
+    "height": 136,
+    "purpose": "A notification",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      136
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "bell.png",
+    "width": 256,
+    "height": 256,
+    "purpose": "News",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "corner.png",
+    "width": 160,
+    "height": 128,
+    "purpose": "The close key, in the screen's corner",
+    "sliceCenter": [
+      40,
+      0,
+      120,
+      128
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "frame.png",
+    "width": 192,
+    "height": 192,
+    "purpose": "A card's frame",
+    "sliceCenter": [
+      40,
+      40,
+      152,
+      140
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "frame_on.png",
+    "width": 192,
+    "height": 192,
+    "purpose": "A card's frame, selected",
+    "sliceCenter": [
+      40,
+      40,
+      152,
+      140
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "track.png",
+    "width": 160,
+    "height": 48,
+    "purpose": "A progress bar",
+    "sliceCenter": [
+      30,
+      0,
+      130,
+      48
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "fill.png",
+    "width": 160,
+    "height": 48,
+    "purpose": "What is done of it",
+    "sliceCenter": [
+      30,
+      0,
+      130,
+      48
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "flag.png",
+    "width": 160,
+    "height": 72,
+    "purpose": "A flag: a deal, today",
+    "sliceCenter": [
+      24,
+      0,
+      120,
+      72
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "timer.png",
+    "width": 160,
+    "height": 72,
+    "purpose": "A countdown",
+    "sliceCenter": [
+      24,
+      0,
+      120,
+      72
+    ],
+    "generator": "build.py"
+  },
+  {
+    "file": "seal.png",
+    "width": 200,
+    "height": 200,
+    "purpose": "A discount",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "dot.png",
+    "width": 64,
+    "height": 64,
+    "purpose": "There is news",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "close.png",
+    "width": 256,
+    "height": 256,
+    "purpose": "The close sign",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "plus.png",
+    "width": 256,
+    "height": 256,
+    "purpose": "The plus sign",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "minus.png",
+    "width": 256,
+    "height": 256,
+    "purpose": "The minus sign",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "strike.png",
+    "width": 256,
+    "height": 64,
+    "purpose": "Strikes an old price out",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "back_common.png",
+    "width": 512,
+    "height": 640,
+    "purpose": "Behind a common card's object",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "back_rare.png",
+    "width": 512,
+    "height": 640,
+    "purpose": "Behind a rare card's object",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "back_epic.png",
+    "width": 512,
+    "height": 640,
+    "purpose": "Behind a epic card's object",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "back_legendary.png",
+    "width": 512,
+    "height": 640,
+    "purpose": "Behind a legendary card's object",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "back_deal.png",
+    "width": 512,
+    "height": 640,
+    "purpose": "Behind a deal card's object",
+    "sliceCenter": null,
+    "generator": "build.py"
+  },
+  {
+    "file": "room.png",
+    "width": 1920,
+    "height": 1080,
+    "purpose": "Behind a menu",
+    "sliceCenter": null,
+    "generator": "build.py"
+  }
+]

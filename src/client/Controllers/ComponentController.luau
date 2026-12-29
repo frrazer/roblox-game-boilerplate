@@ -1,11 +1,10 @@
 --!strict
 
-local ComponentController = { Name = "ComponentController", Dependencies = {} }
-local factories: { (controllers: { [string]: any }) -> any } = {
-	require(script.Parent.Parent.Components.Spinner),
-	require(script.Parent.Parent.Components.Leaderboard),
-	require(script.Parent.Parent.Components.Motion),
-}
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local FeatureLoader = require(ReplicatedStorage.FeatureLoader)
+
+-- Components open screens (the leaderboard board's View all prompt) through UIController.
+local ComponentController = { Name = "ComponentController", Dependencies = { "UIController" } }
 local registry: { [string]: any } = {}
 local components: { any } = {}
 
@@ -14,7 +13,7 @@ function ComponentController.Init(_self: any, controllers: { [string]: any })
 end
 
 function ComponentController.Start(_self: any)
-	for _, create in factories do
+	for _, create in FeatureLoader.Components(script.Parent.Parent) do
 		table.insert(components, create(registry))
 	end
 end

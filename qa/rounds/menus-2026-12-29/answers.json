@@ -1,0 +1,299 @@
+{
+  "round": "menus-2026-12-29",
+  "answers": [
+    {
+      "docId": "menus-2026-12-29~boutique~phone",
+      "screen": "boutique",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:10.819Z"
+    },
+    {
+      "docId": "menus-2026-12-29~boutique~pc",
+      "screen": "boutique",
+      "device": "pc",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:11.944Z"
+    },
+    {
+      "docId": "menus-2026-12-29~boutique-robux~phone",
+      "screen": "boutique-robux",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:14.751Z"
+    },
+    {
+      "docId": "menus-2026-12-29~animaux~phone",
+      "screen": "animaux",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:16.954Z"
+    },
+    {
+      "docId": "menus-2026-12-29~tenues~phone",
+      "screen": "tenues",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:18.783Z"
+    },
+    {
+      "docId": "menus-2026-12-29~recompenses~phone",
+      "screen": "recompenses",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:20.238Z"
+    },
+    {
+      "docId": "menus-2026-12-29~quetes~phone",
+      "screen": "quetes",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:22.024Z"
+    },
+    {
+      "docId": "menus-2026-12-29~cadeaux~phone",
+      "screen": "cadeaux",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:23.783Z"
+    },
+    {
+      "docId": "menus-2026-12-29~cadeaux~pc",
+      "screen": "cadeaux",
+      "device": "pc",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:24.468Z"
+    },
+    {
+      "docId": "menus-2026-12-29~codes~phone",
+      "screen": "codes",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:25.836Z"
+    },
+    {
+      "docId": "menus-2026-12-29~classement~phone",
+      "screen": "classement",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:28.037Z"
+    },
+    {
+      "docId": "menus-2026-12-29~reglages~phone",
+      "screen": "reglages",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:29.884Z"
+    },
+    {
+      "docId": "menus-2026-12-29~notification-menu~phone",
+      "screen": "notification-menu",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:34.011Z"
+    },
+    {
+      "docId": "menus-2026-12-29~notification-menu~pc",
+      "screen": "notification-menu",
+      "device": "pc",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:07:34.894Z"
+    },
+    {
+      "docId": "menus-2026-12-29~notifications~phone",
+      "screen": "notifications",
+      "device": "phone",
+      "answer": null,
+      "comment": "pour moi j'aime pas. les menu sont pas assez sur les exterieurs et doivent être plus hbaut pour pas bloquer les deplacmeents.\nle notifications est egalement trop l'un sous l'autre, donc en gros si j'ai 3 notifications j'ai peur que l'on ne puisse pas voir l'ecran facielment.",
+      "updatedAt": "2026-12-29T13:08:21.981Z"
+    },
+    {
+      "docId": "menus-2026-12-29~tutoriel~phone",
+      "screen": "tutoriel",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "oui mais meme soucis de menu dis plus haut.",
+      "updatedAt": "2026-12-29T13:08:30.594Z"
+    },
+    {
+      "docId": "menus-2026-12-29~ecran-de-jeu~phone",
+      "screen": "ecran-de-jeu",
+      "device": "phone",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:08:36.438Z"
+    },
+    {
+      "docId": "menus-2026-12-29~ecran-de-jeu~pc",
+      "screen": "ecran-de-jeu",
+      "device": "pc",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T13:08:37.128Z"
+    }
+  ],
+  "unknown": [],
+  "readBy": "validation:round read",
+  "artifactUrl": "https://claude.ai/artifact/Xuf9pjpdri8zkbjhams9BA",
+  "readAt": "2026-12-29T13:10:01.506Z",
+  "decision": {
+    "round": "menus-2026-12-29",
+    "approved": [
+      "boutique",
+      "boutique-robux",
+      "animaux",
+      "tenues",
+      "recompenses",
+      "quetes",
+      "cadeaux",
+      "codes",
+      "classement",
+      "reglages",
+      "notification-menu",
+      "tutoriel",
+      "ecran-de-jeu"
+    ],
+    "screens": [
+      {
+        "screen": "boutique",
+        "status": "approved",
+        "devices": {
+          "phone": "yes",
+          "pc": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "boutique-robux",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "animaux",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "tenues",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "recompenses",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "quetes",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "cadeaux",
+        "status": "approved",
+        "devices": {
+          "phone": "yes",
+          "pc": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "codes",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "classement",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "reglages",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "notification-menu",
+        "status": "approved",
+        "devices": {
+          "phone": "yes",
+          "pc": "yes"
+        },
+        "comments": []
+      },
+      {
+        "screen": "notifications",
+        "status": "pending",
+        "devices": {
+          "phone": null
+        },
+        "comments": [
+          {
+            "device": "phone",
+            "comment": "pour moi j'aime pas. les menu sont pas assez sur les exterieurs et doivent être plus hbaut pour pas bloquer les deplacmeents.\nle notifications est egalement trop l'un sous l'autre, donc en gros si j'ai 3 notifications j'ai peur que l'on ne puisse pas voir l'ecran facielment."
+          }
+        ]
+      },
+      {
+        "screen": "tutoriel",
+        "status": "approved",
+        "devices": {
+          "phone": "yes"
+        },
+        "comments": [
+          {
+            "device": "phone",
+            "comment": "oui mais meme soucis de menu dis plus haut."
+          }
+        ]
+      },
+      {
+        "screen": "ecran-de-jeu",
+        "status": "approved",
+        "devices": {
+          "phone": "yes",
+          "pc": "yes"
+        },
+        "comments": []
+      }
+    ]
+  }
+}

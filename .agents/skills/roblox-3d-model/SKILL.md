@@ -1,12 +1,23 @@
 ---
 name: roblox-3d-model
-description: "Generate or prepare custom Roblox meshes from text or image references, including Blender cleanup, orientation, texture and import verification."
+description: "Prepare Roblox meshes from a rigged CC0 base (Kenney, Quaternius): pick, assemble, reshape and recolour it in Blender, then clean up, orient, texture, export and verify the import. Astra Concepts set the look only."
 ---
 
 Read [house integration rules](../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
 
 
 # Roblox 3D models, headless
+
+## House rule first: CC0 base, never from scratch (ADR 0001)
+
+`docs/adr/0001-3d-from-cc0-bases-not-from-scratch.md` overrides everything below. Agent-sculpted meshes (Blender code, hand-placed voxels) and text/image-to-3D output looked blocky or mushy to the owner, so:
+
+1. **Start from a CC0 base.** Search Kenney (kenney.nl, CC0 kits) and Quaternius (quaternius.com, CC0, rigged and animated) first, then other CC0 sources (Poly Pizza items marked CC0, Poly Haven). Pick the closest base; agents only **pick, assemble, reshape and recolour** it to the game's look. Record each base's source URL, author and licence in the asset's job folder and report it for `assets/catalog.json` / `THIRD_PARTY.md` (integrator).
+2. **Astra paints Concepts, never models.** A Concept fixes the look (palette, silhouette, mood) and is read by eye. It is never fed to an image-to-3D stage and never measured: sizes come from the brief (for a level, the Greybox box from level data, `docs/level-pipeline.md`).
+3. **What still applies from this skill:** the Blender cleanup, decimation, UV, colour painting, orientation checks, export, Open Cloud upload and verification stages (4 to 6, the two-ids rules, "Verify before believing"). Run them on the CC0 base.
+4. **What is rejected:** Roblox `generate_mesh` / `generate_procedural_model`, the Hi3DGen / image-to-3D stages (1 to 3), Kiln programs and any other mesh sculpted in code (the shape-class fork and fallback ladder below predate the ADR). They stay documented below as history and for their measured lessons. Use one only on an owner Ticket that reopens ADR 0001.
+
+Levels: a mesh dresses a Greybox box after the owner's OK look on the Concept (`docs/level-pipeline.md`, step 5); collision stays the level-data box.
 
 > **KAGGLE IS OFF. Do not use it (2026-10-19).** Kaggle's Terms of Use allow only
 > "internal, personal, non-commercial use", and its Acceptable Use Policy
@@ -27,7 +38,7 @@ Read [house integration rules](../../../docs/skills.md) before executing this wo
 > `roblox-skills-setup` skill (or copy `LOCAL.template.md` to `LOCAL.md` and fill it in).
 > `LOCAL.md` holds your paths and tool locations; it is yours and is never shared.
 
-> **Fastest route, try it first: Roblox's own generator through the Studio MCP.**
+> **Rejected by ADR 0001 (kept for reference): Roblox's own generator through the Studio MCP.**
 > `mcp__Roblox_Studio__generate_mesh` (text prompt, `size`, `maxTriangles` up to 20000,
 > `segmentation: "explicit"` + `partNames` for moving pieces) returns a textured, already
 > uploaded mesh in about two minutes with no key and no local GPU. It fails sometimes
@@ -35,7 +46,7 @@ Read [house integration rules](../../../docs/skills.md) before executing this wo
 > To make the result move, follow `roblox-motion`. `generate_procedural_model` builds from
 > primitive parts instead (blockier, but editable attributes).
 
-Text prompt in, a game-ready MeshPart in Studio out. Six stages, one gate.
+The legacy generator pipeline (stages 1 to 3 rejected by ADR 0001; stages 4 to 6 apply to CC0 bases): text prompt in, a game-ready MeshPart in Studio out. Six stages, one gate.
 
 ```
 prompt -> 2D concept image -> [VERIFY] -> Hi3DGen (600k faces) -> Blender (decimate, UV, bake) -> Open Cloud upload -> Studio wire
@@ -716,6 +727,8 @@ correct.
 - `references/studio-wire.lua` - insert, SurfaceAppearance, CollisionFidelity
 
 ## Fallback ladder
+
+Superseded by ADR 0001: the house ladder is a CC0 base, then a different CC0 base reshaped, then stop and ask the owner. The table is the pre-ADR history.
 
 | Tier | Route | When |
 |---|---|---|

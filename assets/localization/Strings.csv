@@ -14,7 +14,7 @@ Key,Source,Context,Example,en,fr,es,pt-br
 ,DAILY REWARD,,,DAILY REWARD,RÉCOMPENSE DU JOUR,RECOMPENSA DIARIA,RECOMPENSA DIÁRIA
 ,Claim,,,Claim,Récupérer,Reclamar,Resgatar
 ,Come back tomorrow for your next reward.,,,Come back tomorrow for your next reward.,Reviens demain pour ta prochaine récompense.,Vuelve mañana por tu próxima recompensa.,Volte amanhã para a próxima recompensa.
-,Settings,,,Settings,Réglages,Ajustes,Configurações
+,Settings,,,Settings,Réglages,Ajustes,Ajustes
 ,SETTINGS,,,SETTINGS,RÉGLAGES,AJUSTES,CONFIGURAÇÕES
 ,Music,,,Music,Musique,Música,Música
 ,Effects,,,Effects,Effets,Efectos,Efeitos
@@ -37,6 +37,50 @@ Key,Source,Context,Example,en,fr,es,pt-br
 ,Buy your first item,,,Buy your first item,Achète ton premier objet,Compra tu primer objeto,Compre seu primeiro item
 ,TOP PLAYERS,,,TOP PLAYERS,MEILLEURS JOUEURS,MEJORES JUGADORES,MELHORES JOGADORES
 ,Loading...,,,Loading...,Chargement...,Cargando...,Carregando...
+,Pets,,,Pets,Animaux,Mascotas,Pets
+,Wearables,,,Wearables,Tenues,Ropa,Roupas
+,Community,,,Community,Communauté,Comunidad,Comunidade
+,Gifts,,,Gifts,Cadeaux,Regalos,Presentes
+,Quests,,,Quests,Quêtes,Misiones,Missões
+,Codes,,,Codes,Codes,Códigos,Códigos
+,Audio,,,Audio,Son,Sonido,Som
+,Display,,,Display,Affichage,Pantalla,Tela
+,Graphics,,,Graphics,Graphismes,Gráficos,Gráficos
+,Reduce motion,,,Reduce motion,Réduire les animations,Reducir animaciones,Reduzir animações
+,Sound effects,,,Sound effects,Effets sonores,Efectos de sonido,Efeitos sonoros
+,High,,,High,Élevés,Altos,Altos
+,Low,,,Low,Faibles,Bajos,Baixos
+,On,,,On,Oui,Sí,Sim
+,Off,,,Off,Non,No,Não
+,Today,,,Today,Aujourd'hui,Hoy,Hoje
+,Claimed,,,Claimed,Récupéré,Reclamado,Resgatado
+,Come back tomorrow,,,Come back tomorrow,Reviens demain,Vuelve mañana,Volte amanhã
+,Owned,,,Owned,Possédé,Comprado,Comprado
+,Wear,,,Wear,Porter,Ponerse,Usar
+,Wearing,,,Wearing,Porté,Puesto,Em uso
+,Take off,,,Take off,Retirer,Quitarse,Tirar
+,Unequip,,,Unequip,Retirer,Quitar,Remover
+,In the Shop,,,In the Shop,En boutique,En la tienda,Na loja
+,Open Shop,,,Open Shop,Boutique,Tienda,Loja
+,Promo code,,,Promo code,Code promo,Código promocional,Código promocional
+,Top players,,,Top players,Meilleurs joueurs,Mejores jugadores,Melhores jogadores
+,No items yet,,,No items yet,Aucun objet,Sin objetos,Nenhum item
+,No pets yet,,,No pets yet,Aucun compagnon,Sin mascotas,Nenhum pet
+,No players yet,,,No players yet,Aucun joueur,Sin jugadores,Nenhum jogador
+,Done,,,Done,Terminé,Hecho,Feito
+,Purchased!,,,Purchased!,Acheté !,¡Comprado!,Comprado!
+,Not enough coins.,,,Not enough coins.,Pas assez de pièces.,No tienes suficientes monedas.,Moedas insuficientes.
 DailyPreview,Day {1}: {2} coins,,,Day {1}: {2} coins,Jour {1} : {2} pièces,Día {1}: {2} monedas,Dia {1}: {2} moedas
 DayLabel,Day {1},,,Day {1},Jour {1},Día {1},Dia {1}
-FriendsBonus,Friends here: {1} (+{2}% coins),,,Friends here: {1} (+{2}% coins),Amis ici : {1} (+{2} % de pièces),Amigos aquí: {1} (+{2}% monedas),Amigos aqui: {1} (+{2}% moedas)
+FriendsBonus,{1} here: +{2}% coins,,,{1} here: +{2}% coins,{1} ici : +{2} % pièces,{1} aquí: +{2}% monedas,{1} aqui: +{2}% moedas
+,Deal,,,Deal,Promo,Oferta,Oferta
+,Limited-time offer,,,Limited-time offer,Offre limitée,Oferta limitada,Oferta limitada
+,Best value,,,Best value,Meilleur prix,Mejor precio,Melhor valor
+,Big prize,,,Big prize,Gros lot,Gran premio,Grande prêmio
+,New quests in,,,New quests in,Nouvelles quêtes dans,Nuevas misiones en,Novas missões em
+,Free gifts,,,Free gifts,Cadeaux gratuits,Regalos gratis,Presentes grátis
+,Keep playing to open them,,,Keep playing to open them,Continue à jouer pour les ouvrir,Sigue jugando para abrirlos,Continue jogando para abri-los
+,Saved automatically,,,Saved automatically,Enregistré automatiquement,Se guarda solo,Salvo automaticamente
+,Got a code?,,,Got a code?,Tu as un code ?,¿Tienes un código?,Tem um código?
+,Type it above for free coins,,,Type it above for free coins,Écris-le pour gagner des pièces,Escríbelo para ganar monedas,Digite para ganhar moedas
+,Earn coins to climb,,,Earn coins to climb,Gagne des pièces pour monter,Gana monedas para subir,Ganhe moedas para subir

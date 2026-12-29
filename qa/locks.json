@@ -1,0 +1,19 @@
+{
+  "screens": {},
+  "pending": {
+    "menu": "The main menu (boot-to-menu capture `menu`, four devices) has no owner approval yet: lock it with `lock --round <id>` once a validation round approves it."
+  },
+  "why": "Locked screens (GLOSSARY.md): owner-approved screens whose references (qa/baselines/<screen>-<device>.png) are frozen. Written only by `pnpm run studio:test lock --round <id>` from a validation round's approved screens; never by hand. Each screen keeps the Theme hash it was approved under: a different src/client/UI/Theme.luau reopens it and needs owner re-approval. The Theme is frozen even with no Locked screen: themeHash is the owner-approved src/client/UI/Theme.luau and `pnpm run gate` fails on any other; only `pnpm run studio:test lock --theme --ticket <Ticket with \"Reopens: Theme\"> --round <id>` re-baselines it.",
+  "themeHash": "04c71a865f2543750288262ca8625f17d3c04ccb01584d2d0db4cf03f18b9f76",
+  "themeApproval": {
+    "round": "notifications-2026-12-29",
+    "ticket": "tickets/menus-v1/spec.md",
+    "approved": [
+      "ecran-de-jeu",
+      "notification-dans-un-menu",
+      "tutoriel",
+      "tutoriel-boutique"
+    ],
+    "at": "2026-12-29T13:55:11.006Z"
+  }
+}

@@ -1,43 +1,65 @@
 --!strict
 
+-- The core's saved fields. A feature's come from its own Data module (src/server/Features/<Name>/Data.luau), added by
+-- the Registry through Register. Removing a feature never breaks old saves: Validate only checks known keys.
 export type Data = {
 	SchemaVersion: number,
 	Cash: number,
 	LastSeenAt: number,
 	Receipts: { [string]: number },
-	Inventory: { [string]: boolean },
+	-- Volumes and display toggles; SoundController reads them even without the Settings menu.
 	Settings: { [string]: number },
-	Daily: { LastClaimDay: number, Streak: number },
-	-- Shop item id currently equipped, "" for none.
-	Equipped: string,
-	-- Promo codes and one-time social rewards already granted (code or reward name -> true).
+	-- One-time grants already given (promo codes, social rewards, the starter pet: name -> true).
 	Redeemed: { [string]: boolean },
-	-- Starter quests completed (Config/Tutorial id -> true); each paid its reward once.
-	Tutorial: { [string]: boolean },
+	-- Each feature's own fields.
+	[string]: any,
 }
 
+-- A feature's fields: their starting values and a check of what a save holds for them (each may be nil in an old one).
+export type Fields = { Template: { [string]: any }, Validate: (data: any) -> boolean }
+
 local PlayerData = {}
+local features: { Fields } = {}
 
 PlayerData.Template = {
 	SchemaVersion = 1,
 	Cash = 0,
 	LastSeenAt = 0,
 	Receipts = {},
-	Inventory = {},
 	-- Volumes are 0..1; toggles (LowGraphics, ReduceMotion) are 0 or 1.
 	Settings = { MusicVolume = 0.5, SfxVolume = 0.8, LowGraphics = 0, ReduceMotion = 0 },
-	Daily = { LastClaimDay = 0, Streak = 0 },
-	Equipped = "",
 	Redeemed = {},
-	Tutorial = {},
 } :: Data
 
-local function natural(value: any): boolean
+-- Adds a feature's fields. Called before DataService starts; two features cannot own the same key.
+function PlayerData.Register(fields: Fields)
+	for key, value in fields.Template do
+		assert((PlayerData.Template :: any)[key] == nil, `PlayerData.{key} is already defined`);
+		(PlayerData.Template :: any)[key] = value
+	end
+	table.insert(features, fields)
+end
+
+-- A whole number, 0 or more.
+function PlayerData.IsNatural(value: any): boolean
 	return type(value) == "number"
 		and value == value
 		and math.abs(value) < math.huge
 		and value >= 0
 		and value % 1 == 0
+end
+
+-- A set of names: { [string]: true }.
+function PlayerData.IsSet(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	for name, present in value do
+		if type(name) ~= "string" or present ~= true then
+			return false
+		end
+	end
+	return true
 end
 
 -- Server bookkeeping: saved, never replicated to the client, never changed through DataService:Set.
@@ -82,7 +104,7 @@ function PlayerData.Validate(data: any): boolean
 		return false
 	end
 	for _, key in { "Cash", "LastSeenAt" } do
-		if data[key] ~= nil and not natural(data[key]) then
+		if data[key] ~= nil and not PlayerData.IsNatural(data[key]) then
 			return false
 		end
 	end
@@ -91,36 +113,13 @@ function PlayerData.Validate(data: any): boolean
 			return false
 		end
 		for purchaseId, grantedAt in data.Receipts do
-			if type(purchaseId) ~= "string" or #purchaseId == 0 or not natural(grantedAt) then
+			if type(purchaseId) ~= "string" or #purchaseId == 0 or not PlayerData.IsNatural(grantedAt) then
 				return false
 			end
 		end
 	end
-	if data.Inventory ~= nil then
-		if type(data.Inventory) ~= "table" then
-			return false
-		end
-		for itemId, owned in data.Inventory do
-			if type(itemId) ~= "string" or owned ~= true then
-				return false
-			end
-		end
-	end
-	if data.Equipped ~= nil and type(data.Equipped) ~= "string" then
+	if data.Redeemed ~= nil and not PlayerData.IsSet(data.Redeemed) then
 		return false
-	end
-	for _, key in { "Redeemed", "Tutorial" } do
-		local set = data[key]
-		if set ~= nil then
-			if type(set) ~= "table" then
-				return false
-			end
-			for name, done in set do
-				if type(name) ~= "string" or done ~= true then
-					return false
-				end
-			end
-		end
 	end
 	if data.Settings ~= nil then
 		if type(data.Settings) ~= "table" then
@@ -133,14 +132,9 @@ function PlayerData.Validate(data: any): boolean
 			end
 		end
 	end
-	if data.Daily ~= nil then
-		if type(data.Daily) ~= "table" then
+	for _, fields in features do
+		if not fields.Validate(data) then
 			return false
-		end
-		for _, key in { "LastClaimDay", "Streak" } do
-			if data.Daily[key] ~= nil and not natural(data.Daily[key]) then
-				return false
-			end
 		end
 	end
 	return true

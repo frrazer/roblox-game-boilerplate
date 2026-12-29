@@ -2,18 +2,17 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- This script can run before its siblings (Registry, Controllers, Components) and
--- ReplicatedStorage have finished replicating. Wait for the initial replication to
--- finish before requiring anything, or requires fail with "is not a valid member".
+-- This script can run before the rest of StarterPlayerScripts is copied next to it. Features are found by listing
+-- folders (FeatureLoader), so a half-copied folder would silently lose some: wait for the whole of each.
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
-for _, name in { "Registry", "Controllers", "Components" } do
-	script.Parent:WaitForChild(name)
+for _, source in game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):GetChildren() do
+	local copy = script.Parent:WaitForChild(source.Name)
+	while #copy:GetDescendants() < #source:GetDescendants() do
+		task.wait()
+	end
 end
-ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove")
-ReplicatedStorage:WaitForChild("ReplicaShared")
-ReplicatedStorage:WaitForChild("ReplicaClient")
 
 local Lifecycle = require(ReplicatedStorage:WaitForChild("Lifecycle"))
 local controllers = require(script.Parent.Registry)

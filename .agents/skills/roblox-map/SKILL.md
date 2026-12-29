@@ -1,12 +1,28 @@
 ---
 name: roblox-map
-description: "Design and generate Roblox maps from local specifications; check geometry, spawn placement, reachability and performance budgets before Studio playtesting."
+description: "Design and generate Roblox maps and levels from local data; follow the level pipeline (fiche, Plans, Greybox, Concept, asset split, final captures, Locked) and check geometry, spawn placement, reachability and performance budgets before Studio playtesting."
 ---
 
 Read [house integration rules](../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
 
 
 # Roblox maps, headless
+
+## House level pipeline first
+
+A level (a platformer course or any stage-by-stage route) follows `docs/level-pipeline.md`, one owner approval per step, each through a validation round:
+
+1. **Fiche**: intent in three lines and the rhythm, in the level's Ticket. Shown as the `fiche` card of the Plans round.
+2. **Plans**, OK shape: `pnpm run level:prove src/shared/Features/Platformer/Levels/<Level>.luau build/plans/<Level>` must exit 0; round `plans-<level>-<date>` shows the fiche and `overview.svg`, `top.svg`, `side.svg`.
+3. **Greybox**, OK fun: built from the same level data; a Tester (never you, the builder) plays it (`stage-play-*` scenarios), then the owner plays the test build on a phone; round `greybox-<level>-<date>` (fun card plus a spot test per `owner test needed:` line, `docs/release.md`).
+4. **Concept board**, OK look: Astra paints it over a Greybox capture; round `concept-<level>-<date>`.
+5. **Asset split**: one Brief per element, each dressing a named Greybox box with a CC0-based mesh (`roblox-3d-model`, ADR 0001).
+6. **Final captures**, OK final: from the three Plan angles, next to the Concept; round `final-<level>-<date>`.
+7. **Locked**: the approved captures become the level's references; change only on an owner Ticket.
+
+Rules this skill must not break: **level data is the single source** of every distance (Plans, Greybox, Tester route, final captures); never hand-draw or annotate a Plan; **a Concept or reference image is never measured** for a distance, a size or a position, it sets the look only; collision stays the level-data boxes and meshes are dressing.
+
+The `map.json` / `prove.py` tooling below is for open maps and worlds (hubs, terrain, sky islands). For a platformer level, `src/shared/Features/Platformer/Levels/<Level>.luau` and `pnpm run level:prove` replace the spec and `plan.png` (`docs/features/platformer.md`).
 
 > **First time on this machine?** Read `LOCAL.md` in this folder. If it does not exist, run the
 > `roblox-skills-setup` skill (or copy `LOCAL.template.md` to `LOCAL.md` and fill it in).
@@ -34,8 +50,8 @@ preview cannot disagree with what ships.
 **Scope.** This skill makes and proves the layout: greybox parts, terrain,
 spawns, boundaries, lighting presets. It does not make props, buildings, trees
 or textures. Place your own models in the spec as parts that carry a `mesh`
-name (see "Meshes: placing your own"), or generate them with the separate
-`roblox-3d-model` skill. Greybox is the stage the prover is for: prove the
+name (see "Meshes: placing your own"), or build them from a CC0 base with the separate
+`roblox-3d-model` skill (ADR 0001: never sculpted or generated from text). Greybox is the stage the prover is for: prove the
 layout first, then dress it.
 
 Needs Python 3 with `numpy`, `scipy` and `Pillow`. The Studio steps use the
@@ -660,7 +676,8 @@ calling a stage done.
 ### 1. Build from a reference image, never from imagination
 
 Search for a reference, **download it, and actually look at it**, then build to
-what it shows.
+what it shows. In a house level the approved Concept is that reference: it
+decides the look, never a distance (the level data does).
 
 ```bash
 # find one, download it, then READ it - do not describe it from memory

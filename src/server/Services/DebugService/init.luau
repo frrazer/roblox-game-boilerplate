@@ -1,24 +1,32 @@
 --!strict
 
 -- Studio-only chat commands for testing. Does nothing in a live server: RunService:IsStudio()
--- is false there, so no command exists and no player can trigger these.
+-- is false there, so no command exists and no player can trigger these. A feature adds its own through a Commands
+-- module (src/server/Features/<Name>/Commands.luau): Commands (name -> handler) and Reset (its part of /reset).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
-local DailyReward = require(ReplicatedStorage.Utils.DailyReward)
-local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local Trove = require(ReplicatedStorage.Packages.Trove)
+local FeatureLoader = require(ReplicatedStorage.FeatureLoader)
 local Commands = require(script.Parent.Parent.Utils.ChatCommands)
 
-local DebugService =
-	{ Name = "DebugService", Dependencies = { "DataService", "NotificationService", "GamePassService" } }
+local DebugService = {
+	Name = "DebugService",
+	Dependencies = { "DataService", "NotificationService" },
+}
 local services: { [string]: any } = {}
 local trove = Trove.new()
 
-local HELP = "/cash <n>, /reset, /unlock, /daily, /pass <Name>, /notify <text>"
+type Handler = (player: Player, args: { string }, services: { [string]: any }) -> string
+type FeatureCommands = {
+	Commands: { [string]: Handler }?,
+	-- Puts the feature's saved data back to zero; returns the words it adds to the reply.
+	Reset: ((player: Player, services: { [string]: any }) -> string)?,
+}
+local features: { FeatureCommands } = {}
 
-local handlers: { [string]: (player: Player, args: { string }) -> string } = {
+local handlers: { [string]: Handler } = {
 	cash = function(player, args)
 		local amount = Commands.Amount(args[1])
 		if not amount then
@@ -29,38 +37,16 @@ local handlers: { [string]: (player: Player, args: { string }) -> string } = {
 			else "Cash change refused"
 	end,
 	reset = function(player)
-		local dataService = services.DataService
-		dataService:Set(player, { "Cash" }, 0)
-		dataService:Set(player, { "Inventory" }, {})
-		dataService:Set(player, { "Daily" }, { LastClaimDay = 0, Streak = 0 })
-		dataService:Set(player, { "Equipped" }, "")
-		dataService:Set(player, { "Redeemed" }, {})
-		dataService:Set(player, { "Tutorial" }, {})
-		return "Cash, inventory, equipped item, codes, daily streak and starter quests reset"
-	end,
-	unlock = function(player)
-		for _, item in ShopCatalog.Items do
-			services.DataService:Set(player, { "Inventory", item.Id }, true)
+		services.DataService:Set(player, { "Cash" }, 0)
+		-- Also clears every one-time grant (codes, the starter pet), so they come back.
+		services.DataService:Set(player, { "Redeemed" }, {})
+		local words = { "cash, codes" }
+		for _, feature in features do
+			if feature.Reset then
+				table.insert(words, feature.Reset(player, services))
+			end
 		end
-		return "All shop items unlocked"
-	end,
-	daily = function(player)
-		local data = services.DataService:GetData(player)
-		if not data then
-			return "Data not loaded"
-		end
-		-- Pretend the last claim was yesterday so the streak continues.
-		services.DataService:Set(player, { "Daily", "LastClaimDay" }, DailyReward.Today(os.time()) - 1)
-		return "Daily reward claimable again"
-	end,
-	pass = function(player, args)
-		local name = args[1]
-		if not name then
-			return "Usage: /pass <Name from Monetization.GamePasses>"
-		end
-		local owned = not services.GamePassService:Owns(player, name)
-		services.GamePassService:SetOwnedForTesting(player, name, owned)
-		return `Pass {name} {if owned then "granted" else "removed"} (testing only)`
+		return `Reset: {table.concat(words, ", ")}`
 	end,
 	notify = function(_player, args)
 		return table.concat(args, " ")
@@ -77,7 +63,16 @@ function DebugService.Start(_self: any)
 	end
 	local folder = trove:Add(Instance.new("Folder"))
 	folder.Name = "DebugCommands"
+	features = FeatureLoader.Load(script.Parent.Parent, "^Commands$")
+	for _, feature in features do
+		local commands: { [string]: Handler } = if feature.Commands then feature.Commands else {}
+		for name, handler in commands do
+			handlers[name] = handler
+		end
+	end
+	local names = {}
 	for name in handlers do
+		table.insert(names, `/{name}`)
 		local command = Instance.new("TextChatCommand")
 		command.Name = name
 		command.PrimaryAlias = `/{name}`
@@ -87,12 +82,13 @@ function DebugService.Start(_self: any)
 			local commandName, args = Commands.Parse(text)
 			local handler = commandName and handlers[commandName]
 			if player and handler then
-				services.NotificationService:Send(player, handler(player, args))
+				services.NotificationService:Send(player, handler(player, args, services))
 			end
 		end)
 	end
 	folder.Parent = TextChatService
-	print(`[DebugService] Studio commands ready: {HELP}`)
+	table.sort(names)
+	print(`[DebugService] Studio commands ready: {table.concat(names, ", ")}`)
 end
 
 function DebugService.Destroy(_self: any)

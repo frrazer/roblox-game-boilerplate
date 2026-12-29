@@ -9,6 +9,7 @@ local ReplicaServer = require(ServerScriptService.ReplicaServer)
 local Signal = require(ReplicatedStorage.Packages.Signal)
 local PlayerData = require(script.Parent.Parent.Data.PlayerData)
 local DataSessions = require(script.Parent.Parent.Data.DataSessions)
+local GuardedProfileStore = require(script.Parent.Parent.Data.GuardedProfileStore)
 
 type Path = { string | number }
 
@@ -24,13 +25,14 @@ local sessions: DataSessions.DataSessions? = nil
 local token: any = nil
 local replicas: { [Player]: ReplicaServer.Replica } = {}
 local connections: { { Disconnect: (self: any) -> () } } = {}
-local stopped = false
 local warnedMock = false
 
 function DataService.Init(_self: any, _services: { [string]: any })
 	local storeName = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
-	local store = ProfileStore.New(storeName, PlayerData.Template)
-	sessions = DataSessions.new(store :: any, function(player)
+	local store = GuardedProfileStore(ProfileStore.New(storeName, PlayerData.Template :: any), function()
+		return ProfileStore.DataStoreState
+	end)
+	sessions = DataSessions.new(store, function(player)
 		return player.Parent == Players
 	end)
 	token = ReplicaServer.Token("PlayerData")
@@ -45,18 +47,6 @@ local function removeReplica(player: Player)
 end
 
 local function load(player: Player)
-	while ProfileStore.DataStoreState == "NotReady" and not stopped and player.Parent == Players do
-		task.wait()
-	end
-	if stopped or player.Parent ~= Players then
-		return
-	end
-	if ProfileStore.DataStoreState ~= "Access" and not warnedMock then
-		warnedMock = true
-		warn(
-			`[DataService] DataStores unavailable ({ProfileStore.DataStoreState}); using mock data that resets when Play stops. Enable Studio Access to API Services to test saving.`
-		)
-	end
 	local activeSessions = sessions
 	if not activeSessions then
 		return
@@ -65,6 +55,12 @@ local function load(player: Player)
 	local data = activeSessions:GetData(player)
 	if not data then
 		return
+	end
+	if ProfileStore.DataStoreState ~= "Access" and not warnedMock then
+		warnedMock = true
+		warn(
+			`[DataService] DataStores unavailable ({ProfileStore.DataStoreState}); using mock data that resets when Play stops. Enable Studio Access to API Services to test saving.`
+		)
 	end
 	local replica = ReplicaServer.New({
 		Token = token,
@@ -83,11 +79,15 @@ function DataService.GetData(_self: any, player: Player): PlayerData.Data?
 	return if activeSessions then activeSessions:GetData(player) else nil
 end
 
--- The only way to change replicated data. Refuses private keys (PlayerData.Private).
+-- The only way to change replicated data. Refuses private keys (PlayerData.Private); a key missing from
+-- PlayerData.Template is a typo and errors, instead of being saved under the wrong name.
 function DataService.Set(_self: any, player: Player, path: Path, value: any): boolean
 	local data = DataService:GetData(player)
 	local replica = replicas[player]
 	local key = path[1]
+	if type(key) == "string" and (PlayerData.Template :: any)[key] == nil then
+		error(`[DataService] "{key}" is not a PlayerData.Template key`, 2)
+	end
 	if not data or not replica or type(key) ~= "string" or PlayerData.Private[key] then
 		return false
 	end
@@ -166,7 +166,6 @@ function DataService.AdjustCash(_self: any, player: Player, amount: number): boo
 end
 
 function DataService.Destroy(_self: any)
-	stopped = true
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -184,6 +183,10 @@ function DataService.Destroy(_self: any)
 	for player in replicas do
 		removeReplica(player)
 	end
+	-- Released last, so other services connect PlayerLoaded/PlayerReleasing without cleaning them up.
+	DataService.PlayerLoaded:DisconnectAll()
+	DataService.PlayerReleasing:DisconnectAll()
+	DataService.Changed:DisconnectAll()
 end
 
 return DataService

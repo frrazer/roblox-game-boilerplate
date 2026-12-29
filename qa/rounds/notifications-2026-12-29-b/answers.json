@@ -1,0 +1,42 @@
+{
+  "round": "notifications-2026-12-29-b",
+  "answers": [
+    {
+      "docId": "notifications-2026-12-29-b~notification-pc~tablet",
+      "screen": "notification-pc",
+      "device": "tablet",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T14:08:49.673Z"
+    },
+    {
+      "docId": "notifications-2026-12-29-b~notification-pc~pc",
+      "screen": "notification-pc",
+      "device": "pc",
+      "answer": "yes",
+      "comment": "",
+      "updatedAt": "2026-12-29T14:08:50.473Z"
+    }
+  ],
+  "unknown": [],
+  "readBy": "validation:round read",
+  "artifactUrl": "https://claude.ai/artifact/6PGbdp19HePKVjvMA2qjhz",
+  "readAt": "2026-12-29T14:09:15.109Z",
+  "decision": {
+    "round": "notifications-2026-12-29-b",
+    "approved": [
+      "notification-pc"
+    ],
+    "screens": [
+      {
+        "screen": "notification-pc",
+        "status": "approved",
+        "devices": {
+          "tablet": "yes",
+          "pc": "yes"
+        },
+        "comments": []
+      }
+    ]
+  }
+}

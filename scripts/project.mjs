@@ -1,13 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { delimiter, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { releaseBlocker } from '../tools/validation/release.mjs';
+import { tool, toolchainEnv } from './toolchain.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
-process.env.PATH = resolve(homedir(), '.rokit/bin') + delimiter + process.env.PATH;
+process.env = toolchainEnv();
+// Pinned tools (rojo, stylua, lune...) run by absolute path from the toolchain (scripts/toolchain.mjs).
 function run(command, args = []) {
-  const result = spawnSync(command, args, { stdio: 'inherit', env: process.env });
+  const result = spawnSync(tool(command), args, { stdio: 'inherit', env: process.env });
   if (result.error) throw new Error(`${command}: ${result.error.message}. See README.md prerequisites.`);
   if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
 }
@@ -23,16 +24,33 @@ function typecheck() {
   sourcemap();
   run('luau-lsp', ['analyze', '--definitions=globalTypes.d.luau', '--sourcemap=sourcemap.json', './src']);
 }
+// Every Node test file under scripts/ and tools/ (a removed module takes its tests with it).
+function nodeTests() {
+  return ['scripts', 'tools']
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir, { recursive: true }).map((name) => `${dir}/${name}`.replaceAll('\\', '/')))
+    .filter((path) => path.endsWith('.test.mjs'))
+    .sort();
+}
+// The UI kit contract (docs/design-system.md, "Contract scan"): every file of src/client.
+function uiCheck() {
+  run(process.execPath, ['scripts/ui-scan.mjs']);
+}
 function test() {
-  run(process.execPath, ['--test', 'scripts/project.test.mjs']);
+  run(process.execPath, ['--test', ...nodeTests()]);
   run('lune', ['run', 'tests/run.luau']);
 }
 async function publish(target, flags) {
   const places = JSON.parse(readFileSync('places.json', 'utf8'));
   const place = places[target];
   if (!place) throw new Error(`Usage: pnpm run publish <${Object.keys(places).join('|')}>`);
+  if (target === 'prod') {
+    if (!flags.includes('--confirm-prod')) throw new Error('Publishing to prod requires --confirm-prod.');
+    // The owner's 5-point phone checklist on the test build must be all yes (docs/release.md).
+    const blocker = releaseBlocker(process.cwd());
+    if (blocker) throw new Error(`Release blocked by the owner checklist: ${blocker}. See docs/release.md.`);
+  }
   if (!place.universeId || !place.placeId) throw new Error(`Set universeId and placeId for "${target}" in places.json first.`);
-  if (target === 'prod' && !flags.includes('--confirm-prod')) throw new Error('Publishing to prod requires --confirm-prod.');
   const key = process.env.ROBLOX_API_KEY;
   if (!key) throw new Error('Set ROBLOX_API_KEY (Open Cloud key with universe-places write) in your shell.');
   build();
@@ -58,6 +76,7 @@ try {
       run('wally', ['install']);
       sourcemap();
       for (const folder of ['Packages/', 'ServerPackages/']) run('wally-package-types', ['--sourcemap', 'sourcemap.json', folder]);
+      if (existsSync('.git')) run('git', ['config', 'core.hooksPath', '.githooks']);
       break;
     }
     case 'setup:art':
@@ -70,16 +89,21 @@ try {
     case 'typecheck': typecheck(); break;
     case 'format': run('stylua', ['src', 'tests']); break;
     case 'test': test(); break;
+    case 'ui:check': uiCheck(); break;
     case 'check':
       run('stylua', ['--check', 'src', 'tests']);
+      uiCheck();
       typecheck();
       test();
       build();
       break;
     case 'doctor':
-      for (const tool of ['rokit', 'rojo', 'wally', 'stylua', 'luau-lsp', 'lune', 'python3']) {
-        const result = spawnSync(tool, ['--version'], { encoding: 'utf8' });
-        console.log(`${tool}: ${result.status === 0 ? result.stdout.trim() : 'MISSING'}`);
+      for (const name of ['rokit', 'rojo', 'wally', 'stylua', 'luau-lsp', 'lune', 'python3']) {
+        let result = { status: 1 };
+        try {
+          result = spawnSync(tool(name), ['--version'], { encoding: 'utf8' });
+        } catch {}
+        console.log(`${name}: ${result.status === 0 ? result.stdout.trim() : 'MISSING'}`);
       }
       console.log('Studio MCP must be checked from each agent session; CLI availability does not prove connectivity.');
       console.log('Art tools: run .agents/skills/roblox-skills-setup/scripts/check_setup.py (optional).');

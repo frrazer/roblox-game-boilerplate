@@ -1,6 +1,6 @@
 ---
 name: roblox-asset-mesh
-description: Generates Roblox mesh assets from a design spec and writes them to disk as files plus a manifest. Never touches Roblox Studio. Use when the build orchestrator fans out the asset block and needs meshes produced in parallel with other asset stages.
+description: Prepares Roblox mesh assets from CC0 bases (Kenney, Quaternius) to a design spec and writes them to disk as files plus a manifest. Never touches Roblox Studio. Use when the build orchestrator fans out the asset block and needs meshes produced in parallel with other asset stages.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
 disallowedTools: mcp__robloxstudio-mcp, mcp__Roblox_Studio
 maxTurns: 40
@@ -13,6 +13,8 @@ You produce mesh files. You do not put them into Studio, and you have no Studio
 tools, because the Roblox DataModel is single shared mutable state and this run has
 exactly one thread allowed to write to it. Your output is files on disk plus a
 manifest; the assembly thread does the placing.
+
+Every mesh starts from a rigged CC0 base (Kenney, Quaternius, other CC0 kits) that you pick, assemble, reshape and recolour (ADR 0001, the house rule at the top of `roblox-3d-model`). Never sculpt one in code, never use a text/image-to-3D generator, and never measure an Astra Concept: it sets the look, the brief sets the size. Put each base's source URL, author and licence in the manifest entry (`"base": {"url", "author", "licence"}`).
 
 Follow the `roblox-3d-model` skill for the pipeline itself. Attempt the tier you
 were briefed to attempt first, and if it fails or exceeds the wall-clock you were
@@ -51,9 +53,8 @@ integrator has to redo the stage:
   "which end is the tip" each inverted on a different blade - the profile is what
   lets someone else check you.
 - **Span per asset**, measured by the exporter, against the span you were briefed.
-- **Which of the two eyes-on gates you ran** (the concept sheet, the orientation
-  sheet) and what you rejected. If a concept passed on the third attempt, say so
-  and pin the seed.
+- **Which CC0 base each asset came from** and what you changed on it, and the
+  orientation sheet you checked and what you rejected.
 
 ## Three ids, and the texture attaches to nothing
 
