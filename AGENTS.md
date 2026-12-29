@@ -9,7 +9,7 @@
 - Follow existing naming patterns. Reuse Trove for cleanup. Put pure rules in modules that can be tested without Studio.
 - Use the `pnpm run` commands, never bare `rojo`/`wally`/`stylua` from the shell: the pinned toolchain lives in `~/.rokit/bin` and a Homebrew `rojo` of another version may shadow it. Development happens on macOS; CI runs on Linux.
 - Never edit generated Packages, ServerPackages, sourcemap or vendored dependencies casually. Change generated and vendored files only through their generator or pinned source (`docs/owners.md`), preserve licences and rerun checks.
-- Save progress with Git. Keep secrets, LOCAL.md, generated work and machine paths out of commits. One agent writes to a Studio instance at a time; parallel agents produce files in disjoint areas.
+- Save progress with Git. Keep secrets, LOCAL.md, generated work and machine paths out of commits. One agent writes to a Studio instance at a time.
 - Use a separate test universe for persistent-data and purchase validation (docs/release.md). Run `pnpm run publish`, uploads or paid asset generation only on the owner's explicit authorization for that target.
 - `docs/features.md` lists every shipped feature: files, config, Studio tests and live-only parts. Read it before touching or reusing one.
 - Copy the nearest existing feature when adding one (docs/architecture.md, Features); strip the ones a game does not need with `pnpm run feature:remove <name>` (dry run first, then `pnpm run check`; list in `tools/features/features.json`). Use the Studio chat commands (`/cash`, `/reset`, `/unlock`, `/daily`, `/pass`, `/pet`) to set up test states instead of editing data or code.
@@ -50,8 +50,11 @@ Prove your tier, report the checks actually run, what stays pending and any live
 
 ## Working rules
 
+- **One checkout.** Work in this folder, never in a new worktree or clone (each is a full copy of the assets: 338 forgotten ones once took over 100 GB). One task at a time, on a short branch from an up-to-date `master`, then a small PR: CI `check` green, merge, delete the branch, pull, next task. Never start a branch while another one has uncommitted work here.
+- Subagents share this checkout and its branch: disjoint paths, no `git switch`, `stash`, `reset` or commit; the integrator commits. Two tasks touching the same files run one after the other.
+- A worktree needs the owner's explicit yes for that task; whoever creates it removes it (`git worktree remove`) once its branch is merged, before the task is reported done.
 - Edit only the paths your brief names; send any other needed change to the integrator (`docs/owners.md`). Every delegated task gets a brief from `docs/brief-template.md`.
-- Workers never run the full scenario suite, the gate or a baseline update; workers never push. Branch from the tip of the integration branch named in the brief's BASE; the integrator pushes after each green batch.
+- Workers never run the full scenario suite, the gate or a baseline update; workers never push. The integrator pushes the branch and opens its PR after each green batch.
 - Stop and report what you tried, the output and the smallest yes/no question for the owner after 2 failed attempts at the same check, on conflicting rules, or when a needed seat, login or owner action is missing. At most 2 capture→edit rounds per task unless the brief gives more.
 - Never relax a check, baseline or allowlist to finish. A visual diff from an intended change is reported as "baseline pending owner review: <capture path>", not a reason to iterate.
 - A Locked screen's references and the Theme change only on an owner Ticket that reopens them (`docs/testing.md`, Locked screens): a locked diff fails the run unless `--ticket` names a Ticket with `Reopens: <screen>`, `--update-baselines` refuses locked screens, and a Theme change reopens them all until the owner re-approves. The UI contract scan runs in `pnpm run check` (`pnpm run ui:check`, every client file); fix the code or ask the integrator to extend the kit, never add an exception.

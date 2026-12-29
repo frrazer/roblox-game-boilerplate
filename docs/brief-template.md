@@ -7,7 +7,7 @@ Standing rules for every worker: write generated and temporary files in one go (
 ```
 TICKET      <the owner's sentence, verbatim>
 GOAL        <one sentence a reviewer can observe as true or false>
-BASE        <integration branch> @ <SHA>
+BASE        <current branch> @ <SHA>, in the main checkout (no worktree)
 OWN         <globs the worker may edit; each one a worker path in docs/owners.md>
 DO NOT TOUCH <shared or neighbouring paths; request changes from the integrator instead>
 READ FIRST  <at most 3 paths>
@@ -33,7 +33,7 @@ Ticket: "Players should see their coins go up when they claim the daily reward."
 ```
 TICKET      Players should see their coins go up when they claim the daily reward.
 GOAL        Claiming today's daily reward raises the Hud coin counter by that day's amount.
-BASE        <integration branch> @ <SHA>
+BASE        <current branch> @ <SHA>, in the main checkout (no worktree)
 OWN         src/*/Features/Daily/**, tests/Features/Daily/**, tests/e2e/Daily/**
 DO NOT TOUCH anything else: core (src/server/Services, src/client/UI, UIController) and other features
 READ FIRST  docs/architecture.md, docs/features.md (Daily reward), docs/testing.md
