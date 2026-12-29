@@ -1,16 +1,16 @@
 --!strict
 -- Offline level-data check: proves every jump of a course reachable and draws its Plans.
 --   pnpm run level:prove [level.luau] [out-dir] [--move <Platform>=dx,dy,dz]
--- Defaults: src/shared/Platformer/Levels/Sample.luau into build/plans/<Name>.
+-- Defaults: src/shared/Features/Platformer/Levels/Sample.luau into build/plans/<Name>.
 -- Exits 1 when a jump is impossible, a platform is unusable, a moving part does not move or a pickup has no
 -- effect; Tight jumps and rhythm alerts only warn. Also prints the rhythm report at both Tester speeds.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
-local Config = require("../../src/shared/Platformer/Config")
-local Reach = require("../../src/shared/Platformer/Reach")
-local Route = require("../../src/shared/Platformer/Route")
-local Rhythm = require("../../src/shared/Platformer/Rhythm")
+local Config = require("../../src/shared/Features/Platformer/Config")
+local Reach = require("../../src/shared/Features/Platformer/Reach")
+local Route = require("../../src/shared/Features/Platformer/Route")
+local Rhythm = require("../../src/shared/Features/Platformer/Rhythm")
 local Plans = require("./Plans")
 
 -- `--move <Platform>=dx,dy,dz` proves the level with one platform moved (the Tester's out-of-reach fixture).
@@ -26,7 +26,7 @@ while index <= #process.args do
 		index += 1
 	end
 end
-local path = positional[1] or "src/shared/Platformer/Levels/Sample.luau"
+local path = positional[1] or "src/shared/Features/Platformer/Levels/Sample.luau"
 if not fs.isFile(path) then
 	print(`No level file at {path}`)
 	process.exit(1)

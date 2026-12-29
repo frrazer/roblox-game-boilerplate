@@ -134,21 +134,16 @@ function Button.new(props: Types.ButtonProps): Types.Button
 	end)
 	Primitives.On(trove, root, "Activated", function()
 		if current.Enabled ~= false and current.OnClick then
-			current.OnClick()
+			current.OnClick("")
 		end
 	end)
 	render()
 
 	local handle = {} :: Types.Button
 	handle.Instance = root
-	function handle.Update(_self: Types.Button, patch: Types.ButtonProps)
-		for key, value in patch :: any do
-			(current :: any)[key] = value
-		end
-		-- Badge = nil cannot be sent in a patch: an empty Badge string clears it.
-		if current.Badge == "" then
-			current.Badge = nil
-		end
+	function handle.Update(_self: Types.Button, next: Types.ButtonProps)
+		current = table.clone(next)
+		current.Size = size
 		render()
 	end
 	function handle.Destroy(_self: Types.Button)

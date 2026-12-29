@@ -46,7 +46,7 @@ do
 	H.check(hud and hud:IsA("ScreenGui") and hud.Enabled, "Hud ScreenGui missing or disabled")
 	local cash = hud:FindFirstChild("Cash", true)
 	H.check(cash and H.shown(cash), "Hud coin counter not shown")
-	task.wait(1) -- let opening tweens (daily reward window) settle before the capture
+	task.wait(1) -- let opening tweens (a daily reward waiting) settle before the capture
 	return { hud = hud.Name, cash = cash.Text }
 end
 --@ step Client device
@@ -77,49 +77,33 @@ do
 		local gui = H.player().PlayerGui
 		local hud = gui:FindFirstChild("Hud")
 		H.check(hud.ScreenInsets ~= Enum.ScreenInsets.None, "Hud ignores the safe area")
-		local area = { at = hud.AbsolutePosition, size = hud.AbsoluteSize }
-		local function inside(object, box)
-			local at, size = object.AbsolutePosition, object.AbsoluteSize
-			return at.X >= box.at.X - 0.5
-				and at.Y >= box.at.Y - 0.5
-				and at.X + size.X <= box.at.X + box.size.X + 0.5
-				and at.Y + size.Y <= box.at.Y + box.size.Y + 0.5
-		end
-		local function overlaps(a, b)
-			local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
-			return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
-		end
 		local controls = H.touchControls()
 		local keys = {}
 		for _, object in hud:GetDescendants() do
 			if object:IsA("GuiButton") and H.shown(object) then
-				local size = object.AbsoluteSize
-				H.check(
-					size.X >= 44 and size.Y >= 44,
-					`{object.Name} is {size.X} x {size.Y} px, under a thumb target`
-				)
-				H.check(inside(object, area), `{object.Name} leaves the safe area`)
-				for _, control in controls do
-					H.check(not overlaps(object, control), `{object.Name} under the touch {control.Name}`)
-				end
+				H.checkKey(object, hud)
 				table.insert(keys, object.Name)
 			end
 		end
-		-- Every Dock key the Hud lists (DockKeys: the keys of the features this game kept) is shown.
+		-- Every Dock key the Hud lists (DockKeys: one per menu this game has) is shown.
 		local listed = hud:GetAttribute("DockKeys")
 		H.check(type(listed) == "string", "Hud has no DockKeys attribute")
 		local expected = if listed == "" then 0 else #string.split(listed, ",")
 		H.check(#keys >= expected, `only {#keys} of {expected} menu keys shown`)
 		local cash = hud:FindFirstChild("CashDisplay", true)
-		H.check(cash and inside(cash, area), "coin counter leaves the safe area")
+		H.check(cash and H.inside(cash, hud), "coin counter leaves the safe area")
 		for _, control in controls do
-			H.check(not overlaps(cash, control), `coin counter under the touch {control.Name}`)
+			H.check(not H.overlaps(cash, control), `coin counter under the touch {control.Name}`)
 		end
 		local controlNames = {}
 		for _, control in controls do
 			table.insert(controlNames, control.Name)
 		end
-		menu = { keys = keys, controls = controlNames, area = { area.size.X, area.size.Y } }
+		menu = {
+			keys = keys,
+			controls = controlNames,
+			area = { hud.AbsoluteSize.X, hud.AbsoluteSize.Y },
+		}
 	end
 	local viewport = workspace.CurrentCamera.ViewportSize
 	return {

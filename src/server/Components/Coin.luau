@@ -45,7 +45,7 @@ return function(services: { [string]: any })
 			if not player or not humanoid or humanoid.Health <= 0 then
 				return
 			end
-			-- Optional features (tools/features/features.json): robux passes and the rewards window's friend bonus.
+			-- Features a game may not have: Robux passes and the friend bonus.
 			local passes, community = services.GamePassService, services.CommunityService
 			local multiplier = if passes and passes:Owns(player, "DoubleCoins") then 2 else 1
 			local bonus = CoinReward.Bonus(

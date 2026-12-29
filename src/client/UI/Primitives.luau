@@ -38,9 +38,11 @@ local function modifier<T>(class: string, parent: Instance, kit: string, name: s
 	return object
 end
 
--- Adopts an authored ScreenGui as a kit screen: inside the device safe area (never under the notch or the
--- Roblox top bar) on a Theme.Layer, with one full-size root Frame that carries the kit scale.
-function Primitives.Screen(gui: ScreenGui, layer: number): (Frame, UIScale)
+-- A kit screen: inside the device safe area (never under the notch or the Roblox top bar) on a Theme.Layer, with
+-- one full-size root Frame that carries the kit scale. The caller parents it.
+function Primitives.Screen(name: string, layer: number): (ScreenGui, Frame, UIScale)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
@@ -52,7 +54,7 @@ function Primitives.Screen(gui: ScreenGui, layer: number): (Frame, UIScale)
 	root.Size = UDim2.fromScale(1, 1)
 	local scale: UIScale = modifier("UIScale", root, "Root", "KitScale")
 	root.Parent = gui
-	return root, scale
+	return gui, root, scale
 end
 
 function Primitives.Frame(kit: string): Frame
@@ -132,6 +134,19 @@ function Primitives.Label(role: Types.TextRole, plate: Types.Plate, kit: string)
 	stroke.Thickness = if role == "Title" then Theme.TextStroke.Title else Theme.TextStroke.Body
 	Primitives.Tint(label, plate)
 	return label
+end
+
+-- A one-line text field in the Body role; a tap empties it.
+function Primitives.Input(plate: Types.Plate, kit: string): TextBox
+	local box: TextBox = gui("TextBox", kit)
+	box.FontFace = Theme.Font.Body
+	box.TextSize = Theme.Text.Body
+	box.TextColor3 = plate.Text
+	box.PlaceholderColor3 = Theme.Plates.Disabled.Text
+	box.TextTruncate = Enum.TextTruncate.AtEnd
+	box.ClearTextOnFocus = true
+	box.Text = ""
+	return box
 end
 
 -- Recolours a label for a plate.

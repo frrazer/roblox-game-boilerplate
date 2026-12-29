@@ -37,10 +37,16 @@ export function treeHash() {
   return hash.digest('hex');
 }
 
-// Every tests/e2e/<id>.luau except helpers (leading underscore).
-export function scenarioIds(dir = 'tests/e2e') {
-  return readdirSync(dir)
-    .filter((name) => name.endsWith('.luau') && !name.startsWith('_'))
-    .map((name) => name.slice(0, -5))
-    .sort();
+// Scenario id -> file: the core's tests/e2e/<id>.luau and each feature's tests/e2e/<Feature>/<id>.luau, except helpers
+// (leading underscore).
+export function scenarioFiles(dir = 'tests/e2e') {
+  const out = {};
+  for (const path of readdirSync(dir, { recursive: true }).map((name) => name.replaceAll('\\', '/')).sort()) {
+    const id = path.split('/').at(-1).slice(0, -5);
+    if (!path.endsWith('.luau') || id.startsWith('_')) continue;
+    if (out[id]) throw new Error(`Two scenarios are named ${id}: ${out[id]} and ${dir}/${path}`);
+    out[id] = `${dir}/${path}`;
+  }
+  return out;
 }
+export const scenarioIds = (dir) => Object.keys(scenarioFiles(dir)).sort();

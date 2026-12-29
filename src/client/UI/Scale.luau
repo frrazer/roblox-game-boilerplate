@@ -2,6 +2,7 @@
 
 -- The one kit scale (Types.Fit): watches a kit screen's safe area, the camera viewport and touch input, sets
 -- the root's KitScale and hands every change to the screen's layout callback.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -45,12 +46,14 @@ function Scale.Watch(trove: any, gui: ScreenGui, frame: Frame, scale: UIScale, o
 	apply()
 end
 
--- Adopts an authored ScreenGui as a kit screen on a Theme.Layer (Primitives.Screen: inside the safe area) and
--- keeps its root scaled. Components go in root.Frame; root:OnFit lays them out now and after every resize.
-function Scale.Mount(gui: ScreenGui, layer: number): Types.Root
+-- Creates a kit screen in PlayerGui on a Theme.Layer (Primitives.Screen: inside the safe area) and keeps its root
+-- scaled. Components go in root.Frame; root:OnFit lays them out now and after every resize.
+function Scale.Mount(name: string, layer: number): Types.Root
 	local trove = Trove.new()
-	local frame, scale = Primitives.Screen(gui, layer)
-	trove:Add(frame)
+	local gui, frame, scale = Primitives.Screen(name, layer)
+	trove:Add(gui)
+	-- Parented first: Fit measures the screen it is on.
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local callbacks: { (Types.Fit) -> () } = {}
 	local root = {} :: Types.Root
 	root.Gui = gui

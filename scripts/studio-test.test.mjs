@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { compareManifests, diskManifest, fnv } from './qa-sync.mjs';
-import { scenarioIds } from './qa-tree.mjs';
+import { scenarioFiles, scenarioIds } from './qa-tree.mjs';
 import { acquire, release, status } from './studio-seat.mjs';
 import { budgetFailures, deviceProfiles, deviceSummary, isAssetAuthFlake, loadBudget, loadProfiles, parseArgs, parseDevices, parseScenario, pickDevice, pngSize, preflight, run, selectStudio } from './studio-test.mjs';
 
@@ -187,13 +187,14 @@ test('the runner never launches Studio or uses the Studio CLI', () => {
 });
 
 test('scenarios are discovered from tests/e2e and parse, and the core list names real ones', () => {
-  const ids = scenarioIds();
+  const files = scenarioFiles();
+  const ids = Object.keys(files);
   assert.ok(ids.includes('boot-to-menu'));
   assert.ok(!ids.includes('_harness'));
   for (const id of ids) {
-    const scenario = parseScenario(id, readFileSync(`tests/e2e/${id}.luau`, 'utf8'));
+    const scenario = parseScenario(id, readFileSync(files[id], 'utf8'));
     for (const step of scenario.items.filter((item) => item.kind === 'step')) {
-      // Comment lines around the block are allowed (a feature's `-- end feature: <name>` marker after its last step).
+      // Comment lines around the block are allowed.
       const lines = step.code.map((line) => line.trimEnd());
       while (lines.length && (lines[0] === '' || /^--/.test(lines[0]))) lines.shift();
       while (lines.length && (lines.at(-1) === '' || /^--/.test(lines.at(-1)))) lines.pop();

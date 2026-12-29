@@ -40,6 +40,8 @@ local function load(studio: boolean, failing: boolean?)
 			end
 		end,
 	})
+	local screenOpened = { OnServerEvent = signal() }
+	local packets = { ScreenOpened = screenOpened }
 	local services = {
 		AnalyticsService = analytics,
 		HttpService = {
@@ -53,11 +55,13 @@ local function load(studio: boolean, failing: boolean?)
 				return studio
 			end,
 		},
-		ReplicatedStorage = { Packages = { Trove = trove } },
+		ReplicatedStorage = {
+			Config = { Menus = { { Name = "Shop" } } },
+			Packages = { Trove = trove },
+			Packets = packets,
+		},
 		Players = playersService,
 	}
-	local shopOpened = { OnServerEvent = signal() }
-	local screenOpened = { OnServerEvent = signal() }
 	local service = luau.load(fs.readFile("src/server/Services/TelemetryService.luau"), {
 		environment = {
 			game = {
@@ -66,9 +70,7 @@ local function load(studio: boolean, failing: boolean?)
 				end,
 			},
 			require = function(module)
-				return if module == trove
-					then trove
-					else { ShopOpened = shopOpened, ScreenOpened = screenOpened }
+				return module
 			end,
 			Enum = {
 				AnalyticsEconomyFlowType = { Source = "Source", Sink = "Sink" },
@@ -95,38 +97,31 @@ local function load(studio: boolean, failing: boolean?)
 	local data = H.dataService({ Cash = 7 })
 	service:Init({ DataService = data })
 	service:Start()
-	return service, data, shopOpened, calls, printed, warned, screenOpened
+	return service, data, calls, printed, warned, screenOpened
 end
 
 local player = {}
 local shopType = { Name = "Shop" }
 
 -- Live server: onboarding steps are sent once, the shop funnel needs an opening first.
-local service, data, _, calls, printed = load(false)
+local service, data, calls, printed = load(false)
 data.PlayerLoaded:Fire(player)
 service:Onboarding(player, "FirstCoin")
 service:Onboarding(player, "FirstCoin")
 assert(#calls == 2 and calls[1][3] == 1 and calls[1][4] == "Joined" and calls[2][4] == "FirstCoin")
--- feature: shop
--- What ShopService does on the ShopOpened packet (the shop feature owns it, so analytics never names it).
-local function openShop(target: any, who: any)
-	target:Onboarding(who, "OpenedShop")
-	target:ShopStep(who, "Opened")
-end
-service:ShopStep(player, "Purchased", "RedHat")
+service:Funnel(player, "Shop", 2, "Purchased", "RedHat")
 assert(#calls == 2, "Purchased before Opened is ignored")
-openShop(service, player)
-service:ShopStep(player, "Purchased", "RedHat")
+service:Funnel(player, "Shop", 1, "Opened")
+service:Funnel(player, "Shop", 2, "Purchased", "RedHat")
 assert(
-	calls[4][1] == "LogFunnelStepEvent"
-		and calls[4][3] == "Shop"
-		and calls[4][4] == "guid1"
-		and calls[4][5] == 1
+	calls[3][1] == "LogFunnelStepEvent"
+		and calls[3][3] == "Shop"
+		and calls[3][4] == "guid1"
+		and calls[3][5] == 1
 )
-assert(calls[5][4] == "guid1" and calls[5][5] == 2 and calls[5][7].Item == "RedHat")
-openShop(service, player)
-assert(calls[6][4] == "guid2", "each opening starts a new funnel session")
--- end feature: shop
+assert(calls[4][4] == "guid1" and calls[4][5] == 2 and calls[4][7].Item == "RedHat")
+service:Funnel(player, "Shop", 1, "Opened")
+assert(calls[5][4] == "guid2", "each opening starts a new funnel session")
 service:Economy(player, "Sink", 3, shopType, "RedHat")
 local economy = calls[#calls]
 assert(
@@ -136,31 +131,43 @@ assert(
 		and economy[6] == 7
 		and economy[7] == "Shop"
 )
+-- One custom event per purchase, with its kind, sku and currency.
+service:Purchase(player, "Product", "Coins550", 99)
+local purchase = calls[#calls]
+assert(purchase[1] == "LogCustomEvent" and purchase[3] == "Purchase" and purchase[4] == 99)
+assert(
+	purchase[5].CustomField01 == "Product"
+		and purchase[5].CustomField02 == "Coins550"
+		and purchase[5].CustomField03 == "Robux"
+)
+service:Purchase(player, "Item", "RedHat", 3)
+assert(calls[#calls][5].CustomField03 == "Coins", "a coin purchase reports the coin currency")
 assert(#printed == 0)
 assert(not pcall(service.Onboarding, service, player, "Typo"), "unknown steps fail loudly")
+local sent = #calls
 data.PlayerReleasing:Fire(player)
 service:Onboarding(player, "FirstPurchase")
-assert(calls[#calls] == economy, "nothing is sent after the player leaves")
+assert(#calls == sent, "nothing is sent after the player leaves")
 
 -- Studio prints instead of calling Roblox.
-local studioService, studioData, _, studioCalls, studioPrinted = load(true)
+local studioService, studioData, studioCalls, studioPrinted = load(true)
 studioData.PlayerLoaded:Fire(player)
 studioService:Custom(player, "DailyStreak", 2)
 assert(
 	#studioCalls == 0
 		and studioPrinted[1] == "[Analytics] onboarding 1 Joined"
-		and studioPrinted[2] == "[Analytics] custom DailyStreak 2"
+		and studioPrinted[2] == "[Analytics] DailyStreak 2"
 )
 
 -- Analytics failures never throw into gameplay.
-local failingService, failingData, _, _, _, warned = load(false, true)
+local failingService, failingData, _, _, warned = load(false, true)
 failingData.PlayerLoaded:Fire(player)
 failingService:Custom(player, "X")
 assert(#warned == 2)
 
 -- Session: start on join, screens and stages tracked, end with duration and departure point.
 do
-	local sessionService, sessionData, _, sessionCalls, _, _, sessionScreen = load(false)
+	local sessionService, sessionData, sessionCalls, _, _, sessionScreen = load(false)
 	local leaver = {}
 	clock.Now = 5000
 	playersService.PlayerAdded:Fire(leaver)
@@ -187,8 +194,6 @@ do
 	sessionScreen.OnServerEvent:Fire(leaver, "NotAScreen")
 	sessionService:ScreenOpened(leaver, "NotAScreen")
 	assert(#sessionCalls == before, "unknown screen names from clients are ignored")
-	local departureStage = "None"
-	-- feature: platformer
 	sessionService:StageReached(leaver, 3, "Lava")
 	local stage = sessionCalls[#sessionCalls]
 	assert(
@@ -199,8 +204,6 @@ do
 			and stage[6] == "Lava",
 		"stage reached is a progression start"
 	)
-	departureStage = "3 Lava"
-	-- end feature: platformer
 	clock.Now = 5000 + 754
 	playersService.PlayerRemoving:Fire(leaver)
 	local ending = sessionCalls[#sessionCalls]
@@ -210,7 +213,7 @@ do
 	)
 	assert(
 		ending[5].CustomField01 == "Hud"
-			and ending[5].CustomField02 == departureStage
+			and ending[5].CustomField02 == "3 Lava"
 			and ending[5].CustomField03 == "OpenedShop",
 		"session end carries the departure point: last screen, stage and onboarding step"
 	)
@@ -235,7 +238,7 @@ end
 
 -- Shutdown: every open session ends, and DataService's release after our Destroy still reaches us.
 do
-	local shutdownService, shutdownData, _, shutdownCalls = load(false)
+	local shutdownService, shutdownData, shutdownCalls = load(false)
 	local stayer = {}
 	clock.Now = 9000
 	playersService.PlayerAdded:Fire(stayer)
@@ -251,7 +254,7 @@ end
 
 -- Studio prints the session events so scenarios can read them from the console.
 do
-	local _, _, _, _, sessionPrinted = load(true)
+	local _, _, _, sessionPrinted = load(true)
 	local visitor = {}
 	clock.Now = 100
 	playersService.PlayerAdded:Fire(visitor)
@@ -259,27 +262,6 @@ do
 	playersService.PlayerRemoving:Fire(visitor)
 	assert(sessionPrinted[1] == "[Analytics] session start", sessionPrinted[1])
 	assert(sessionPrinted[2] == "[Analytics] session end 60 Loading None None", sessionPrinted[2])
-end
-
--- Every screen UIController can open is on the allowlist, so none of them is silently dropped.
-do
-	local allowlist =
-		string.match(fs.readFile("src/server/Services/TelemetryService.luau"), "local SCREENS =%s*(%b{})")
-	assert(allowlist, "SCREENS allowlist not found")
-	local registry = string.match(
-		fs.readFile("src/client/Controllers/UIController/init.luau"),
-		"local modules[^=]*=%s*(%b{})"
-	)
-	assert(registry, "UIController screen registry not found")
-	local count = 0
-	for name in string.gmatch(registry, "(%w+)%s*=%s*require") do
-		count += 1
-		assert(
-			string.find(allowlist, `"{name}"`, 1, true),
-			`UIController screen {name} missing from TelemetryService SCREENS`
-		)
-	end
-	assert(count > 0, "no UIController screens found")
 end
 
 -- Every analytics call goes through TelemetryService: no other source file names AnalyticsService.
@@ -299,6 +281,6 @@ scan("src")
 assert(#offenders == 0, `AnalyticsService used outside {MODULE}: {table.concat(offenders, ", ")}`)
 
 print(
-	"PASS telemetry: onboarding once, shop funnel sessions, economy, session start/end with departure point, shutdown release, screens (packet forwarded, allowlist matches UIController), stages, Studio printing, failures contained, single analytics module"
+	"PASS telemetry: onboarding once, funnel sessions, purchases, economy, session start/end with departure point, shutdown release, screens (packet forwarded, unknown names dropped), stages, Studio printing, failures contained, single analytics module"
 )
 return true

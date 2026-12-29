@@ -32,9 +32,9 @@ function nodeTests() {
     .filter((path) => path.endsWith('.test.mjs'))
     .sort();
 }
-// The UI kit contract (docs/design-system.md, "Contract scan"): the kit and every screen that requires it.
+// The UI kit contract (docs/design-system.md, "Contract scan"): every file of src/client.
 function uiCheck() {
-  run(process.execPath, ['scripts/ui-scan.mjs', '--kit']);
+  run(process.execPath, ['scripts/ui-scan.mjs']);
 }
 function test() {
   run(process.execPath, ['--test', ...nodeTests()]);

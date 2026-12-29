@@ -6,7 +6,7 @@ scaled to studs and split into the two pieces the client moves (Body, Tail). Hea
 
 Reads base/Dog.blend (never written). Writes, under <job>/out/: Pup.glb (both pieces, for the look),
 PupBody.glb and PupTail.glb (one mesh each, the upload files), palette.png (the texture), closeup.png (the
-render for the owner), and src/shared/Pets/Models/Pup.model.json (the file-backed model the client clones).
+render for the owner), and src/shared/Features/Pets/Models/Pup.model.json (the file-backed model the client clones).
 
 Ids slot in as data: after the owner-authorized upload, write <job>/roblox-ids.json as
 {"Body": "rbxassetid://<mesh>", "Tail": "rbxassetid://<mesh>", "Texture": "rbxassetid://<image>"} (the MeshIds

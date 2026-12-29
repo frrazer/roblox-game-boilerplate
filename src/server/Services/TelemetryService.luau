@@ -5,12 +5,11 @@
 -- Roblox records these only from published servers. In Studio every event is printed
 -- as "[Analytics] ..." instead, so playtests can check that events fire at the right time.
 local AnalyticsService = game:GetService("AnalyticsService")
--- feature: shop
 local HttpService = game:GetService("HttpService")
--- end feature: shop
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Menus = require(ReplicatedStorage.Config.Menus)
 local Packets = require(ReplicatedStorage.Packets)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
@@ -18,26 +17,13 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 -- TutorialDone come from the first-minute tutorial (TutorialService); append, never renumber.
 local ONBOARDING =
 	{ "Joined", "FirstCoin", "OpenedShop", "FirstPurchase", "Moved", "EquippedPet", "TutorialDone" }
--- feature: shop
--- Recurring shop funnel: one session per shop opening.
-local SHOP_STEPS = { "Opened", "Purchased" }
--- end feature: shop
 local CURRENCY = "Coins"
--- Screens a client may report (UIController reports every screen it opens through the ScreenOpened
--- packet). Unknown names are dropped so clients cannot flood the dashboard with made-up values; add a
--- screen here when UIController gains one (tests/telemetry.luau checks they match).
-local SCREENS = {
-	"Hud",
-	"Notifications",
-	"Leaderboard",
-	"Tutorial",
-	"Shop",
-	"Inventory",
-	"Rewards",
-	"Settings",
-	"DailyReward",
-	"Quests",
-}
+-- Screens a client may report (UIController sends each one it opens through the ScreenOpened packet): the Hud and
+-- the menus. Unknown names are dropped so clients cannot flood the dashboard with made-up values.
+local SCREENS = { Hud = true }
+for _, menu in Menus do
+	SCREENS[menu.Name] = true
+end
 local NONE = "None"
 
 -- Where a player is right now, sent as the departure point when the session ends.
@@ -46,9 +32,8 @@ type Session = { Started: number, Screen: string, Stage: string, Step: string }
 local TelemetryService = { Name = "TelemetryService", Dependencies = { "DataService" } }
 local services: { [string]: any } = {}
 local sentOnboarding: { [Player]: { [number]: true } } = {}
--- feature: shop
-local shopSessions: { [Player]: string } = {}
--- end feature: shop
+-- Each player's open session per recurring funnel.
+local funnels: { [Player]: { [string]: string } } = {}
 local sessions: { [Player]: Session } = {}
 local trove = Trove.new()
 local studio = RunService:IsStudio()
@@ -108,72 +93,47 @@ function TelemetryService.Economy(
 	end)
 end
 
-function TelemetryService.Custom(_self: any, player: Player, eventName: string, value: number?)
-	send(`custom {eventName} {value or 1}`, function()
-		AnalyticsService:LogCustomEvent(player, eventName, value or 1)
-	end)
-end
-
--- feature: errors
--- One grouped script error (ErrorReportService). side is "Server" or "Client"; key is short and
--- free of numbers so the dashboard groups occurrences of the same bug.
-function TelemetryService.Error(_self: any, player: Player, side: string, key: string)
-	send(`error {side} {key}`, function()
-		AnalyticsService:LogCustomEvent(player, "ScriptError", 1, {
-			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = side,
-			[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = key,
-		})
-	end)
-end
--- end feature: errors
-
--- feature: shop
--- Shop funnel step; "Opened" starts a new funnel session.
-function TelemetryService.ShopStep(_self: any, player: Player, stepName: string, itemId: string?)
-	local step = table.find(SHOP_STEPS, stepName)
-	assert(step, `Unknown shop step {stepName}`)
-	if step == 1 then
-		shopSessions[player] = HttpService:GenerateGUID(false)
-	end
-	local session = shopSessions[player]
-	if not session then
-		return
-	end
-	local fields = if itemId then { Item = itemId } else nil
-	send(`shop {step} {stepName}{if itemId then " " .. itemId else ""}`, function()
-		AnalyticsService:LogFunnelStepEvent(player, "Shop", session, step, stepName, fields)
-	end)
-end
--- end feature: shop
-
 local function field(index: number): string
 	return (Enum.AnalyticsCustomFieldKeys :: any)[`CustomField0{index}`].Name
 end
 
--- feature: daily
--- The daily reward was claimed; value = the streak day it paid.
-function TelemetryService.DailyClaimed(_self: any, player: Player, streak: number)
-	send(`daily claimed {streak}`, function()
-		AnalyticsService:LogCustomEvent(player, "DailyClaimed", streak)
-	end)
-end
--- end feature: daily
-
--- feature: quests
--- A daily quest reached its goal; field 01 = its Config/Quests id (a fixed, short list).
-function TelemetryService.QuestCompleted(_self: any, player: Player, questId: string)
-	send(`quest completed {questId}`, function()
-		AnalyticsService:LogCustomEvent(player, "QuestCompleted", 1, { [field(1)] = questId })
+-- A feature's own event: a value and up to three custom fields. Fields come from short, fixed lists (ids, kinds),
+-- never from free text, so the dashboard can group them.
+function TelemetryService.Custom(_self: any, player: Player, eventName: string, value: number?, ...: string)
+	local values = { ... }
+	local fields: { [string]: string } = {}
+	for index, text in values do
+		fields[field(index)] = text
+	end
+	send(table.concat({ eventName, tostring(value or 1), table.unpack(values) }, " "), function()
+		AnalyticsService:LogCustomEvent(player, eventName, value or 1, fields)
 	end)
 end
 
--- A completed daily quest's reward was claimed; field 01 = its id.
-function TelemetryService.QuestClaimed(_self: any, player: Player, questId: string)
-	send(`quest claimed {questId}`, function()
-		AnalyticsService:LogCustomEvent(player, "QuestClaimed", 1, { [field(1)] = questId })
+-- A recurring funnel's step ("Shop": 1 Opened, 2 Purchased). Step 1 starts a new session; later steps without one
+-- are dropped.
+function TelemetryService.Funnel(
+	_self: any,
+	player: Player,
+	funnel: string,
+	step: number,
+	stepName: string,
+	item: string?
+)
+	local open = funnels[player] or {}
+	funnels[player] = open
+	if step == 1 then
+		open[funnel] = HttpService:GenerateGUID(false)
+	end
+	local session = open[funnel]
+	if not session then
+		return
+	end
+	local fields = if item then { Item = item } else nil
+	send(`funnel {funnel} {step} {stepName}{if item then " " .. item else ""}`, function()
+		AnalyticsService:LogFunnelStepEvent(player, funnel, session, step, stepName, fields)
 	end)
 end
--- end feature: quests
 
 local function sessionStart(player: Player)
 	if sessions[player] then
@@ -205,7 +165,7 @@ end
 -- A screen the player opened. Safe to call with a client-sent name: unknown names are ignored.
 function TelemetryService.ScreenOpened(_self: any, player: Player, screen: string)
 	local session = sessions[player]
-	if not session or not table.find(SCREENS, screen) then
+	if not session or not SCREENS[screen] then
 		return
 	end
 	session.Screen = screen
@@ -214,29 +174,18 @@ function TelemetryService.ScreenOpened(_self: any, player: Player, screen: strin
 	end)
 end
 
--- feature: shop
 -- One purchase of any kind, reported once when it is granted: an Item bought with coins (ShopService), a
 -- developer Product (PurchaseService, per receipt) or a GamePass (GamePassService). value = the price paid.
 function TelemetryService.Purchase(
-	_self: any,
+	self: any,
 	player: Player,
 	kind: "Item" | "Product" | "GamePass",
 	sku: string,
 	price: number
 )
-	local currency = if kind == "Item" then CURRENCY else "Robux"
-	send(`purchase {kind} {sku} {price} {currency}`, function()
-		local fields: { [string]: string } = {
-			[field(1)] = kind,
-			[field(2)] = sku,
-			[field(3)] = currency,
-		}
-		AnalyticsService:LogCustomEvent(player, "Purchase", price, fields)
-	end)
+	self:Custom(player, "Purchase", price, kind, sku, if kind == "Item" then CURRENCY else "Robux")
 end
--- end feature: shop
 
--- feature: platformer
 -- A stage (level, checkpoint) the player reached: progression path "Stage", level = its number.
 function TelemetryService.StageReached(_self: any, player: Player, level: number, stageName: string?)
 	local session = sessions[player]
@@ -254,7 +203,6 @@ function TelemetryService.StageReached(_self: any, player: Player, level: number
 		)
 	end)
 end
--- end feature: platformer
 
 function TelemetryService.Init(_self: any, registry: { [string]: any })
 	services = registry
@@ -275,9 +223,7 @@ function TelemetryService.Start(_self: any)
 	end)
 	dataService.PlayerReleasing:Connect(function(player: Player)
 		sentOnboarding[player] = nil
-		-- feature: shop
-		shopSessions[player] = nil
-		-- end feature: shop
+		funnels[player] = nil
 	end)
 	trove:Add(Packets.ScreenOpened.OnServerEvent:Connect(function(player: Player, screen: string)
 		TelemetryService:ScreenOpened(player, screen)

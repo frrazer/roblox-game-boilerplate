@@ -1,79 +1,107 @@
 --!strict
 
+-- Owns everything on screen: the always-visible layers (Screens/*, then each feature's Screen) and one menu per
+-- Config/Menus entry that a feature page attaches to. Pages are plain functions of the current state, so this is the
+-- one place that redraws: soon after any change of the player's data or attributes, and every second for countdowns.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local FeatureLoader = require(ReplicatedStorage.FeatureLoader)
+local Menus = require(ReplicatedStorage.Config.Menus)
 local Packets = require(ReplicatedStorage.Packets)
 local Signal = require(ReplicatedStorage.Packages.Signal)
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local WaitFor = require(ReplicatedStorage.Packages.WaitFor)
-local DeviceScale = require(script.DeviceScale)
+local Menu = require(script.Menu)
 local Types = require(script.Types)
 
-local modules: { [string]: Types.ScreenModule } = {
-	Hud = require(script.Screens.Hud),
-	Shop = require(script.Screens.Shop),
-	Notifications = require(script.Screens.Notifications),
-	Leaderboard = require(script.Screens.Leaderboard),
-	Settings = require(script.Screens.Settings),
-	DailyReward = require(script.Screens.DailyReward),
-	Quests = require(script.Screens.Quests),
-	Inventory = require(script.Screens.Inventory),
-	Rewards = require(script.Screens.Rewards),
-	Tutorial = require(script.Screens.Tutorial),
-}
+local NO_ANSWER = "No answer, try again."
 
 local UIController = {
 	Name = "UIController",
 	Dependencies = { "DataController", "SoundController" },
+	-- Fired with true when a menu opens, false when it closes.
 	ModalChanged = Signal.new() :: Signal.Signal<boolean>,
 	-- Fired with the text of each toast; the Notifications screen displays them.
 	Notified = Signal.new() :: Signal.Signal<string>,
 }
-local notifyConnection: { Disconnect: (self: any) -> () }? = nil
 local registry: { [string]: any } = {}
-local screens: { [string]: Types.Screen } = {}
-local opened: { [string]: boolean } = {}
-local pending: { any } = {}
-local destroyed = false
+local menus: { Types.Menu } = {}
+local screens: { Types.Screen } = {}
+local current: Types.Menu? = nil
 local trove = Trove.new()
+local busy = false
+local autoOpened = false
+local scheduled = false
 
-function UIController.Init(_self: any, controllers: { [string]: any })
-	registry = controllers
+local function find(name: string): Types.Menu?
+	for _, menu in menus do
+		if menu.Name == name then
+			return menu
+		end
+	end
+	return nil
 end
 
-function UIController.Open(_self: any, name: string)
-	local screen = screens[name]
-	if not screen or opened[name] then
-		return
+local function refresh()
+	scheduled = false
+	for _, screen in screens do
+		if screen.Refresh then
+			screen.Refresh()
+		end
 	end
-	if screen.Modal then
-		for otherName in opened do
-			if screens[otherName].Modal then
-				UIController:Close(otherName)
+	if not autoOpened and registry.DataController:IsLoaded() then
+		autoOpened = true
+		for _, menu in menus do
+			local tab = menu.AutoOpen()
+			if tab then
+				UIController:Open(menu.Name, tab)
+				break
 			end
 		end
 	end
-	opened[name] = true
-	Packets.ScreenOpened:Fire(name)
-	if screen.Modal then
-		registry.SoundController:PlaySfx("Open")
-	end
-	screen:Open()
-	if screen.Modal then
-		UIController.ModalChanged:Fire(true)
+	if current then
+		current.Refresh()
 	end
 end
 
-function UIController.Close(_self: any, name: string)
-	local screen = screens[name]
-	if not screen or not opened[name] then
+-- Many changes in one frame redraw once.
+local function schedule()
+	if not scheduled then
+		scheduled = true
+		trove:Add(task.defer(refresh))
+	end
+end
+
+-- Opens a menu, on a tab if given, and closes the one that was open. Unknown names do nothing: the feature that
+-- fills the menu may have been removed.
+function UIController.Open(_self: any, name: string, tab: string?)
+	local menu = find(name)
+	if not menu then
 		return
 	end
-	opened[name] = nil
-	screen:Close()
-	if screen.Modal then
-		UIController.ModalChanged:Fire(false)
+	if menu == current then
+		if tab then
+			menu.Open(tab)
+		end
+		return
 	end
+	if current then
+		UIController:Close(current.Name)
+	end
+	current = menu
+	Packets.ScreenOpened:Fire(name)
+	registry.SoundController:PlaySfx("Open")
+	menu.Open(tab)
+	UIController.ModalChanged:Fire(true)
+end
+
+function UIController.Close(_self: any, name: string)
+	local menu = current
+	if not menu or menu.Name ~= name then
+		return
+	end
+	current = nil
+	menu.Close()
+	UIController.ModalChanged:Fire(false)
 end
 
 function UIController.Notify(_self: any, text: string)
@@ -81,85 +109,123 @@ function UIController.Notify(_self: any, text: string)
 end
 
 function UIController.IsModalOpen(_self: any): boolean
-	for name in opened do
-		if screens[name].Modal then
-			return true
-		end
-	end
-	return false
+	return current ~= nil
 end
 
 function UIController.IsOpen(_self: any, name: string): boolean
-	return opened[name] == true
+	return current ~= nil and current.Name == name
+end
+
+local function click()
+	registry.SoundController:PlaySfx("Click")
+end
+
+local function request(fire: () -> (boolean?, any), reply: Types.Reply?)
+	if busy then
+		return
+	end
+	busy = true
+	click()
+	task.spawn(function()
+		local called, ok, value = pcall(fire)
+		busy = false
+		if not called or ok == nil then
+			if not called then
+				warn(`[UIController] Request failed: {ok}`)
+			end
+			registry.SoundController:PlaySfx("Error")
+			UIController:Notify(NO_ANSWER)
+			return
+		end
+		local text: string?, sound: string? = nil, nil
+		if reply then
+			text, sound = reply(ok, value)
+		end
+		if text then
+			UIController:Notify(text)
+		end
+		if sound or not ok then
+			registry.SoundController:PlaySfx(sound or "Error")
+		end
+		schedule()
+	end)
+end
+
+function UIController.Init(_self: any, controllers: { [string]: any })
+	registry = controllers
 end
 
 function UIController.Start(_self: any)
+	local root = script.Parent.Parent
+	local data = registry.DataController
 	local context: Types.Context = {
 		Controllers = registry,
-		Open = function(name: string)
-			UIController:Open(name)
-		end,
-		Close = function(name: string)
-			UIController:Close(name)
+		Data = function(path: { string | number }): any
+			return data:Get(path)
 		end,
 		Notify = function(text: string)
 			UIController:Notify(text)
 		end,
+		Open = function(name: string, tab: string?)
+			UIController:Open(name, tab)
+		end,
+		Close = function(name: string)
+			UIController:Close(name)
+		end,
+		Click = click,
+		Request = request,
+		Menus = function(): { Types.Menu }
+			return menus
+		end,
 	}
-	trove:Add(task.spawn(function()
-		DeviceScale.Watch(trove, Players.LocalPlayer:WaitForChild("PlayerGui"))
-	end))
-	notifyConnection = Packets.Notify.OnClientEvent:Connect(function(text: string)
-		UIController:Notify(text)
-	end) :: any
-	for name, module in modules do
-		local promise = WaitFor.Child(Players.LocalPlayer, "PlayerGui", 15)
-			:andThen(function(playerGui: Instance)
-				return WaitFor.Child(playerGui, name, 15)
-			end)
-			:andThen(function(gui: Instance)
-				if destroyed then
-					return
-				end
-				if not gui:IsA("ScreenGui") then
-					error(`{gui:GetFullName()} is a {gui.ClassName}, not a ScreenGui`)
-				end
-				gui.ResetOnSpawn = false
-				local screen = module.new(context, gui)
-				screens[name] = screen
-				if screen.StartsOpen then
-					UIController:Open(name)
-				else
-					screen:Close()
-				end
-			end)
-			:catch(function(problem: any)
-				warn(
-					`[UIController] {name} screen disabled; needs a ScreenGui at PlayerGui.{name}: {tostring(
-						problem
-					)}`
-				)
-			end)
-		table.insert(pending, promise)
+
+	local pages: { [string]: { Types.Page } } = {}
+	for _, spec in Menus do
+		pages[spec.Name] = {}
 	end
+	for _, new in FeatureLoader.Load(root, "^Page$") do
+		local page: Types.Page = new(context)
+		assert(pages[page.Menu], `page {page.Name}: no menu named {page.Menu} in Config/Menus`)
+		table.insert(pages[page.Menu], page)
+	end
+	for _, spec in Menus do
+		if #pages[spec.Name] > 0 then
+			table.insert(menus, Menu.new(context, spec, pages[spec.Name]))
+		end
+	end
+
+	for _, new in { require(script.Screens.Hud) :: any, require(script.Screens.Notifications) } do
+		table.insert(screens, new(context))
+	end
+	for _, new in FeatureLoader.Load(root, "^Screen$") do
+		table.insert(screens, new(context))
+	end
+	Packets.ScreenOpened:Fire("Hud")
+
+	trove:Add(Packets.Notify.OnClientEvent:Connect(function(text: string)
+		UIController:Notify(text)
+	end) :: any)
+	trove:Add(data:Observe({}, schedule))
+	trove:Connect(Players.LocalPlayer.AttributeChanged, schedule)
+	trove:Add(task.spawn(function()
+		while true do
+			schedule()
+			task.wait(1)
+		end
+	end))
 end
 
 function UIController.Destroy(_self: any)
-	destroyed = true
 	trove:Clean()
-	if notifyConnection then
-		notifyConnection:Disconnect()
-		notifyConnection = nil
-	end
-	for _, promise in pending do
-		promise:cancel()
-	end
-	table.clear(pending)
 	for _, screen in screens do
-		screen:Destroy()
+		screen.Destroy()
+	end
+	for _, menu in menus do
+		menu.Destroy()
 	end
 	table.clear(screens)
-	table.clear(opened)
+	table.clear(menus)
+	current = nil
 end
 
 return UIController

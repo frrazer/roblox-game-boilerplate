@@ -54,29 +54,26 @@ test('world models place parts with CFrame, because Rojo ignores a Vector3 Posit
     walk(JSON.parse(readFileSync(`assets/world/${name}`, 'utf8')), name);
   }
 });
-test('UI models write attributes with the lowercase key Rojo reads', () => {
+test('models write attributes with the lowercase key Rojo reads', () => {
   // Rojo silently drops a capitalised "Attributes" key in .model.json files.
   function walk(node, file) {
     assert.ok(!('Attributes' in node), `${file}: ${node.Name ?? node.ClassName} uses "Attributes"; Rojo only reads "attributes"`);
     (node.Children ?? []).forEach((child) => walk(child, file));
   }
-  for (const dir of ['assets/ui', 'assets/world']) {
-    for (const name of readdirSync(dir).filter((f) => f.endsWith('.model.json'))) {
-      walk(JSON.parse(readFileSync(`${dir}/${name}`, 'utf8')), name);
-    }
+  for (const name of readdirSync('assets/world').filter((f) => f.endsWith('.model.json'))) {
+    walk(JSON.parse(readFileSync(`assets/world/${name}`, 'utf8')), name);
   }
 });
-test('every image id used by UI models and config comes from an art kit id map', () => {
+test('every UI image id comes from an art kit id map', () => {
   const known = new Set();
   for (const kit of readdirSync('assets/source/ui', { withFileTypes: true }).filter((d) => d.isDirectory())) {
     const map = `assets/source/ui/${kit.name}/roblox-ids.json`;
     if (existsSync(map)) Object.values(JSON.parse(readFileSync(map, 'utf8'))).forEach((id) => known.add(id));
   }
   const files = [
-    ...readdirSync('assets/ui').filter((f) => f.endsWith('.json')).map((f) => `assets/ui/${f}`),
-    'src/shared/Config/UiImages.luau', 'src/first/LoadingImages.luau',
-    // Configs of removable features (tools/features/features.json): checked while the game keeps them.
-    ...['src/shared/Config/Tutorial.luau', 'src/shared/Config/ShopCatalog.luau', 'src/shared/Config/Monetization.luau'].filter((file) => existsSync(file)),
+    'src/client/UI/Theme.luau', 'src/first/LoadingImages.luau',
+    // Gone with its feature when a game drops it.
+    ...['assets/world/Leaderboard.model.json'].filter((file) => existsSync(file)),
   ];
   for (const file of files) {
     for (const id of readFileSync(file, 'utf8').match(/rbxassetid:\/\/\d+/g) ?? []) {
@@ -88,11 +85,11 @@ test('the pre-commit hook runs the full check', () => {
   assert.ok(statSync('.githooks/pre-commit').mode & 0o111, 'pre-commit must be executable');
   assert.match(readFileSync('.githooks/pre-commit', 'utf8'), /scripts\/project\.mjs check/);
 });
-test('check runs the UI contract scan on the kit scope, and a kit violation fails it', () => {
+test('check runs the UI contract scan, and a kit violation fails it', () => {
   const source = readFileSync('scripts/project.mjs', 'utf8');
   const check = source.slice(source.indexOf("case 'check':"), source.indexOf('break;', source.indexOf("case 'check':")));
   assert.match(check, /uiCheck\(\)/);
-  assert.match(source, /'scripts\/ui-scan\.mjs', '--kit'/);
-  const scan = spawnSync(process.execPath, ['scripts/ui-scan.mjs', '--kit'], { encoding: 'utf8' });
+  assert.match(source, /'scripts\/ui-scan\.mjs'/);
+  const scan = spawnSync(process.execPath, ['scripts/ui-scan.mjs'], { encoding: 'utf8' });
   assert.equal(scan.status, 0, scan.stderr);
 });

@@ -34,12 +34,12 @@ export type ButtonProps = {
 	Enabled: boolean?,
 	Badge: string?, -- a red corner badge (SALE, a count)
 	LayoutOrder: number?,
-	OnClick: (() -> ())?,
+	OnClick: ((text: string) -> ())?, -- text: what the player typed in the same Row's Input ("" without one)
 }
 
 export type Button = {
 	Instance: ImageButton,
-	Update: (self: Button, patch: ButtonProps) -> (),
+	Update: (self: Button, props: ButtonProps) -> (), -- replaces every prop but Name and Size
 	Destroy: (self: Button) -> (),
 }
 
@@ -70,27 +70,18 @@ export type Dock = {
 }
 
 export type RowProps = {
-	Name: string?,
+	Name: string, -- unique in its menu body: a row keeps its instance while its name is still there
 	Icon: string?,
 	Title: string,
 	Text: string?,
+	Input: { Placeholder: string }?, -- a text field in place of Title and Text; Action.OnClick receives its text
 	Action: ButtonProps?,
-	LayoutOrder: number?,
-}
-
--- Row:Update merges only the fields given; a field left out keeps its current value.
-export type RowPatch = {
-	Name: string?,
-	Icon: string?,
-	Title: string?,
-	Text: string?,
-	Action: ButtonProps?,
-	LayoutOrder: number?,
+	LayoutOrder: number?, -- set by the Shell
 }
 
 export type Row = {
 	Instance: Frame,
-	Update: (self: Row, patch: RowPatch) -> (),
+	Update: (self: Row, props: RowProps) -> (), -- replaces every prop but Name
 	Destroy: (self: Row) -> (),
 }
 
@@ -126,17 +117,26 @@ export type Guide = {
 }
 
 export type ShellProps = {
-	Gui: ScreenGui,
+	Name: string, -- the ScreenGui's name
 	Title: string,
 	Icon: string?,
 	Colour: string?, -- one of Theme.Menu.Colours
 	OnClose: () -> (),
 }
 
+export type Tab = { Name: string, Badge: string? }
+
+-- Everything a menu shows. Rendering the same content again changes nothing on screen.
+export type ShellContent = {
+	Rows: { RowProps }, -- top to bottom
+	Tabs: { Tab }?, -- the strip under the title; none with fewer than two
+	Tab: string?, -- the selected one
+	OnTab: ((name: string) -> ())?,
+}
+
 export type Shell = {
-	Add: (self: Shell, handle: Handle) -> (),
-	Clear: (self: Shell) -> (),
-	SetTitle: (self: Shell, text: string) -> (),
+	Gui: ScreenGui,
+	Render: (self: Shell, content: ShellContent) -> (),
 	Open: (self: Shell) -> (),
 	Close: (self: Shell) -> (),
 	Destroy: (self: Shell) -> (),

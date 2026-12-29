@@ -5,133 +5,12 @@
 -- built into detached Lune instances and audited (Theme fonts, tap-size hit boxes, Kit tags, names the tutorial
 -- and boot-to-menu rely on, press and click behaviour).
 local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
-
-local Vector2, UDim2 = roblox.Vector2, roblox.UDim2
-
--- Fake engine services: just enough for the kit to run outside the engine.
-local touch = { TouchEnabled = false }
-local tweens = {}
-local services = {
-	UserInputService = touch,
-	Workspace = { CurrentCamera = { ViewportSize = Vector2.new(1920, 1080) } },
-	TweenService = {
-		Create = function(_self, object, _info, goal)
-			return {
-				Play = function()
-					table.insert(tweens, { object, goal })
-					for property, value in goal do
-						object[property] = value
-					end
-				end,
-			}
-		end,
-	},
-	RunService = {},
-}
-
--- A Rojo-style module tree over the files the kit requires.
-local paths = {}
-local function walk(dir)
-	paths[dir] = true
-	for _, name in fs.readDir(dir) do
-		local path = `{dir}/{name}`
-		if fs.isDir(path) then
-			walk(path)
-		else
-			paths[path] = true
-		end
-	end
-end
-walk("src/client/UI")
-local nodes, loaded = {}, {}
-local load
-local function node(path)
-	if nodes[path] then
-		return nodes[path]
-	end
-	local self = setmetatable({ __path = path }, {
-		__index = function(_, key)
-			if key == "Parent" then
-				return node(string.match(path, "^(.*)/[^/]+$"))
-			end
-			local child = `{path}/{key}`
-			if paths[child .. ".luau"] or paths[child] then
-				return node(child)
-			end
-			error(`{key} is not a valid member of {path}`)
-		end,
-	})
-	nodes[path] = self
-	return self
-end
-local trove = "Packages/_Index/sleitnick_trove@1.8.0/trove/init.luau"
-local game = {
-	GetService = function(_self, name)
-		if name == "ReplicatedStorage" then
-			return { Packages = { Trove = { __file = trove } } }
-		end
-		return assert(services[name], `no fake {name}`)
-	end,
-}
-local function fileOf(path)
-	if paths[path .. ".luau"] then
-		return path .. ".luau"
-	end
-	return path .. "/init.luau"
-end
-function load(file)
-	if loaded[file] == nil then
-		local modulePath = string.gsub(string.gsub(file, "/init%.luau$", ""), "%.luau$", "")
-		local chunk = luau.load(fs.readFile(file), {
-			debugName = file,
-			environment = {
-				game = game,
-				script = node(modulePath),
-				workspace = services.Workspace,
-				Instance = roblox.Instance,
-				Vector2 = Vector2,
-				UDim2 = UDim2,
-				UDim = roblox.UDim,
-				Color3 = roblox.Color3,
-				ColorSequence = roblox.ColorSequence,
-				Font = roblox.Font,
-				Enum = roblox.Enum,
-				TweenInfo = {
-					new = function(...)
-						return { ... }
-					end,
-				},
-				require = function(target)
-					if type(target) == "table" and rawget(target, "__file") then
-						return load(rawget(target, "__file"))
-					end
-					return load(fileOf(rawget(target, "__path")))
-				end,
-			},
-		})
-		loaded[file] = chunk()
-	end
-	return loaded[file]
-end
-
-local Theme = load("src/client/UI/Theme.luau")
-local Layout = load("src/client/UI/Layout.luau")
-local Primitives = load("src/client/UI/Primitives.luau")
--- Events are recorded, not connected (Lune instances have no signals).
-local handlers = {}
-Primitives.On = function(_trove, object, event, callback)
-	handlers[object] = handlers[object] or {}
-	handlers[object][event] = callback
-end
-Primitives.OnChange = function() end
--- Lune instances have no layout: a mounted screen measures as a 1920 x 1080 PC safe area.
-load("src/client/UI/Scale.luau").Measure = function()
-	return Layout.Fit(Vector2.new(1920, 1022), Vector2.new(1920, 1080), touch.TouchEnabled)
-end
-local UI = load("src/client/UI/init.luau")
+local Client = require("./lib/client")
+local client = Client.new()
+local Theme, Layout, UI = client.Theme, client.Layout, client.UI
+local UDim2, Vector2 = roblox.UDim2, roblox.Vector2
 
 local least = Theme.Scale.Range.X
 local function px(design)
@@ -190,7 +69,7 @@ local devices = {
 		touch = false,
 	},
 }
-local KEYS = 6 -- the Hud: playtime gift + Shop, Inventory, Daily, Rewards, Settings
+local KEYS = #client.HudKeys
 for _, device in devices do
 	local fit = Layout.Fit(device.area, device.screen, device.touch)
 	assert(fit.S >= Theme.Scale.Range.X and fit.S <= Theme.Scale.Range.Y)
@@ -261,16 +140,16 @@ for _, device in devices do
 		)
 	end
 end
--- The iPhone splits the keys into one column at each edge (3 right above Jump, 3 left above the stick); a PC
--- keeps one column.
+-- The iPhone splits the keys into one column at each edge (the first half right above Jump, the rest left above the
+-- stick); a PC keeps one column.
 local phoneFit = Layout.Fit(devices[2].area, devices[2].screen, true)
 local phoneKeys, phoneSize = Layout.Keys(phoneFit, KEYS)
-for index = 2, 3 do
-	assert(phoneKeys[index].X == phoneKeys[1].X, "iphone right keys are not one column")
-	assert(phoneKeys[index + 3].X == phoneKeys[4].X, "iphone left keys are not one column")
+local right = math.ceil(KEYS / 2)
+for index, at in phoneKeys do
+	assert(at.X == phoneKeys[if index <= right then 1 else KEYS].X, `iphone key {index} is out of its column`)
 end
 assert(phoneKeys[1].X + phoneSize.X == phoneFit.Area.X - Theme.Hud.Margin, "iphone right column off the edge")
-assert(phoneKeys[4].X == Theme.Hud.Margin, "iphone left column off the edge")
+assert(phoneKeys[KEYS].X == Theme.Hud.Margin, "iphone left column off the edge")
 local pcKeys = Layout.Keys(Layout.Fit(devices[6].area, devices[6].screen, false), KEYS)
 assert(pcKeys[1].X == pcKeys[KEYS].X, "pc keys wrap needlessly")
 assert(Layout.JumpPx(Vector2.new(844, 390), true) == Theme.Touch.Jump.Small)
@@ -278,56 +157,41 @@ assert(Layout.JumpPx(Vector2.new(1024, 768), true) == Theme.Touch.Jump.Large)
 assert(Layout.JumpPx(Vector2.new(1024, 768), false) == Vector2.zero)
 
 -- Components in detached instances: names, Theme fonts and sizes, tap-size hit boxes, Kit tags.
-local function audit(root)
-	for _, object in root:GetDescendants() do
-		if object:IsA("GuiObject") then
-			assert(object:GetAttribute("Kit"), `{object:GetFullName()} has no Kit tag`)
-		end
-		if object:IsA("TextLabel") then
-			assert(object.FontFace.Family == Theme.Font.Body.Family, `{object:GetFullName()} font`)
-			assert(not object.TextScaled, `{object:GetFullName()} TextScaled`)
-			local sizes = {}
-			for _, size in Theme.Text do
-				sizes[size] = true
-			end
-			assert(
-				sizes[object.TextSize],
-				`{object:GetFullName()} TextSize {object.TextSize} not a Theme role`
-			)
-		end
-	end
-end
 local clicks = 0
-local key = UI.Button.new({
+local props = {
 	Name = "ShopButton",
 	Size = "Key",
 	Icon = "Shop",
 	Text = "Shop",
 	Variant = "Gold",
-	Badge = "SALE",
+	Badge = "SALE" :: string?,
+	Enabled = true,
 	OnClick = function()
 		clicks += 1
 	end,
-})
+}
+local key = UI.Button.new(props)
 assert(key.Instance.Name == "ShopButton" and key.Instance:IsA("GuiButton"))
 assert(key.Instance.Size == UDim2.fromOffset(Theme.Size.Key.X, Theme.Size.Key.Y))
 assert(key.Instance:FindFirstChild("Badge", true).Visible, "SALE badge hidden")
 assert(key.Instance:FindFirstChild("Label", true).Text == "Shop")
-audit(key.Instance)
-handlers[key.Instance].Activated()
+Client.Audit(key.Instance, Theme)
+client.Handlers[key.Instance].Activated()
 assert(clicks == 1, "click not delivered")
-key:Update({ Badge = "", Enabled = false })
+props.Badge, props.Enabled = nil, false
+key:Update(props)
 assert(not key.Instance:FindFirstChild("Badge", true).Visible, "badge not cleared")
-handlers[key.Instance].Activated()
+client.Handlers[key.Instance].Activated()
 assert(clicks == 1, "a disabled key still clicks")
 -- A press scales the drawn key, never the hit box, and repaints its face darker.
 local face = key.Instance:FindFirstChild("Face", true):FindFirstChildWhichIsA("UIGradient")
-key:Update({ Enabled = true })
+props.Enabled = true
+key:Update(props)
 local idle = face.Color
-handlers[key.Instance].MouseButton1Down()
+client.Handlers[key.Instance].MouseButton1Down()
 assert(face.Color ~= idle, "a press does not darken the face")
 assert(math.abs(key.Instance.Body.PressScale.Scale - Theme.Look.PressScale) < 1e-6)
-handlers[key.Instance].MouseButton1Up()
+client.Handlers[key.Instance].MouseButton1Up()
 assert(face.Color == idle and key.Instance.Body.PressScale.Scale == 1)
 key:Destroy()
 
@@ -335,7 +199,7 @@ local close = UI.Button.new({ Size = "Close", OnClick = function() end })
 assert(close.Instance.Size == UDim2.fromOffset(Theme.Size.Tap, Theme.Size.Tap), "close hit box under a tap")
 close:Destroy()
 for _, size in { "M", "L" } do
-	local extent = load("src/client/UI/Components/Button.luau").Extent(size)
+	local extent = client.Load("src/client/UI/Components/Button").Extent(size)
 	assert(extent.Y >= Theme.Size.Tap, `{size} button under a tap`)
 end
 
@@ -345,11 +209,11 @@ local value = cash.Instance:FindFirstChild("Cash", true)
 assert(value and value:IsA("TextLabel") and value.Text == "...", "boot-to-menu finds the Cash label")
 cash:SetText("120")
 assert(value.Text == "120")
-audit(cash.Instance)
+Client.Audit(cash.Instance, Theme)
 
 -- A kit screen: the safe area (never under the notch), the Dock laying keys and the counter out.
-local gui = roblox.Instance.new("ScreenGui")
-local root = UI.Mount(gui, Theme.Layer.Hud)
+local root = UI.Mount("Hud", Theme.Layer.Hud)
+local gui = root.Gui
 assert(gui.ScreenInsets == roblox.Enum.ScreenInsets.CoreUISafeInsets and gui.IgnoreGuiInset == false)
 assert(math.abs(root.Frame.KitScale.Scale - root.Fit.S) < 1e-6)
 local dock = UI.Dock.new({ Root = root, Top = cash })
@@ -361,11 +225,10 @@ assert(gift.Instance.Position == UDim2.fromOffset(expected.X, expected.Y), "Dock
 dock:Destroy()
 root:Destroy()
 
--- The menu shell: data in, kit drawing out; a missing colour is refused.
-local modal = roblox.Instance.new("ScreenGui")
+-- The menu shell: rows and tabs in, kit drawing out; a missing colour is refused (tests/menus.luau builds real ones).
 local closed = false
 local shell = UI.Shell.new({
-	Gui = modal,
+	Name = "Settings",
 	Title = "Settings",
 	Icon = "Settings",
 	Colour = "Blue",
@@ -373,27 +236,21 @@ local shell = UI.Shell.new({
 		closed = true
 	end,
 })
-shell:Add(UI.Row.new({
-	Title = "Music",
-	Text = "On",
-	Icon = "Star",
-	Action = { Text = "Off", Variant = "Secondary" },
-}))
+shell:Render({
+	Rows = { { Name = "Music", Title = "Music", Text = "On", Icon = "Star" } },
+	Tabs = {},
+	OnTab = function() end,
+})
+local modal = shell.Gui
 assert(modal.DisplayOrder == Theme.Layer.Modal and not modal.Enabled)
 shell:Open()
 assert(modal.Enabled)
-audit(modal)
-local closeKey = modal:FindFirstChild("Close", true)
-handlers[closeKey].Activated()
+Client.Audit(modal, Theme)
+client.Tap(modal:FindFirstChild("Close", true))
 assert(closed, "close key does not close")
-assert(#modal:FindFirstChild("Body", true):GetChildren() > 2, "row not in the body")
+assert(modal:FindFirstChild("Body", true):FindFirstChild("Music"), "row not in the body")
 shell:Destroy()
-assert(
-	not pcall(
-		UI.Shell.new,
-		{ Gui = roblox.Instance.new("ScreenGui"), Title = "x", Colour = "Grey", OnClose = function() end }
-	)
-)
+assert(not pcall(UI.Shell.new, { Name = "X", Title = "x", Colour = "Grey", OnClose = function() end }))
 
 print(
 	"PASS ui-kit: Theme floors and icons, HUD/menu geometry on 7 profiles, Button/Display/Dock/Row/Shell built and audited"

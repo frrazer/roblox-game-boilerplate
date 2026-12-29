@@ -3,8 +3,8 @@
 -- jump report, so the picture cannot drift from what the Greybox builds (GLOSSARY.md, Plan).
 -- Every jump is annotated with its measured edge-to-edge gap; the side view draws the real trajectory.
 local fs = require("@lune/fs")
-local Config = require("../../src/shared/Platformer/Config")
-local Reach = require("../../src/shared/Platformer/Reach")
+local Config = require("../../src/shared/Features/Platformer/Config")
+local Reach = require("../../src/shared/Features/Platformer/Reach")
 
 type Platform = Reach.Platform
 type Level = Reach.Level

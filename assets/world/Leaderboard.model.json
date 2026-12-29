@@ -313,7 +313,7 @@
                       },
                       "Children": [
                         {
-                          "Name": "Medal",
+                          "Name": "Medal1",
                           "ClassName": "ImageLabel",
                           "Properties": {
                             "AnchorPoint": [
@@ -346,6 +346,82 @@
                             },
                             "BackgroundTransparency": 1,
                             "Image": "rbxassetid://94600356078691",
+                            "ZIndex": 4,
+                            "ScaleType": "Fit"
+                          }
+                        },
+                        {
+                          "Name": "Medal2",
+                          "ClassName": "ImageLabel",
+                          "Properties": {
+                            "AnchorPoint": [
+                              0,
+                              0.5
+                            ],
+                            "Position": {
+                              "UDim2": [
+                                [
+                                  0,
+                                  8
+                                ],
+                                [
+                                  0.5,
+                                  0
+                                ]
+                              ]
+                            },
+                            "Size": {
+                              "UDim2": [
+                                [
+                                  0,
+                                  42
+                                ],
+                                [
+                                  0,
+                                  42
+                                ]
+                              ]
+                            },
+                            "BackgroundTransparency": 1,
+                            "Image": "rbxassetid://122899171035444",
+                            "ZIndex": 4,
+                            "ScaleType": "Fit"
+                          }
+                        },
+                        {
+                          "Name": "Medal3",
+                          "ClassName": "ImageLabel",
+                          "Properties": {
+                            "AnchorPoint": [
+                              0,
+                              0.5
+                            ],
+                            "Position": {
+                              "UDim2": [
+                                [
+                                  0,
+                                  8
+                                ],
+                                [
+                                  0.5,
+                                  0
+                                ]
+                              ]
+                            },
+                            "Size": {
+                              "UDim2": [
+                                [
+                                  0,
+                                  42
+                                ],
+                                [
+                                  0,
+                                  42
+                                ]
+                              ]
+                            },
+                            "BackgroundTransparency": 1,
+                            "Image": "rbxassetid://136198469629708",
                             "ZIndex": 4,
                             "ScaleType": "Fit"
                           }

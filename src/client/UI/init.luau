@@ -24,8 +24,9 @@ export type Guide = Types.Guide
 export type GuideCard = Types.GuideCard
 export type Root = Types.Root
 export type Row = Types.Row
-export type RowPatch = Types.RowPatch
+export type RowProps = Types.RowProps
 export type Shell = Types.Shell
+export type Tab = Types.Tab
 export type Toasts = Types.Toasts
 export type Variant = Types.Variant
 
@@ -33,7 +34,7 @@ return table.freeze({
 	Theme = Theme,
 	Layout = Layout,
 	Motion = Motion,
-	-- Adopts an authored ScreenGui as a kit screen on a Theme.Layer; components go in its Frame.
+	-- Creates a kit screen (a ScreenGui) on a Theme.Layer; components go in its Frame.
 	Mount = Scale.Mount,
 	Button = Button,
 	Display = Display,

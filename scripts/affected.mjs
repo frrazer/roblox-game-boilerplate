@@ -2,8 +2,8 @@
 // the merge-base with ref touches, mapped through qa/affected.json. Ported from Steal the Speed's affected.mjs.
 // Fail safe: when unsure, select more (every scenario), never less. See docs/testing.md.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { scenarioFiles } from './qa-tree.mjs';
 
 // `src/client/UI/**`, `Screens/*.luau`: `**` any depth, `*` one segment. A pattern without a slash matches a
 // basename anywhere. Matched against the repo-relative path.
@@ -28,7 +28,7 @@ const IGNORED = /^(docs|tickets|assets\/source|tools|\.agents|\.claude|\.github|
 
 // changed: repo-relative paths. map: qa/affected.json `map` ([{ paths: [glob], scenarios: [id] }]).
 // captures: { id: [capture names] }, to map a reference qa/baselines/<screen>-<device>.png to its scenarios.
-export function selectAffected({ changed, map, scenarioIds, captures = {} }) {
+export function selectAffected({ changed, map, scenarioIds, captures = {}, files = {} }) {
   const known = new Set(scenarioIds);
   const reasons = new Map();
   const add = (id, why) => {
@@ -39,7 +39,7 @@ export function selectAffected({ changed, map, scenarioIds, captures = {} }) {
   const ignored = [];
   const failSafe = (why) => !allReasons.includes(why) && allReasons.push(why);
   for (const path of changed) {
-    const scenario = path.match(/^tests\/e2e\/([^/_][^/]*)\.luau$/);
+    const scenario = path.match(/^tests\/e2e\/(?:[^/]+\/)?([^/_][^/]*)\.luau$/);
     if (scenario) {
       if (known.has(scenario[1])) add(scenario[1], `scenario file changed: ${path}`);
       continue;
@@ -58,6 +58,11 @@ export function selectAffected({ changed, map, scenarioIds, captures = {} }) {
     }
     if (IGNORED.test(path)) {
       ignored.push(path);
+      continue;
+    }
+    const own = featureScenarios(path, files);
+    if (own) {
+      for (const id of own) add(id, `${path} (its feature)`);
       continue;
     }
     const entries = map.filter((entry) => entry.paths.some((pattern) => globMatches(pattern, path)));
@@ -100,13 +105,15 @@ export function changedPaths(ref) {
   return { base, changed: [...new Set(lines.filter(Boolean))].sort() };
 }
 
-export function captureMap(ids, dir = 'tests/e2e') {
-  const out = {};
-  for (const id of ids) {
-    const file = join(dir, `${id}.luau`);
-    out[id] = existsSync(file) ? [...readFileSync(file, 'utf8').matchAll(/^--@ capture (\S+)/gm)].map((m) => m[1]) : [];
-  }
-  return out;
+export function captureMap(ids, files = scenarioFiles()) {
+  return Object.fromEntries(ids.map((id) => [id, [...readFileSync(files[id], 'utf8').matchAll(/^--@ capture (\S+)/gm)].map((m) => m[1])]));
+}
+
+// A feature's files (its own e2e _harness.luau included) select the scenarios of its folder (tests/e2e/<Feature>/); one without a folder has nothing to see
+// on screen and selects the core only.
+export function featureScenarios(path, files) {
+  const feature = path.match(/^(?:src\/(?:shared|server|client)\/Features|tests\/e2e)\/([^/]+)\//)?.[1];
+  return feature && Object.keys(files).filter((id) => files[id].startsWith(`tests/e2e/${feature}/`));
 }
 
 export function loadMap(file = 'qa/affected.json') {
@@ -120,7 +127,7 @@ export function planAffected(ref, ids) {
   const config = loadMap();
   const target = ref ?? config.base;
   const { base, changed } = changedPaths(target);
-  const touched = selectAffected({ changed, map: config.map, scenarioIds: ids, captures: captureMap(ids) });
+  const touched = selectAffected({ changed, map: config.map, scenarioIds: ids, captures: captureMap(ids), files: scenarioFiles() });
   const core = coreIds(ids);
   const selection = withCore(touched, core);
   const lines = [`affected since ${base.slice(0, 9)} (${target}): ${changed.length} changed file(s), ${selection.ids.length}/${ids.length} scenario(s)`];

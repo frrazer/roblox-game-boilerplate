@@ -1,445 +1,172 @@
 {
-  "why": "The starter's removal list, read by `pnpm run feature:remove <name>` and `pnpm run feature:removable [<name>|--all]` (tools/features/cli.mjs, docs/features.md). Every file under src/, tests/, assets/ui/ and assets/world/ belongs to exactly one feature or to core (tools/features/features.test.mjs fails otherwise). Removing a feature deletes its `files` (and the features that `requires` it), then edits the shared files: blocks between `-- feature: <name>` and `-- end feature: <name>` in src/ and tests/, the registry line of each of its `systems`, the UIController line and TelemetryService SCREENS entry of each of its `screens`, the tests/run.luau line of each of its `tests`, its `scenarios` in qa/*.json, its `scripts` in package.json, the build_ui.py line writing each removed asset, and any extra `edits`; then it formats the edited Luau. `packets`, `data` and `config` name what its marked blocks hold (checked by the test). `liveOnly` is what only a published game proves. Core (always kept) is the data layer, coins, the Hud, the UI kit, notifications, analytics, sound, loading, translation, screen fitting and the Studio test commands.",
-  "core": {
-    "title": "Core: boot, data, coins, Hud, UI kit, notifications, analytics, sound, loading, translation, screen fitting, Studio commands",
-    "files": [
-      "src/first",
-      "src/client/Bootstrap.client.luau",
-      "src/client/Registry.luau",
-      "src/client/UI",
-      "src/client/Components/Spinner.luau",
-      "src/client/Controllers/AppController.luau",
-      "src/client/Controllers/ComponentController.luau",
-      "src/client/Controllers/DataController.luau",
-      "src/client/Controllers/SoundController.luau",
-      "src/client/Controllers/UIController/init.luau",
-      "src/client/Controllers/UIController/Types.luau",
-      "src/client/Controllers/UIController/DeviceScale.luau",
-      "src/client/Controllers/UIController/Find.luau",
-      "src/client/Controllers/UIController/Screens/Hud.luau",
-      "src/client/Controllers/UIController/Screens/Notifications.luau",
-      "src/server/Bootstrap.server.luau",
-      "src/server/Registry.luau",
-      "src/server/Data",
-      "src/server/Utils",
-      "src/server/Components/Coin.luau",
-      "src/server/Services/ComponentService.luau",
-      "src/server/Services/DataService.luau",
-      "src/server/Services/DebugService",
-      "src/server/Services/GameService.luau",
-      "src/server/Services/NotificationService.luau",
-      "src/server/Services/TelemetryService.luau",
-      "src/shared/Lifecycle.luau",
-      "src/shared/Packet",
-      "src/shared/Packets.luau",
-      "src/shared/Config/GameConfig.luau",
-      "src/shared/Config/Sounds.luau",
-      "src/shared/Config/UiImages.luau",
-      "src/shared/Utils/Abbreviate.luau",
-      "src/shared/Utils/CoinReward.luau",
-      "src/shared/Utils/Locale.luau",
-      "src/shared/Utils/RateLimit.luau",
-      "tests/run.luau",
-      "tests/lib",
-      "tests/lifecycle.luau",
-      "tests/sessions.luau",
-      "tests/data-service.luau",
-      "tests/packet.luau",
-      "tests/studio-audio.luau",
-      "tests/telemetry.luau",
-      "tests/notifications.luau",
-      "tests/ui-kit.luau",
-      "tests/e2e/_harness.luau",
-      "tests/e2e/boot-to-menu.luau",
-      "tests/e2e/hud.luau",
-      "tests/e2e/notifications.luau",
-      "tests/e2e/analytics-session.luau",
-      "assets/ui/.gitkeep",
-      "assets/ui/Hud.model.json",
-      "assets/ui/Notifications.model.json",
-      "assets/world/Baseplate.model.json",
-      "assets/world/Spawn.model.json",
-      "assets/world/Coins.model.json"
-    ]
-  },
+  "why": "What `pnpm run feature:remove` cannot read from the feature folders (docs/architecture.md, Features): `requires` (features this one names, removed with it when they go), `files` (what it owns outside its folders), `scripts` (its package.json commands), `liveOnly` (what only a published game proves). tools/features/features.test.mjs fails when a folder, a require or this list disagree.",
   "features": {
-    "settings": {
+    "Settings": {
       "title": "Settings menu: music, effects, graphics, reduce motion",
-      "doc": "docs/features/settings.md",
       "requires": [],
       "files": [
-        "src/server/Services/SettingsService.luau",
-        "src/client/Controllers/SettingsController.luau",
-        "src/client/Controllers/UIController/Screens/Settings.luau",
-        "assets/ui/Settings.model.json",
-        "tests/settings.luau",
-        "tests/e2e/settings.luau",
         "docs/features/settings.md"
       ],
-      "systems": ["SettingsService", "SettingsController"],
-      "screens": ["Settings"],
-      "packets": ["SetSetting"],
-      "data": [],
-      "config": [],
-      "tests": ["settings"],
-      "scenarios": ["settings"],
-      "liveOnly": ["saved settings across a rejoin (DataStores)"],
-      "notes": "PlayerData.Settings and SoundController stay in core: sound plays at the default volumes."
+      "notes": "PlayerData.Settings and SoundController stay in core: sound plays at the default volumes.",
+      "liveOnly": [
+        "saved settings across a rejoin (DataStores)"
+      ]
     },
-    "inventory": {
+    "Inventory": {
       "title": "Inventory: owned catalog items, equip one, its effect (Speed Boots)",
-      "doc": null,
       "requires": [],
-      "files": [
-        "src/server/Services/InventoryService",
-        "src/client/Controllers/UIController/Screens/Inventory.luau",
-        "src/shared/Config/ShopCatalog.luau",
-        "assets/ui/Inventory.model.json"
-      ],
-      "systems": ["InventoryService"],
-      "screens": ["Inventory"],
-      "packets": ["Equip"],
-      "data": ["Inventory", "Equipped"],
-      "config": ["src/shared/Config/ShopCatalog.luau"],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["owned and equipped items across a rejoin (DataStores)"],
-      "notes": "The item catalog (ShopCatalog) belongs here; the shop sells it, so removing the inventory removes the shop, Robux offers, pets and the tutorial too."
+      "notes": "Owns the item catalog, which the shop sells.",
+      "liveOnly": [
+        "owned and equipped items across a rejoin (DataStores)"
+      ]
     },
-    "shop": {
+    "Shop": {
       "title": "Shop: today's deal and coin items",
-      "doc": "docs/features/shop.md",
-      "requires": ["inventory"],
+      "requires": [
+        "Inventory"
+      ],
       "files": [
-        "src/server/Services/ShopService/init.luau",
-        "src/server/Services/ShopService/Purchasing.luau",
-        "src/server/Services/ComplianceService.luau",
-        "src/client/Controllers/UIController/Screens/Shop.luau",
-        "src/shared/Utils/DailyDeal.luau",
-        "assets/ui/Shop.model.json",
-        "tests/shop.luau",
-        "tests/e2e/shop.luau",
         "docs/features/shop.md"
       ],
-      "systems": ["ShopService", "ComplianceService"],
-      "screens": ["Shop"],
-      "packets": ["BuyItem", "ShopOpened"],
-      "data": [],
-      "config": ["GameConfig.ShopDealDiscount"],
-      "tests": ["shop"],
-      "scenarios": ["shop"],
-      "liveOnly": ["regional policy for real players (PolicyService)"],
-      "notes": "Regional policy (ComplianceService) only gates shop offers, so it goes with the shop."
+      "liveOnly": [
+        "regional policy for real players (PolicyService)"
+      ]
     },
-    "robux": {
+    "Robux": {
       "title": "Robux offers: coin packs (developer products) and game passes",
-      "doc": null,
-      "requires": ["shop"],
-      "files": [
-        "src/server/Services/GamePassService.luau",
-        "src/server/Services/PurchaseService",
-        "src/server/Services/ShopService/Offers.luau",
-        "src/shared/Config/Monetization.luau",
-        "tests/purchases.luau"
+      "requires": [
+        "Shop"
       ],
-      "systems": ["GamePassService", "PurchaseService"],
-      "screens": [],
-      "packets": ["PromptOffer"],
-      "data": [],
-      "config": ["src/shared/Config/Monetization.luau"],
-      "tests": ["purchases"],
-      "scenarios": [],
-      "liveOnly": ["real Robux prompts and receipts", "game pass ownership", "DoubleCoins on real pickups"],
-      "notes": "PlayerData.Receipts stays in core (DataService keeps receipt bookkeeping)."
+      "notes": "PlayerData.Receipts stays in core (DataService keeps the receipt bookkeeping).",
+      "liveOnly": [
+        "real Robux prompts and receipts",
+        "game pass ownership",
+        "DoubleCoins on real pickups"
+      ]
     },
-    "pets": {
+    "Pets": {
       "title": "Pets: collect, equip up to three, followers with living motion, starter Pup",
-      "doc": "docs/features/pets.md",
-      "requires": ["inventory"],
+      "requires": [],
       "files": [
-        "src/shared/Pets",
-        "src/server/Services/PetService",
-        "src/client/Controllers/PetController.luau",
         "assets/source/pets",
-        "tests/pets.luau",
-        "tests/pets-service.luau",
-        "tests/pets-living.luau",
-        "tests/e2e/inventory.luau",
-        "tests/e2e/pet-follow.luau",
-        "tests/e2e/pet-closeup.luau",
         "docs/features/pets.md"
       ],
-      "systems": ["PetService", "PetController"],
-      "screens": [],
-      "packets": ["EquipPet"],
-      "data": ["Pets"],
-      "config": ["src/shared/Pets/Config.luau"],
-      "tests": ["pets", "pets-service", "pets-living"],
-      "scenarios": ["inventory", "pet-follow", "pet-closeup"],
-      "liveOnly": ["other players seeing your pets (multi-client)", "pets across a rejoin (DataStores)"],
-      "notes": "Pets show in the Inventory screen, so removing the inventory removes pets; the inventory scenario checks the pets section."
+      "liveOnly": [
+        "other players seeing your pets (multi-client)",
+        "pets across a rejoin (DataStores)"
+      ]
     },
-    "tutorial": {
+    "Tutorial": {
       "title": "First-minute tutorial: move, coin, equip a pet, open the shop",
-      "doc": "docs/features/tutorial.md",
-      "requires": ["pets", "shop"],
+      "requires": [
+        "Pets",
+        "Shop"
+      ],
       "files": [
-        "src/server/Services/TutorialService.luau",
-        "src/client/Controllers/UIController/Screens/Tutorial.luau",
-        "src/shared/Config/Tutorial.luau",
-        "src/shared/Utils/TutorialSteps.luau",
-        "assets/ui/Tutorial.model.json",
-        "tests/tutorial.luau",
-        "tests/tutorial-guide.luau",
-        "tests/e2e/tutorial.luau",
         "docs/features/tutorial.md"
       ],
-      "systems": ["TutorialService"],
-      "screens": ["Tutorial"],
-      "packets": [],
-      "data": ["Tutorial"],
-      "config": ["src/shared/Config/Tutorial.luau"],
-      "tests": ["tutorial", "tutorial-guide"],
-      "scenarios": ["tutorial"],
-      "liveOnly": ["shown once per account across rejoins (DataStores)", "the onboarding funnel in the Creator Dashboard"],
-      "notes": "Its steps teach the starter's pets and shop, so removing either removes it; a game writes its own steps. UI.Guide stays in the kit."
+      "notes": "Its steps teach the starter's pets and shop; a game writes its own. UI.Guide stays in the kit.",
+      "liveOnly": [
+        "shown once per account across rejoins (DataStores)",
+        "the onboarding funnel in the Creator Dashboard"
+      ]
     },
-    "daily": {
-      "title": "Daily reward: 7-day streak window",
-      "doc": "docs/features/daily-and-quests.md",
+    "Daily": {
+      "title": "Daily reward: 7-day streak",
       "requires": [],
-      "files": [
-        "src/server/Services/DailyRewardService.luau",
-        "src/client/Controllers/UIController/Screens/DailyReward.luau",
-        "src/shared/Utils/DailyReward.luau",
-        "assets/ui/DailyReward.model.json",
-        "tests/daily-reward-service.luau",
-        "tests/e2e/daily.luau",
-        "docs/features/daily-and-quests.md"
-      ],
-      "systems": ["DailyRewardService"],
-      "screens": ["DailyReward"],
-      "packets": ["ClaimDaily"],
-      "data": ["Daily"],
-      "config": ["GameConfig.DailyRewards"],
-      "tests": ["daily-reward-service"],
-      "scenarios": ["daily"],
-      "liveOnly": ["the streak across real days and rejoins (DataStores)"],
-      "notes": "Daily quests open from this window, so removing it removes them."
+      "liveOnly": [
+        "the streak across real days and rejoins (DataStores)"
+      ]
     },
-    "quests": {
+    "Quests": {
       "title": "Daily quests: a few quests a day, claim each once",
-      "doc": null,
-      "requires": ["daily"],
-      "files": [
-        "src/server/Services/QuestService.luau",
-        "src/client/Controllers/UIController/Screens/Quests.luau",
-        "src/shared/Config/Quests.luau",
-        "src/shared/Utils/DailyQuests.luau",
-        "assets/ui/Quests.model.json",
-        "tests/quests.luau",
-        "tests/quests-service.luau",
-        "tests/quests-telemetry.luau",
-        "tests/e2e/quests.luau"
-      ],
-      "systems": ["QuestService"],
-      "screens": ["Quests"],
-      "packets": ["ClaimQuest"],
-      "data": ["Quests"],
-      "config": ["src/shared/Config/Quests.luau"],
-      "tests": ["quests", "quests-service", "quests-telemetry"],
-      "scenarios": ["quests"],
-      "liveOnly": ["the reset at a real midnight UTC and progress across rejoins (DataStores)"],
-      "notes": "TelemetryService.QuestCompleted and QuestClaimed are marked quests blocks and go with it."
-    },
-    "rewards": {
-      "title": "Rewards window: promo codes, group reward, invite and friend bonus, favorite, Premium row",
-      "doc": null,
       "requires": [],
-      "files": [
-        "src/server/Services/CodesService",
-        "src/server/Services/CommunityService.luau",
-        "src/server/Config/Codes.luau",
-        "src/client/Controllers/UIController/Screens/Rewards.luau",
-        "assets/ui/Rewards.model.json"
-      ],
-      "systems": ["CodesService", "CommunityService"],
-      "screens": ["Rewards"],
-      "packets": ["RedeemCode", "ClaimGroupReward"],
-      "data": [],
-      "config": ["src/server/Config/Codes.luau", "GameConfig.Community"],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["group membership and the group reward", "invites, favorites and the Premium prompt"],
-      "notes": "PlayerData.Redeemed stays in core (the starter pet's one-time grant uses it). The Premium coin bonus stays in Coin.luau; only its Rewards row goes."
+      "liveOnly": [
+        "the reset at a real midnight UTC and progress across rejoins (DataStores)"
+      ]
     },
-    "leaderboard": {
+    "Playtime": {
+      "title": "Playtime gifts: coins for staying in one session",
+      "requires": [],
+      "liveOnly": []
+    },
+    "Codes": {
+      "title": "Promo codes",
+      "requires": [],
+      "liveOnly": []
+    },
+    "Community": {
+      "title": "Group reward, friend invites and bonus, favorite, Premium",
+      "requires": [],
+      "liveOnly": [
+        "group membership and the group reward",
+        "invites, favorites and the Premium prompt"
+      ],
+      "notes": "The Premium coin bonus itself stays in Components/Coin."
+    },
+    "Leaderboard": {
       "title": "Global leaderboard: world board and top-list menu",
-      "doc": null,
       "requires": [],
       "files": [
-        "src/server/Services/LeaderboardService",
-        "src/client/Components/Leaderboard.luau",
-        "src/client/Controllers/UIController/Screens/Leaderboard.luau",
-        "assets/world/Leaderboard.model.json",
-        "assets/ui/Leaderboard.model.json",
-        "tests/leaderboard.luau",
-        "tests/e2e/leaderboard.luau"
+        "assets/world/Leaderboard.model.json"
       ],
-      "systems": ["LeaderboardService"],
-      "screens": ["Leaderboard"],
-      "packets": [],
-      "data": [],
-      "config": ["GameConfig.Leaderboard"],
-      "tests": ["leaderboard"],
-      "scenarios": ["leaderboard"],
-      "liveOnly": ["the cross-server top list (OrderedDataStore)"],
-      "notes": "docs/features/leaderboard-and-notifications.md stays (notifications are core); drop its leaderboard half by hand."
+      "liveOnly": [
+        "the cross-server top list (OrderedDataStore)"
+      ]
     },
-    "leaderstats": {
+    "Leaderstats": {
       "title": "Player list stat: Coins column",
-      "doc": null,
       "requires": [],
-      "files": ["src/server/Services/LeaderstatsService.luau"],
-      "systems": ["LeaderstatsService"],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": [],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": [],
-      "notes": ""
+      "liveOnly": []
     },
-    "playtime": {
-      "title": "Playtime gifts: gift key above the dock",
-      "doc": null,
-      "requires": [],
-      "files": ["src/server/Services/PlaytimeService.luau", "src/shared/Utils/PlaytimeGifts.luau"],
-      "systems": ["PlaytimeService"],
-      "screens": [],
-      "packets": ["ClaimPlaytimeGift"],
-      "data": [],
-      "config": ["GameConfig.PlaytimeGifts"],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": [],
-      "notes": ""
-    },
-    "achievements": {
+    "Achievements": {
       "title": "Badges: Welcome, FirstPurchase, Streak7",
-      "doc": null,
       "requires": [],
-      "files": ["src/server/Services/AchievementService.luau", "src/shared/Config/Badges.luau"],
-      "systems": ["AchievementService"],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": ["src/shared/Config/Badges.luau"],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["badges awarded by Roblox (BadgeService)"],
-      "notes": "ShopService and DailyRewardService award badges only when AchievementService is registered (Optional)."
+      "liveOnly": [
+        "badges awarded by Roblox (BadgeService)"
+      ]
     },
-    "moderation": {
+    "Moderation": {
       "title": "Live moderation: /kick, /ban, /unban, /announce",
-      "doc": null,
       "requires": [],
-      "files": ["src/server/Services/AdminService", "src/server/Config/Admins.luau"],
-      "systems": ["AdminService"],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": ["src/server/Config/Admins.luau"],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["bans (Players:BanAsync) on a published game"],
-      "notes": "Utils/ChatCommands stays in core (the Studio commands parse with it)."
+      "liveOnly": [
+        "bans (Players:BanAsync) on a published game"
+      ]
     },
-    "errors": {
+    "Errors": {
       "title": "Error reporting: server and client errors to analytics",
-      "doc": null,
       "requires": [],
-      "files": ["src/server/Services/ErrorReportService"],
-      "systems": ["ErrorReportService"],
-      "screens": [],
-      "packets": ["ReportError"],
-      "data": [],
-      "config": [],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["ScriptError events in the Creator Dashboard"],
-      "notes": "TelemetryService.Error is a marked errors block and goes with it."
+      "liveOnly": [
+        "ScriptError events in the Creator Dashboard"
+      ]
     },
-    "shutdown": {
+    "Shutdown": {
       "title": "Soft shutdown: updates move players to a fresh server",
-      "doc": null,
       "requires": [],
-      "files": ["src/server/Services/ShutdownService.luau"],
-      "systems": ["ShutdownService"],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": [],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": ["a real update shutdown teleporting players (test universe)"],
-      "notes": ""
+      "liveOnly": [
+        "a real update shutdown teleporting players (test universe)"
+      ]
     },
-    "animated": {
+    "Animated": {
       "title": "Animated models: the chest that opens (code motion)",
-      "doc": null,
       "requires": [],
       "files": [
-        "src/server/Components/Rig.luau",
-        "src/server/Components/Openable.luau",
-        "src/client/Components/Motion.luau",
-        "src/shared/Utils/Rig.luau",
-        "src/shared/Utils/Motion.luau",
         "assets/world/Chest.model.json"
       ],
-      "systems": [],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": [],
-      "tests": [],
-      "scenarios": [],
-      "liveOnly": [],
-      "notes": "Keep it when the game tags its own models Rig or Openable (skill roblox-motion)."
+      "notes": "Keep it when the game tags its own models Rig or Openable (skill roblox-motion).",
+      "liveOnly": []
     },
-    "platformer": {
+    "Platformer": {
       "title": "Platformer genre module: stages, checkpoints, death, respawn, Tester",
-      "doc": "docs/features/platformer.md",
       "requires": [],
       "files": [
-        "src/shared/Platformer",
-        "src/server/Services/PlatformerService",
-        "src/client/Controllers/PlatformerController.luau",
         "tools/platformer",
-        "tests/platformer.luau",
-        "tests/platformer-service.luau",
-        "tests/platformer-fixture-impossible.luau",
-        "tests/platformer-tester.luau",
-        "tests/platformer-rhythm.luau",
-        "tests/e2e/stage-play-slow.luau",
-        "tests/e2e/stage-play-fast.luau",
-        "tests/e2e/stage-play-out-of-reach.luau",
-        "tests/e2e/stage-play-frozen-mover.luau",
-        "tests/e2e/stage-play-no-effect-pickup.luau",
-        "tests/e2e/level-final.luau",
         "docs/features/platformer.md"
       ],
-      "systems": ["PlatformerService", "PlatformerController"],
-      "screens": [],
-      "packets": [],
-      "data": [],
-      "config": ["src/shared/Platformer/Config.luau", "src/shared/Platformer/Levels/Sample.luau"],
-      "tests": ["platformer", "platformer-service", "platformer-fixture-impossible", "platformer-tester", "platformer-rhythm"],
-      "scenarios": ["stage-play-slow", "stage-play-fast", "stage-play-out-of-reach", "stage-play-frozen-mover", "stage-play-no-effect-pickup", "level-final"],
-      "scripts": ["level:prove", "platformer:removable"],
-      "liveOnly": [],
-      "notes": "Both Registry.luau files register it only when its folder exists."
+      "scripts": [
+        "level:prove"
+      ],
+      "liveOnly": []
     }
   }
 }

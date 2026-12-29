@@ -12,12 +12,12 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planAffected } from './affected.mjs';
 import { judgeCapture, loadLocks, LOCKED_REFUSAL, lockedCaptures, lockRound, lockState, lockTheme, readTicket, themeHash } from './qa-locks.mjs';
 import { compareManifests, diskManifest, services, studioManifestLuau } from './qa-sync.mjs';
-import { LAST_RUN, scenarioIds, treeHash } from './qa-tree.mjs';
+import { LAST_RUN, scenarioFiles, treeHash } from './qa-tree.mjs';
 import * as seat from './studio-seat.mjs';
 import { tool, toolchainEnv } from './toolchain.mjs';
 
@@ -57,6 +57,15 @@ export function parseScenario(id, text, profiles = deviceProfiles()) {
   }
   if (!scenario.items.length) throw new Error(`${id}: no step or capture`);
   scenario.play = scenario.items.some((item) => item.kind === 'capture' || (item.kind === 'step' && item.dm !== 'Edit'));
+  return scenario;
+}
+
+// A feature's own helpers, tests/e2e/<Feature>/_harness.luau, run before each step of that folder's scenarios.
+export function withFeatureHarness(scenario, file) {
+  const path = join(dirname(file), '_harness.luau');
+  if (dirname(file) === 'tests/e2e' || !existsSync(path)) return scenario;
+  const helpers = readFileSync(path, 'utf8');
+  for (const item of scenario.items) if (item.kind === 'step') item.code.unshift(helpers);
   return scenario;
 }
 
@@ -646,7 +655,8 @@ async function main(args) {
   if (args[0] === 'seat') return seatCli(args.slice(1));
   if (args[0] === 'lock') return lockCli(args.slice(1));
   const opts = parseArgs(args);
-  const ids = scenarioIds();
+  const files = scenarioFiles();
+  const ids = Object.keys(files).sort();
   let only = opts.only;
   if (opts.affected) {
     const plan = planAffected(opts.affected.ref, ids);
@@ -656,7 +666,7 @@ async function main(args) {
   }
   const unknown = (only ?? []).filter((id) => !ids.includes(id));
   if (unknown.length) throw new Error(`Unknown scenario id(s): ${unknown.join(', ')} (have: ${ids.join(', ')})`);
-  const scenarios = ids.filter((id) => !only || only.includes(id)).map((id) => parseScenario(id, readFileSync(`tests/e2e/${id}.luau`, 'utf8')));
+  const scenarios = ids.filter((id) => !only || only.includes(id)).map((id) => withFeatureHarness(parseScenario(id, readFileSync(files[id], 'utf8')), files[id]));
   const locks = loadLocks();
   if (opts.updateBaselines) {
     const hits = lockedCaptures(scenarios, locks);

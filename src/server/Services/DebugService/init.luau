@@ -1,66 +1,30 @@
 --!strict
 
 -- Studio-only chat commands for testing. Does nothing in a live server: RunService:IsStudio()
--- is false there, so no command exists and no player can trigger these. Each removable feature's commands sit
--- in its own marked block (tools/features/features.json), so `pnpm run feature:remove` takes them with it.
+-- is false there, so no command exists and no player can trigger these. A feature adds its own through a Commands
+-- module (src/server/Features/<Name>/Commands.luau): Commands (name -> handler) and Reset (its part of /reset).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 local Trove = require(ReplicatedStorage.Packages.Trove)
+local FeatureLoader = require(ReplicatedStorage.FeatureLoader)
 local Commands = require(script.Parent.Parent.Utils.ChatCommands)
--- feature: inventory
-local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
--- end feature: inventory
--- feature: daily
-local DailyReward = require(ReplicatedStorage.Utils.DailyReward)
--- end feature: daily
 
 local DebugService = {
 	Name = "DebugService",
 	Dependencies = { "DataService", "NotificationService" },
-	-- Called only from the commands of their own feature blocks below.
-	Optional = { "GamePassService", "PetService" },
 }
 local services: { [string]: any } = {}
 local trove = Trove.new()
 
-type Handler = (player: Player, args: { string }) -> string
-
--- What /reset puts back to zero, one block per feature: each returns the words it adds to the reply.
-local resets: { (player: Player, dataService: any) -> string } = {
-	function(player, dataService)
-		dataService:Set(player, { "Cash" }, 0)
-		-- Also clears Pet_Starter, so the starter pet comes back on the next join.
-		dataService:Set(player, { "Redeemed" }, {})
-		return "cash, codes"
-	end,
-	-- feature: inventory
-	function(player, dataService)
-		dataService:Set(player, { "Inventory" }, {})
-		dataService:Set(player, { "Equipped" }, "")
-		return "inventory, equipped item"
-	end,
-	-- end feature: inventory
-	-- feature: daily
-	function(player, dataService)
-		dataService:Set(player, { "Daily" }, { LastClaimDay = 0, Streak = 0 })
-		return "daily streak"
-	end,
-	-- end feature: daily
-	-- feature: tutorial
-	function(player, dataService)
-		dataService:Set(player, { "Tutorial" }, {})
-		return "tutorial"
-	end,
-	-- end feature: tutorial
-	-- feature: pets
-	function(player)
-		services.PetService:Reset(player)
-		return "pets"
-	end,
-	-- end feature: pets
+type Handler = (player: Player, args: { string }, services: { [string]: any }) -> string
+type FeatureCommands = {
+	Commands: { [string]: Handler }?,
+	-- Puts the feature's saved data back to zero; returns the words it adds to the reply.
+	Reset: ((player: Player, services: { [string]: any }) -> string)?,
 }
+local features: { FeatureCommands } = {}
 
 local handlers: { [string]: Handler } = {
 	cash = function(player, args)
@@ -73,55 +37,20 @@ local handlers: { [string]: Handler } = {
 			else "Cash change refused"
 	end,
 	reset = function(player)
-		local words = {}
-		for _, reset in resets do
-			table.insert(words, reset(player, services.DataService))
+		services.DataService:Set(player, { "Cash" }, 0)
+		-- Also clears every one-time grant (codes, the starter pet), so they come back.
+		services.DataService:Set(player, { "Redeemed" }, {})
+		local words = { "cash, codes" }
+		for _, feature in features do
+			if feature.Reset then
+				table.insert(words, feature.Reset(player, services))
+			end
 		end
 		return `Reset: {table.concat(words, ", ")}`
 	end,
 	notify = function(_player, args)
 		return table.concat(args, " ")
 	end,
-	-- feature: inventory
-	unlock = function(player)
-		for _, item in ShopCatalog.Items do
-			services.DataService:Set(player, { "Inventory", item.Id }, true)
-		end
-		return "All shop items unlocked"
-	end,
-	-- end feature: inventory
-	-- feature: daily
-	daily = function(player)
-		local data = services.DataService:GetData(player)
-		if not data then
-			return "Data not loaded"
-		end
-		-- Pretend the last claim was yesterday so the streak continues.
-		services.DataService:Set(player, { "Daily", "LastClaimDay" }, DailyReward.Today(os.time()) - 1)
-		return "Daily reward claimable again"
-	end,
-	-- end feature: daily
-	-- feature: robux
-	pass = function(player, args)
-		local name = args[1]
-		if not name then
-			return "Usage: /pass <Name from Monetization.GamePasses>"
-		end
-		local owned = not services.GamePassService:Owns(player, name)
-		services.GamePassService:SetOwnedForTesting(player, name, owned)
-		return `Pass {name} {if owned then "granted" else "removed"} (testing only)`
-	end,
-	-- end feature: robux
-	-- feature: pets
-	pet = function(player, args)
-		local id = args[1]
-		if not id then
-			return "Usage: /pet <id from Pets/Config>"
-		end
-		local ok, reason = services.PetService:Grant(player, id)
-		return if ok then `Pet {id} collected` else `Pet {id} refused: {reason}`
-	end,
-	-- end feature: pets
 }
 
 function DebugService.Init(_self: any, registry: { [string]: any })
@@ -134,6 +63,13 @@ function DebugService.Start(_self: any)
 	end
 	local folder = trove:Add(Instance.new("Folder"))
 	folder.Name = "DebugCommands"
+	features = FeatureLoader.Load(script.Parent.Parent, "^Commands$")
+	for _, feature in features do
+		local commands: { [string]: Handler } = if feature.Commands then feature.Commands else {}
+		for name, handler in commands do
+			handlers[name] = handler
+		end
+	end
 	local names = {}
 	for name in handlers do
 		table.insert(names, `/{name}`)
@@ -146,7 +82,7 @@ function DebugService.Start(_self: any)
 			local commandName, args = Commands.Parse(text)
 			local handler = commandName and handlers[commandName]
 			if player and handler then
-				services.NotificationService:Send(player, handler(player, args))
+				services.NotificationService:Send(player, handler(player, args, services))
 			end
 		end)
 	end

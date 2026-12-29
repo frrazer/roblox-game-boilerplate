@@ -29,7 +29,7 @@ local warnedMock = false
 
 function DataService.Init(_self: any, _services: { [string]: any })
 	local storeName = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
-	local store = GuardedProfileStore(ProfileStore.New(storeName, PlayerData.Template), function()
+	local store = GuardedProfileStore(ProfileStore.New(storeName, PlayerData.Template :: any), function()
 		return ProfileStore.DataStoreState
 	end)
 	sessions = DataSessions.new(store, function(player)

@@ -28,8 +28,17 @@ test('a mapped file selects its scenarios only', () => {
   assert.deepEqual(pick(['src/server/Services/PlatformerService/Course.luau']).ids, ['stage-play-fast', 'stage-play-slow']);
 });
 
+test('a feature file selects the scenarios of its feature folder, or the core only when it has none', () => {
+  const files = { shop: 'tests/e2e/Shop/shop.luau', 'boot-to-menu': 'tests/e2e/boot-to-menu.luau' };
+  const out = (path) => selectAffected({ changed: [path], map: [], scenarioIds: ids, files });
+  assert.deepEqual(out('src/client/Features/Shop/Page.luau').ids, ['shop']);
+  assert.deepEqual(out('src/server/Features/Errors/ErrorReportService/init.luau').ids, []);
+  assert.equal(out('src/server/Features/Errors/ErrorReportService/init.luau').all, false);
+  assert.deepEqual(out('tests/e2e/Shop/_harness.luau').ids, ['shop']);
+});
+
 test('a changed scenario file selects that id; a helper file selects everything', () => {
-  assert.deepEqual(pick(['tests/e2e/shop.luau']).ids, ['shop']);
+  assert.deepEqual(pick(['tests/e2e/Shop/shop.luau']).ids, ['shop']);
   assert.equal(pick(['tests/e2e/_harness.luau']).all, true);
 });
 
@@ -70,11 +79,8 @@ test('the core scenarios are always added, with their reason', () => {
 
 test('the real map and core list are well formed and name real scenarios or announced ones', () => {
   const real = scenarioIds();
-  assert.deepEqual(coreIds(real), ['boot-to-menu']);
+  assert.deepEqual(coreIds(real), ['boot-to-menu', 'menus']);
   const config = loadMap();
   assert.equal(typeof config.base, 'string');
   for (const entry of config.map) for (const pattern of entry.paths) assert.ok(!pattern.startsWith('/'), pattern);
-  // Every existing scenario except the core is reachable from some mapped path.
-  const mapped = new Set(config.map.flatMap((e) => e.scenarios));
-  assert.deepEqual(real.filter((id) => !mapped.has(id) && id !== 'boot-to-menu'), []);
 });

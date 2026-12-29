@@ -13,28 +13,9 @@ do
 	local TEXTS =
 		{ "QA toast one", "QA toast two", "QA toast three: a longer line that wraps onto a second line" }
 	local player = H.player()
-	H.waitFor("ClientReady", 60, function()
-		return player:GetAttribute("ClientReady")
-	end)
-	H.waitFor("loading screen gone", 15, function()
-		return player.PlayerGui:FindFirstChild("Loading") == nil
-	end)
-	if H.device and H.device.touch then
-		H.waitFor("touch Jump button shown", 15, H.touchJump)
-	end
+	H.ready()
 	local gui = player.PlayerGui
-	-- The daily reward window opens by itself on boot; close it so the capture shows the toasts over the Hud.
-	task.wait(1) -- the daily reward window's open tween settles
-	local daily = gui:FindFirstChild("DailyReward")
-	if daily and daily.Enabled then
-		local close = daily:FindFirstChild("Close", true)
-		if close then
-			H.tap(close)
-			H.waitFor("daily reward window closed", 5, function()
-				return not daily.Enabled
-			end)
-		end
-	end
+	H.closeMenus()
 
 	local screen = H.check(gui:FindFirstChild("Notifications"), "Notifications ScreenGui missing")
 	H.check(
@@ -85,18 +66,6 @@ do
 	H.check(not sender:GetAttribute("SendError"), tostring(sender:GetAttribute("SendError")))
 	sender:Destroy()
 
-	local area = { at = screen.AbsolutePosition, size = screen.AbsoluteSize }
-	local function inside(object, box)
-		local at, size = object.AbsolutePosition, object.AbsoluteSize
-		return at.X >= box.at.X - 0.5
-			and at.Y >= box.at.Y - 0.5
-			and at.X + size.X <= box.at.X + box.size.X + 0.5
-			and at.Y + size.Y <= box.at.Y + box.size.Y + 0.5
-	end
-	local function overlaps(a, b)
-		local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
-		return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
-	end
 	-- The real touch controls, Hud keys and coin counter: one coordinate space (AbsolutePosition) for every ScreenGui.
 	local controls = H.touchControls()
 	if H.device and H.device.touch then
@@ -133,30 +102,31 @@ do
 		`{#shown} toasts shown, expected {math.min(2, expected)} to {expected} (guide card shown: {guide})`
 	)
 	for index, toast in shown do
-		local middle = toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - area.at.X
-		H.check(math.abs(middle - area.size.X / 2) <= 2, `toast {index} is not centred`)
+		local middle = toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - screen.AbsolutePosition.X
+		H.check(math.abs(middle - screen.AbsoluteSize.X / 2) <= 2, `toast {index} is not centred`)
 		H.check(
-			toast.AbsolutePosition.Y + toast.AbsoluteSize.Y - area.at.Y <= area.size.Y * Layout.TopBand + 2,
+			toast.AbsolutePosition.Y + toast.AbsoluteSize.Y - screen.AbsolutePosition.Y
+				<= screen.AbsoluteSize.Y * Layout.TopBand + 2,
 			`toast {index} is not at the top`
 		)
 		if guide then
-			H.check(not overlaps(toast, card), `toast {index} covers the tutorial card`)
+			H.check(not H.overlaps(toast, card), `toast {index} covers the tutorial card`)
 		end
 	end
 	local placed = {}
 	for index, toast in shown do
 		local label = H.check(toast:FindFirstChild("Label", true), `toast {index} has no label`)
-		H.check(inside(toast, area), `toast "{label.Text}" leaves the safe area`)
+		H.check(H.inside(toast, screen), `toast "{label.Text}" leaves the safe area`)
 		H.check(label.TextSize * scale >= 14, `toast text renders at {label.TextSize * scale} px, under 14`)
 		H.check(not toast.Active, `toast "{label.Text}" takes taps`)
 		for _, control in controls do
-			H.check(not overlaps(toast, control), `toast "{label.Text}" under the touch {control.Name}`)
+			H.check(not H.overlaps(toast, control), `toast "{label.Text}" under the touch {control.Name}`)
 		end
 		for _, item in hudItems do
-			H.check(not overlaps(toast, item), `toast "{label.Text}" over the Hud {item.Name}`)
+			H.check(not H.overlaps(toast, item), `toast "{label.Text}" over the Hud {item.Name}`)
 		end
 		for other = index + 1, #shown do
-			H.check(not overlaps(toast, shown[other]), `toast "{label.Text}" overlaps another toast`)
+			H.check(not H.overlaps(toast, shown[other]), `toast "{label.Text}" overlaps another toast`)
 		end
 		table.insert(placed, {
 			text = label.Text,

@@ -1,33 +1,27 @@
 --!strict
 
--- Short toasts low on the screen, built on the kit's Toasts stack (docs/design-system.md): never under the touch
--- Jump button or thumbstick, the HUD keys or the coin counter. Any system calls UIController:Notify(text),
--- screens call context.Notify(text), services call NotificationService:Send(player, text).
--- assets/ui/Notifications.model.json is an empty ScreenGui; the kit draws everything inside the safe area.
+-- Short toasts on the kit's Toasts stack (docs/design-system.md): never under the touch Jump button or thumbstick, the
+-- HUD keys or the coin counter. Any system calls UIController:Notify(text), pages call context.Notify(text), services
+-- call NotificationService:Send(player, text).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local UI = require(script.Parent.Parent.Parent.Parent:WaitForChild("UI"))
+local UI = require(script.Parent.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Types)
 
 local DURATION = 3
 local MAX_VISIBLE = 4
 
-local Notifications = {}
-
-function Notifications.new(context: Types.Context, gui: ScreenGui): Types.Screen
+return function(context: Types.Context): Types.Screen
 	local trove = Trove.new()
-	local root = trove:Add(UI.Mount(gui, UI.Theme.Layer.Toast))
+	local root = trove:Add(UI.Mount("Notifications", UI.Theme.Layer.Toast))
 	local toasts = trove:Add(UI.Toasts.new({ Root = root, Max = MAX_VISIBLE }))
 	local controller = context.Controllers.UIController
-	local function resize(modalOpen: boolean)
-		toasts:SetMax(if modalOpen then 1 else MAX_VISIBLE)
-	end
-	trove:Connect(controller.ModalChanged, resize)
-	resize(controller:IsModalOpen())
+	trove:Connect(controller.ModalChanged, function(menuOpen: boolean)
+		toasts:SetMax(if menuOpen then 1 else MAX_VISIBLE)
+	end)
 	-- Live timers only; each removes itself, so nothing accumulates (unlike trove:Add per toast).
 	local timers: { [thread]: true } = {}
-
-	trove:Connect(context.Controllers.UIController.Notified, function(text: string)
+	trove:Connect(controller.Notified, function(text: string)
 		local toast = toasts:Show(text)
 		local timer: thread
 		timer = task.delay(DURATION, function()
@@ -38,15 +32,7 @@ function Notifications.new(context: Types.Context, gui: ScreenGui): Types.Screen
 	end)
 
 	return {
-		Modal = false,
-		StartsOpen = true,
-		Open = function(_self: Types.Screen)
-			gui.Enabled = true
-		end,
-		Close = function(_self: Types.Screen)
-			gui.Enabled = false
-		end,
-		Destroy = function(_self: Types.Screen)
+		Destroy = function()
 			for timer in timers do
 				task.cancel(timer)
 			end
@@ -55,5 +41,3 @@ function Notifications.new(context: Types.Context, gui: ScreenGui): Types.Screen
 		end,
 	}
 end
-
-return Notifications
