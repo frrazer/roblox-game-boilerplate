@@ -18,6 +18,7 @@
     "gate": "node scripts/gate.mjs",
     "validation:round": "node tools/validation/cli.mjs",
     "level:prove": "node tools/platformer/cli.mjs prove",
+    "worktrees:clean": "node scripts/worktrees.mjs",
     "feature:remove": "node tools/features/cli.mjs remove",
     "feature:removable": "node tools/features/cli.mjs removable"
   }

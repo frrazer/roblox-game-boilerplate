@@ -1,0 +1,4 @@
+#!/bin/sh
+# After a merge or a pull, merged worktrees may go: scripts/worktrees.mjs.
+command -v node >/dev/null && [ -f scripts/worktrees.mjs ] && node scripts/worktrees.mjs --quiet
+exit 0

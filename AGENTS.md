@@ -50,9 +50,9 @@ Prove your tier, report the checks actually run, what stays pending and any live
 
 ## Working rules
 
-- **One checkout.** Work in this folder, never in a new worktree or clone (each is a full copy of the assets: 338 forgotten ones once took over 100 GB). One task at a time, on a short branch from an up-to-date `master`, then a small PR: CI `check` green, merge, delete the branch, pull, next task. Never start a branch while another one has uncommitted work here.
-- Subagents share this checkout and its branch: disjoint paths, no `git switch`, `stash`, `reset` or commit; the integrator commits. Two tasks touching the same files run one after the other.
-- Enforced: `.githooks/post-checkout` undoes `git worktree add`, and `pnpm run check` (so every commit) fails while one exists. Only the owner's explicit yes for that task allows `ALLOW_WORKTREE=1`; whoever creates it removes it (`git worktree remove`) once its branch is merged, before the task is reported done.
+- **Branches and PRs.** One short branch per task from an up-to-date `master`, then a small PR: CI `check` green, merge, delete the branch, pull. Merge often: two open branches never edit the same files.
+- **Worktrees.** One per task that runs in parallel with another; otherwise work in the main folder. Subagents of one task share its checkout on disjoint paths, without a worktree each. Each is a full copy of the assets (337 forgotten ones once held over 100 GB): commit or bring back anything worth keeping, then remove it (`git worktree remove <path>`) as soon as its branch is merged, before reporting the task done.
+- Forgotten worktrees are removed by themselves (`scripts/worktrees.mjs`, run by the Git hooks; `pnpm run worktrees:clean --dry-run` to see): after a day idle once merged, a week otherwise. Uncommitted work keeps one; Git-ignored files do not, so never leave the only copy of something there.
 - Edit only the paths your brief names; send any other needed change to the integrator (`docs/owners.md`). Every delegated task gets a brief from `docs/brief-template.md`.
 - Workers never run the full scenario suite, the gate or a baseline update; workers never push. The integrator pushes the branch and opens its PR after each green batch.
 - Stop and report what you tried, the output and the smallest yes/no question for the owner after 2 failed attempts at the same check, on conflicting rules, or when a needed seat, login or owner action is missing. At most 2 capture→edit rounds per task unless the brief gives more.
