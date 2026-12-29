@@ -7,7 +7,7 @@ local UI = require(script.Parent.Parent.Parent.UI)
 export type Context = {
 	Controllers: { [string]: any },
 	Data: (path: { string | number }) -> any, -- the player's saved data now; nil until it is loaded
-	Notify: (text: string) -> (),
+	Notify: (text: string, kind: UI.NoticeKind?) -> (), -- a notification (Theme.Notice; Info by default)
 	Open: (menu: string, tab: string?) -> (),
 	Close: (menu: string) -> (),
 	Click: () -> (), -- the tap sound
@@ -18,15 +18,23 @@ export type Context = {
 }
 export type Reply = (ok: boolean, value: any) -> (string?, string?)
 
--- One feature's part of a menu (src/client/Features/<Name>/Page.luau returns `function(ctx): Page`). It holds no
--- instance and connects nothing: UIController calls Render again whenever something may have changed.
+-- One feature's part of a menu (src/client/Features/<Name>/Page.luau returns `function(ctx)` giving one Page, or a list
+-- of them). It holds no instance and connects nothing: UIController calls Cards or Rows again whenever something may
+-- have changed.
 export type Page = {
 	Name: string,
 	Menu: string, -- a Config/Menus Name
 	Tab: string?, -- pages of one menu with the same Tab share a tab; a menu shows tabs from two up
+	Icon: string?, -- the tab's Theme.Icon name
 	Order: number?, -- among the menu's pages
-	Render: () -> { UI.RowProps },
-	Badge: (() -> string?)?, -- news to flag on the HUD key and the tab
+	-- What it shows: things to pick from (UI.CardProps), or lines (UI.RowProps).
+	Cards: (() -> { UI.CardProps })?,
+	Rows: (() -> { UI.RowProps })?,
+	Size: UI.CardSize?, -- how small its cards may get
+	Dense: boolean?, -- thin rows: a long list
+	Empty: string?, -- shown when there is nothing
+	Status: (() -> UI.Status)?, -- what the footer says under rows; a tab shows its first page's
+	Badge: (() -> boolean)?, -- whether there is news: a red dot on the HUD key and the tab
 	AutoOpen: (() -> boolean)?, -- asked once, when the player's data arrives: open the menu on this page
 	Opened: (() -> ())?, -- the player opened the menu on this page's tab
 }
@@ -34,8 +42,8 @@ export type Page = {
 export type Menu = {
 	Name: string,
 	Icon: string,
-	Key: { Text: string, Variant: string }?,
-	Badge: () -> string?,
+	Key: string?, -- the word on its HUD key
+	Badge: () -> boolean,
 	AutoOpen: () -> string?, -- the tab to open now, when a page asks for it
 	Open: (tab: string?) -> (),
 	Close: () -> (),

@@ -1,6 +1,7 @@
 --!strict
 
--- Robux offers in the Shop menu: coin packs (developer products) and game passes from Features/Robux/Monetization.
+-- Robux offers in the Shop menu: a tab of coin packs (developer products) and one of game passes, from
+-- Features/Robux/Monetization.
 -- Prices come from Roblox at runtime; a placeholder id (0) or a missing price shows "Soon" and never prompts. The
 -- server validates each offer and opens the prompt (OfferService).
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -26,7 +27,8 @@ type Offer = {
 	Name: string,
 	Id: number,
 	Title: string,
-	Text: string?,
+	Note: string?,
+	Tag: string?, -- "+10%"
 	Icon: string,
 	Order: number,
 	Price: (number | false)?, -- false when Roblox gave none, nil while loading
@@ -42,13 +44,6 @@ end
 local function coinPacks(): { Offer }
 	local list: { Offer } = {}
 	for name, pack in Monetization.CoinPacks do
-		local notes = {}
-		if pack.Badge then
-			table.insert(notes, pack.Badge)
-		end
-		if pack.Bonus then
-			table.insert(notes, pack.Bonus)
-		end
 		table.insert(
 			list,
 			{
@@ -56,8 +51,9 @@ local function coinPacks(): { Offer }
 				Name = name,
 				Id = pack.Id,
 				Title = `{pack.Coins} coins`,
-				Text = if #notes > 0 then table.concat(notes, ", ") else nil,
-				Icon = "Coin",
+				Note = pack.Badge,
+				Tag = pack.Bonus,
+				Icon = pack.Icon,
 				Order = pack.Order,
 			} :: Offer
 		)
@@ -75,8 +71,8 @@ local function gamePasses(): { Offer }
 				Name = name,
 				Id = pass.Id,
 				Title = pass.Name,
-				Text = pass.Description,
-				Icon = "Star",
+				Note = pass.Description,
+				Icon = pass.Icon,
 				Order = pass.Order,
 			} :: Offer
 		)
@@ -99,7 +95,7 @@ local function fetchPrice(offer: Offer)
 		else false
 end
 
-return function(context: Types.Context): Types.Page
+return function(context: Types.Context): { Types.Page }
 	local player = Players.LocalPlayer
 	local packs, passes = coinPacks(), gamePasses()
 	for _, list in { packs, passes } do
@@ -112,7 +108,7 @@ return function(context: Types.Context): Types.Page
 
 	local function prompt(offer: Offer)
 		if offer.Id == 0 or not offer.Price then
-			context.Notify(if offer.Id == 0 then MESSAGES.Soon else MESSAGES.NoPrice)
+			context.Notify(if offer.Id == 0 then MESSAGES.Soon else MESSAGES.NoPrice, "Info")
 			return
 		end
 		context.Request(function()
@@ -121,59 +117,61 @@ return function(context: Types.Context): Types.Page
 			return if ok then nil else MESSAGES[reason] or tostring(reason), nil
 		end)
 	end
-	local function offerRow(offer: Offer): UI.RowProps
-		local action: UI.ButtonProps
-		if offer.Kind == "Pass" and player:GetAttribute(`Pass_{offer.Name}`) == true then
-			action = { Text = "Owned", Variant = "Secondary", Enabled = false }
-		else
-			action = {
-				Text = if offer.Id == 0 or offer.Price == false
-					then "Soon"
-					elseif offer.Price == nil then "..."
-					else `{ROBUX} {offer.Price}`,
+	local function offerCard(offer: Offer, rank: number, last: number): UI.CardProps
+		local owned = offer.Kind == "Pass" and player:GetAttribute(`Pass_{offer.Name}`) == true
+		local price = if owned
+			then "Owned"
+			elseif offer.Id == 0 or offer.Price == false then "Soon"
+			elseif offer.Price == nil then "..."
+			else `{ROBUX} {offer.Price}`
+		return {
+			Name = `{offer.Kind}_{offer.Name}`,
+			Icon = offer.Icon,
+			-- The most generous offer, the last, is the big one.
+			Tone = if rank == last then "Legendary" elseif rank == 1 then "Rare" else "Epic",
+			Hero = rank == last,
+			Selected = rank == last,
+			Ribbon = if rank == last and last > 1 then "Best value" else nil,
+			Title = offer.Title,
+			Text = price,
+			Tag = offer.Tag,
+			Mark = if owned then "Equipped" else nil,
+			Note = offer.Note,
+			Action = {
+				Name = "Buy",
+				Text = price,
+				Enabled = not owned,
 				Variant = if offer.Id ~= 0 and offer.Price then "Primary" else "Secondary",
 				OnClick = function()
 					prompt(offer)
 				end,
-			}
-		end
+			},
+		}
+	end
+	local function page(tab: string, icon: string, order: number, offers: { Offer }): Types.Page
 		return {
-			Name = `{offer.Kind}_{offer.Name}`,
-			Icon = offer.Icon,
-			Title = offer.Title,
-			Text = offer.Text,
-			Action = action,
+			Name = `Robux{tab}`,
+			Menu = "Shop",
+			Tab = tab,
+			Icon = icon,
+			Order = order,
+			Cards = function(): { UI.CardProps }
+				local cards: { UI.CardProps } = {}
+				for rank, offer in offers do
+					table.insert(cards, offerCard(offer, rank, #offers))
+				end
+				return cards
+			end,
 		}
 	end
 
-	return {
-		Name = "Robux",
-		Menu = "Shop",
-		Order = 2,
-		Render = function(): { UI.RowProps }
-			local rows: { UI.RowProps } = {}
-			local function section(header: UI.RowProps, offers: { Offer })
-				if #offers == 0 then
-					return
-				end
-				table.insert(rows, header)
-				for _, offer in offers do
-					table.insert(rows, offerRow(offer))
-				end
-			end
-			section({
-				Name = "ProductsSection",
-				Icon = "Coin",
-				Title = "Coin packs",
-				Text = "Robux, as often as you like",
-			}, packs)
-			section({
-				Name = "PassesSection",
-				Icon = "Star",
-				Title = "Game passes",
-				Text = "Robux, yours forever",
-			}, passes)
-			return rows
-		end,
-	}
+	-- A game that sells none of one kind has no tab for it.
+	local pages: { Types.Page } = {}
+	if #packs > 0 then
+		table.insert(pages, page("Coins", "Coins", 2, packs))
+	end
+	if #passes > 0 then
+		table.insert(pages, page("Passes", "Star", 3, passes))
+	end
+	return pages
 end

@@ -79,12 +79,11 @@ export function loadProfiles(json) {
     if (keys.has(p.key)) throw new Error(`qa/devices.json: duplicate profile ${p.key}`);
     keys.add(p.key);
     if (typeof p.touch !== 'boolean') throw new Error(`qa/devices.json: ${p.key} needs touch true|false`);
-    if (p.simulator === false) continue;
     if (!['Phone', 'Tablet', 'Desktop', 'Console', 'VR'].includes(p.form)) throw new Error(`qa/devices.json: ${p.key} has bad form ${p.form}`);
     if (!['newest', 'smallest'].includes(p.pick)) throw new Error(`qa/devices.json: ${p.key} pick must be newest or smallest`);
     new RegExp(p.match);
   }
-  return profiles.map((p) => ({ orientation: 'LandscapeLeft', notch: false, ...p, simulator: p.simulator !== false }));
+  return profiles.map((p) => ({ orientation: 'LandscapeLeft', notch: false, ...p }));
 }
 let cachedProfiles;
 export function deviceProfiles() {
@@ -246,11 +245,6 @@ async function setDevice(client, profile, previous) {
   previous.device = listed.value.current;
   const original = listed.value.devices.find((device) => device.id === previous.device);
   if (mobilePreset(original)) previous.orientation = listed.value.orientation;
-  if (!profile.simulator) {
-    const stopped = await luau(client, 'Edit', `${SIM}svc:StopSimulationAsync()\ntask.wait(0.3)\nlocal v = workspace.CurrentCamera.ViewportSize\nreturn { v.X, v.Y }`);
-    if (!stopped.ok) throw new Error(`device ${profile.key}: ${stopped.error}`);
-    return { profile: profile.key, label: profile.label, name: 'Studio viewport (no simulator)', viewport: stopped.value };
-  }
   const preset = pickDevice(profile, listed.value.devices ?? []);
   const orientation = mobilePreset(preset) ? `svc:SetOrientationAsync(Enum.ScreenOrientation.${profile.orientation})\n` : '';
   const applied = await luau(
@@ -445,7 +439,7 @@ async function runScenario(client, scenario, context) {
           result.visual.push(visual);
           if (visual.fail) fail(visual.fail);
         }
-        if (profile?.simulator) {
+        if (profile) {
           // A device shot must be the device's own size (ActualResolution), not a thumbnail of it.
           const size = pngSize(bytes);
           (result.device.shots ??= []).push({ path, ...size });

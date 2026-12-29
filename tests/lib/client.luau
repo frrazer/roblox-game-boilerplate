@@ -86,6 +86,13 @@ function Client.new()
 	local services = {
 		Players = { LocalPlayer = player },
 		UserInputService = { TouchEnabled = false },
+		GuiService = { TouchControlsEnabled = true },
+		StarterGui = {
+			GetCoreGuiEnabled = function()
+				return true
+			end,
+			SetCoreGuiEnabled = function() end,
+		},
 		RunService = { Heartbeat = H.signal() },
 		CollectionService = {
 			GetTagged = function()
@@ -109,6 +116,7 @@ function Client.new()
 			end,
 		},
 		MarketplaceService = H.spy(),
+		ContentProvider = H.spy(),
 		SocialService = H.spy(),
 		AvatarEditorService = H.spy(),
 		LocalizationService = {},
@@ -127,6 +135,7 @@ function Client.new()
 		Vector3 = roblox.Vector3,
 		UDim2 = roblox.UDim2,
 		UDim = roblox.UDim,
+		Rect = roblox.Rect,
 		Color3 = roblox.Color3,
 		ColorSequence = roblox.ColorSequence,
 		NumberSequence = roblox.NumberSequence,
@@ -157,8 +166,15 @@ function Client.new()
 	Primitives.OnChange = function() end
 	-- Lune instances have no layout: a mounted screen measures as this safe area.
 	client.Fit = Layout.Fit(Vector2.new(1920, 1022), Vector2.new(1920, 1080), false)
-	tree.Load("src/client/UI/Scale").Measure = function()
-		return client.Fit
+	client.MenuFit = Layout.Fit(Vector2.new(1920, 1080), Vector2.new(1920, 1080), false, 180)
+	tree.Load("src/client/UI/Scale").Measure = function(gui)
+		return if gui.DisplayOrder > client.Theme.Layer.Hud then client.MenuFit else client.Fit
+	end
+	-- Lune cannot measure a 3D model, and draws none.
+	function Primitives.Portrait(_model, kit)
+		local view = roblox.Instance.new("ViewportFrame")
+		view:SetAttribute("Kit", kit)
+		return view
 	end
 	client.Theme = tree.Load("src/client/UI/Theme")
 	client.Layout = Layout
@@ -237,13 +253,34 @@ function Client.Audit(root, Theme)
 	end
 end
 
--- The four device profiles (qa/devices.json keys): safe area and full screen in rendered px, measured by boot-to-menu
+-- The four device profiles (qa/devices.json keys): safe area, full screen and a menu's area (the safe area with the top
+-- bar) in rendered px, measured by boot-to-menu
 -- on 2026-12-03 (iPhone 17 Pro, Samsung Galaxy S22 Ultra).
 Client.Devices = {
-	phone = { area = Vector2.new(750, 324), screen = Vector2.new(874, 402) },
-	android = { area = Vector2.new(678, 281), screen = Vector2.new(678, 339) },
-	tablet = { area = Vector2.new(1024, 714), screen = Vector2.new(1024, 768) },
-	pc = { area = Vector2.new(1920, 1022), screen = Vector2.new(1920, 1080) },
+	phone = {
+		area = Vector2.new(750, 324),
+		screen = Vector2.new(874, 402),
+		menu = Vector2.new(750, 382),
+		bar = 58,
+	},
+	android = {
+		area = Vector2.new(678, 281),
+		screen = Vector2.new(678, 339),
+		menu = Vector2.new(678, 339),
+		bar = 58,
+	},
+	tablet = {
+		area = Vector2.new(1024, 714),
+		screen = Vector2.new(1024, 768),
+		menu = Vector2.new(1024, 748),
+		bar = 34,
+	},
+	pc = {
+		area = Vector2.new(1920, 1022),
+		screen = Vector2.new(1920, 1080),
+		menu = Vector2.new(1920, 1080),
+		bar = 58,
+	},
 }
 
 return Client

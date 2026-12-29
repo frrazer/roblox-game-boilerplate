@@ -1,6 +1,6 @@
 --!strict
 
--- The daily login reward: a streak row, then the streak calendar (one row per day of Features/Daily/Config). Opens by
+-- The daily login reward: the streak calendar, one card per day of Features/Daily/Config, today's put forward. Opens by
 -- itself once per session when a reward is waiting. The server decides the claim; this only previews it with the
 -- shared rules.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,51 +35,53 @@ return function(context: Types.Context): Types.Page
 		Name = "Daily",
 		Menu = "Rewards",
 		Tab = "Daily",
+		Icon = "Calendar",
 		Order = 1,
 		AutoOpen = claimable,
-		Badge = function(): string?
-			return if claimable() then "!" else nil
-		end,
-		Render = function(): { UI.RowProps }
+		Badge = claimable,
+		Size = "Whole",
+		Cards = function(): { UI.CardProps }
 			local state, ready, streak, reward = evaluate()
 			if not state then
 				return {}
 			end
 			-- Position in the cycle: days before it are claimed; it is today's day when ready.
 			local current = (streak - 1) % #Config.Rewards + 1
-			local rows: { UI.RowProps } = {
-				{
-					Name = "Streak",
-					Icon = "Star",
-					Title = if ready
-						then Locale.Format(nil, "DailyPreview", { streak, reward }, "Day {1}: {2} coins")
-						elseif state.Streak == 1 then "Streak: 1 day"
-						else `Streak: {state.Streak} days`,
-					Text = if ready
-						then "Claim today's reward!"
-						else "Come back tomorrow for your next reward.",
-					Action = if ready
-						then {
-							Name = "Claim",
-							Text = "Claim",
-							Icon = "Coin",
-							Variant = "Primary",
-							OnClick = claim,
-						}
-						else nil,
-				},
-			}
+			local forward = if ready then current else current % #Config.Rewards + 1
+			local cards: { UI.CardProps } = {}
 			for day, amount in Config.Rewards do
 				local claimed = streak > 0 and (day < current or (day == current and not ready))
+				local label = Locale.Format(nil, "DayLabel", { day }, "Day {1}")
 				local today = ready and day == current
-				table.insert(rows, {
+				table.insert(cards, {
 					Name = `Day{day}`,
-					Icon = if claimed then "Check" elseif today then "Gift" else "Lock",
-					Title = Locale.Format(nil, "DayLabel", { day }, "Day {1}"),
-					Text = `{amount} coins` .. if claimed then " - claimed" else "",
+					-- The art grows with the reward: a coin, then a handful, then a pile, then the chest.
+					Icon = if day == #Config.Rewards
+						then "Chest"
+						elseif day * 3 > #Config.Rewards * 2 then "Coins"
+						elseif day * 3 > #Config.Rewards then "CoinsSmall"
+						elseif day == 1 then "Coin"
+						else "CoinsPair",
+					Title = if today then nil else label,
+					Ribbon = if today then "Today" elseif day == #Config.Rewards then "Big prize" else nil,
+					Mark = if claimed or today then nil else "Lock",
+					Text = `+{amount}`,
+					Tone = if day == #Config.Rewards then "Legendary" elseif today then "Common" else "Rare",
+					Hero = day == #Config.Rewards,
+					Done = claimed,
+					Selected = day == forward,
+					About = if today
+						then Locale.Format(nil, "DailyPreview", { streak, reward }, "Day {1}: {2} coins")
+						else Locale.Format(nil, "DailyPreview", { day, amount }, "Day {1}: {2} coins"),
+					Note = if claimed
+						then "Claimed"
+						elseif today then "Claim today's reward!"
+						elseif day == forward then "Come back tomorrow"
+						else nil,
+					Action = if today then { Name = "Claim", Text = "Claim", OnClick = claim } else nil,
 				})
 			end
-			return rows
+			return cards
 		end,
 	}
 end

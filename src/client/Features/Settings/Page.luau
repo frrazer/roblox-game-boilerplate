@@ -1,96 +1,125 @@
 --!strict
 
--- One row per setting saved in PlayerData.Settings, each with one thumb-size key named "Change". A volume key steps Off, 25%, 50%, 75%, 100% and wraps; a toggle key
--- flips its 0/1 value. Every change goes to the server through SetSetting (cleaned and rate-limited there) and the
--- row redraws from the replicated value, so what shows is what is saved. SettingsController and
--- SoundController apply the values.
+-- The settings saved in PlayerData.Settings: a volume has its level and two keys, Less and More; a choice has one key per
+-- option, the current one lit. Every change goes to the server through SetSetting (cleaned and rate-limited there) and
+-- the row redraws from the replicated value, so what shows is what is saved. SettingsController and SoundController
+-- apply the values.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packets = require(ReplicatedStorage.Features.Settings.Packets)
 local UI = require(script.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
--- Volume levels a tap steps through; a saved value between levels steps to the next one up.
-local LEVELS = { 0, 0.25, 0.5, 0.75, 1 }
+local STEP = 0.25 -- of a volume, per tap
 
 type Setting = {
 	Name: string, -- the row's name (scenarios find it)
 	Key: string, -- the key in PlayerData.Settings
+	Icon: string,
 	Title: string,
-	Text: string,
-	Toggle: { Off: string, On: string }?, -- a 0/1 setting and its key words; nil for a volume
+	Options: { string }?, -- a 0/1 setting: the words for 0 and 1; nil for a volume
 }
 
-local SETTINGS: { Setting } = {
-	{ Name = "Music", Key = "MusicVolume", Title = "Music", Text = "Tap to change the volume" },
-	{ Name = "Effects", Key = "SfxVolume", Title = "Sound effects", Text = "Tap to change the volume" },
-	{
-		Name = "Graphics",
-		Key = "LowGraphics",
-		Title = "Graphics",
-		Text = "Low: no shadows or effects",
-		Toggle = { Off = "High", On = "Low" },
-	},
-	{
-		Name = "Motion",
-		Key = "ReduceMotion",
-		Title = "Reduce motion",
-		Text = "Menus change at once",
-		Toggle = { Off = "Off", On = "On" },
-	},
-}
-
-local function nextLevel(current: number): number
-	for _, level in LEVELS do
-		if level > current + 1e-6 then
-			return level
-		end
+local function page(
+	context: Types.Context,
+	tab: string,
+	icon: string,
+	order: number,
+	settings: { Setting }
+): Types.Page
+	local function set(setting: Setting, value: number)
+		context.Click()
+		Packets.SetSetting:Fire(setting.Key, value)
 	end
-	return LEVELS[1]
-end
-
-local function volumeWord(value: number): string
-	return if value <= 0 then "Off" else `{math.round(value * 100)}%`
-end
-
-return function(context: Types.Context): Types.Page
-	-- The row's key for its saved value; `...` and disabled until the data arrives.
-	local function action(setting: Setting): UI.ButtonProps
+	local function row(setting: Setting): UI.RowProps
 		local value = context.Data({ "Settings", setting.Key })
+		local shown: UI.RowProps = { Name = setting.Name, Icon = setting.Icon, Title = setting.Title }
 		if type(value) ~= "number" then
-			return { Name = "Change", Text = "...", Variant = "Secondary", Enabled = false }
+			shown.Text = "..." -- until the data arrives
+			return shown
 		end
-		local toggle = setting.Toggle
-		return {
-			Name = "Change",
-			Text = if toggle then (if value == 1 then toggle.On else toggle.Off) else volumeWord(value),
-			Variant = if value <= 0 then "Secondary" elseif toggle then "Primary" else "Blue",
-			OnClick = function()
-				context.Click()
-				Packets.SetSetting:Fire(
-					setting.Key,
-					if toggle then (if value == 1 then 0 else 1) else nextLevel(value)
-				)
-			end,
-		}
-	end
-
-	return {
-		Name = "Settings",
-		Menu = "Settings",
-		Render = function(): { UI.RowProps }
-			local rows: { UI.RowProps } = {}
-			for _, setting in SETTINGS do
+		local keys: { UI.ButtonProps } = {}
+		if setting.Options then
+			for index, word in setting.Options do
+				local own = index - 1
 				table.insert(
-					rows,
+					keys,
 					{
-						Name = setting.Name,
-						Title = setting.Title,
-						Text = setting.Text,
-						Action = action(setting),
-					} :: UI.RowProps
+						Name = word,
+						Text = word,
+						Variant = if value == own then "Primary" else "Off",
+						OnClick = function()
+							set(setting, own)
+						end,
+					} :: UI.ButtonProps
 				)
+			end
+		else
+			shown.Progress = {
+				Share = value,
+				Text = if value <= 0 then "Off" else `{math.round(value * 100)}%`,
+			}
+			for _, key in
+				{ { Name = "Less", Icon = "Minus", By = -STEP }, { Name = "More", Icon = "Plus", By = STEP } }
+			do
+				local target = math.clamp(math.round((value + key.By) / STEP) * STEP, 0, 1)
+				table.insert(
+					keys,
+					{
+						Name = key.Name,
+						Icon = key.Icon,
+						Size = "S",
+						Variant = "Secondary",
+						Enabled = target ~= value,
+						OnClick = function()
+							set(setting, target)
+						end,
+					} :: UI.ButtonProps
+				)
+			end
+		end
+		shown.Keys = keys
+		return shown
+	end
+	return {
+		Name = tab,
+		Menu = "Settings",
+		Tab = tab,
+		Icon = icon,
+		Order = order,
+		Rows = function(): { UI.RowProps }
+			local rows = {}
+			for _, setting in settings do
+				table.insert(rows, row(setting))
 			end
 			return rows
 		end,
+		Status = function(): UI.Status
+			return { Icon = "Check", Text = "Saved automatically" }
+		end,
+	}
+end
+
+return function(context: Types.Context): { Types.Page }
+	return {
+		page(context, "Audio", "Speaker", 1, {
+			{ Name = "Music", Key = "MusicVolume", Icon = "Music", Title = "Music" },
+			{ Name = "Effects", Key = "SfxVolume", Icon = "Speaker", Title = "Sound effects" },
+		}),
+		page(context, "Display", "Monitor", 2, {
+			{
+				Name = "Graphics",
+				Key = "LowGraphics",
+				Icon = "Monitor",
+				Title = "Graphics",
+				Options = { "High", "Low" },
+			},
+			{
+				Name = "Motion",
+				Key = "ReduceMotion",
+				Icon = "Motion",
+				Title = "Reduce motion",
+				Options = { "Off", "On" },
+			},
+		}),
 	}
 end

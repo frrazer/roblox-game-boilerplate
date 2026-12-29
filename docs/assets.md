@@ -23,9 +23,9 @@ Import assets using connected tools or the selected art skill. Inspect third-par
 
 ## Illustrated UI kits
 
-The kit's icons (`Theme.Icon`), the loading screen and the world board take their images from `assets/source/ui/{shop,promo,social}/`. Open each kit's `contact_sheet.png` to pick art. To make or extend a kit:
+The kit's icons (`Theme.Icon`) come from `assets/source/ui/icons/`, the parts of menus (`Theme.Art`: plates, frames, backdrops, the room, and the signs on keys) from `assets/source/ui/plates/` (both drawn as vectors by their build script); the loading screen and the world board take their images from `assets/source/ui/{shop,promo,social}/`. Open each kit's `contact_sheet.png` to pick art. To make or extend a kit:
 
-1. Generate the images with an image model (the shop kit was produced by a delegated Codex agent): PNG with real alpha, no text baked in (prices, timers and labels stay TextLabels), exact sizes, stretchable pieces designed for 9-slice. Keep `manifest.json` (size, purpose, `sliceCenter`, generator) and a `contact_sheet.png` next to them.
+1. Generate the images with an image model (the shop kit was produced by a delegated Codex agent): PNG with real alpha, no text baked in (prices, timers and labels stay TextLabels), exact sizes, stretchable pieces designed for 9-slice (a slanted one for three pieces, see [design-system.md](design-system.md)). Keep `manifest.json` (size, purpose, `sliceCenter`, generator) and a `contact_sheet.png` next to them.
 2. Upload with the Studio MCP: serve the folder over `http://localhost` (for example `python3 -m http.server`) and call `upload_image` with the URLs. Save the returned ids in `roblox-ids.json`. New ids can report `AssetFetchStatus.Failure` in Edit for a few minutes while moderation runs; check them in Play.
 3. For the loading screen or the world board, edit `build_ui.py` and run `.venv/bin/python assets/source/ui/shop/build_ui.py`: it writes `src/first/LoadingImages.luau` and `assets/world/Leaderboard.model.json`; never hand-edit those outputs. A new menu icon is a `Theme.Icon` entry (owner Ticket: the Theme is frozen).
 4. Add each image to `assets/catalog.json` with its source, licence and Roblox id. `pnpm run check` fails if a model or the Theme uses an image id that no kit records.

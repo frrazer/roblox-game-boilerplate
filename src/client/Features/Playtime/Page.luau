@@ -40,43 +40,59 @@ return function(context: Types.Context): Types.Page
 		Menu = "Rewards",
 		Tab = "Gifts",
 		Order = 3,
-		Badge = function(): string?
+		Icon = "Gift",
+		Badge = function(): boolean
 			local index, wait = nextGift()
-			return if index and wait == 0 then "!" else nil
+			return index ~= nil and wait == 0
 		end,
-		Render = function(): { UI.RowProps }
+		Rows = function(): { UI.RowProps }
 			local rows: { UI.RowProps } = {}
 			local current, wait = nextGift()
 			local seconds = math.ceil(wait)
 			for index, gift in Gifts do
 				local taken = current == nil or index < current
 				local ready = index == current and wait == 0
+				-- Gifts open one after the other: the bar counts the minutes of the next one.
+				local share = if taken or ready
+					then 1
+					elseif index == current then 1 - wait / (gift.Minutes * 60)
+					else 0
 				table.insert(
 					rows,
 					{
 						Name = `Gift{index}`,
-						Icon = if taken then "Check" elseif index == current then "Gift" else "Lock",
-						Title = `{gift.Coins} coins`,
-						Text = `Play {gift.Minutes} minutes`,
-						Action = {
-							Name = "Claim",
-							Text = if taken
-								then "Done"
-								elseif ready then "Claim"
+						Icon = if index == #Gifts then "Chest" else "Gift",
+						Title = `Play {gift.Minutes} minutes`,
+						Progress = {
+							Share = share,
+							Text = if taken or ready
+								then `{gift.Minutes} / {gift.Minutes}`
 								elseif index == current then string.format(
-									"%d:%02d",
+									"%d:%02d left",
 									seconds // 60,
 									seconds % 60
 								)
-								else "Locked",
-							Variant = if ready then "Gold" else "Secondary",
-							Enabled = ready,
-							OnClick = claim,
+								else "Next",
 						},
+						Value = if ready then nil elseif taken then "Done" else `+{gift.Coins}`,
+						ValueIcon = if ready then nil elseif taken then "Check" else "Coin",
+						Ready = ready,
+						Action = if ready
+							then {
+								Name = "Claim",
+								Text = "Claim",
+								Icon = "Coin",
+								Price = tostring(gift.Coins),
+								OnClick = claim,
+							}
+							else nil,
 					} :: UI.RowProps
 				)
 			end
 			return rows
+		end,
+		Status = function(): UI.Status
+			return { Icon = "Gift", Text = "Free gifts", Note = "Keep playing to open them" }
 		end,
 	}
 end

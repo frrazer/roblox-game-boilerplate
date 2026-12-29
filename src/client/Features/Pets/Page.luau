@@ -1,12 +1,13 @@
 --!strict
 
--- The player's pets in the Inventory menu: a header with the equip slots and capacity in use, then one row per owned
--- copy (equipped copies first) with its Equip key, named "Action". The server decides every change (PetService).
+-- The player's pets in the Inventory menu: one card per owned copy (equipped copies first) showing the pet itself, and an
+-- Equip key named "Action". The server decides every change (PetService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Features.Pets.Config)
 local Packets = require(ReplicatedStorage.Features.Pets.Packets)
 local Rules = require(ReplicatedStorage.Features.Pets.Rules)
 local UI = require(script.Parent.Parent.Parent.UI)
+local Body = require(script.Parent.Body)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
 -- What a refused pet request tells the player (Rules results).
@@ -30,33 +31,34 @@ return function(context: Types.Context): Types.Page
 		Name = "Pets",
 		Menu = "Inventory",
 		Order = 1,
-		Render = function(): { UI.RowProps }
+		Tab = "Pets",
+		Icon = "Paw",
+		Size = "Small",
+		Empty = "No pets yet",
+		Cards = function(): { UI.CardProps }
 			local saved = context.Data({ "Pets" })
 			local pets = if type(saved) == "table" then Rules.Clean(saved, Config) else Rules.New()
-			local rows: { UI.RowProps } = {
-				{
-					Name = "PetsHeader",
-					Icon = "Star",
-					Title = "Pets",
-					Text = `Following {#pets.Equipped}/{Config.EquipSlots} · Owned {Rules.Count(pets)}/{Config.Capacity}`,
-				},
-			}
-			local entries = Rules.Entries(pets, Config)
-			if #entries == 0 then
-				table.insert(
-					rows,
-					{ Name = "NoPets", Title = "No pets yet", Text = "Pets you collect show here." }
-				)
-			end
 			local slotsFull = #pets.Equipped >= Config.EquipSlots
-			for _, entry in entries do
+			local note = `{#pets.Equipped} of {Config.EquipSlots} following you`
+			local cards: { UI.CardProps } = {}
+			local offered = false
+			for _, entry in Rules.Entries(pets, Config) do
+				-- Put forward the first pet that can be equipped now.
+				local offer = not (entry.Equipped or slotsFull or offered)
+				offered = offered or offer
 				table.insert(
-					rows,
+					cards,
 					{
 						Name = `Pet_{entry.Id}_{entry.Copy}`,
-						Icon = if entry.Equipped then "Check" else nil,
-						Title = entry.Name,
-						Text = if entry.Equipped then "Following you" else nil,
+						Model = function()
+							return Body.Build(entry.Id)
+						end,
+						Text = entry.Name,
+						About = entry.Name,
+						Tone = "Common",
+						Selected = offer,
+						Mark = if entry.Equipped then "Equipped" else nil,
+						Note = note,
 						Action = {
 							Name = "Action",
 							Text = if entry.Equipped then "Unequip" else "Equip",
@@ -66,10 +68,10 @@ return function(context: Types.Context): Types.Page
 								equip(entry.Id, not entry.Equipped)
 							end,
 						},
-					} :: UI.RowProps
+					} :: UI.CardProps
 				)
 			end
-			return rows
+			return cards
 		end,
 	}
 end

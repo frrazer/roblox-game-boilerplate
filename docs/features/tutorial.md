@@ -43,7 +43,7 @@ mid-way resumes at the first open step on the next join (the pet is not given tw
 `Theme.Layer.Toast` screen. The server publishes the current step id, or
 `Done`, as the `TutorialStep` player attribute; the screen only shows it.
 
-- **Card:** icon, title and hint, small, top-centre under the coin counter (`Layout.Guide`). It steps aside while a menu
+- **Card:** icon, title and hint, small, at the very top, centred (`Layout.Guide`). It steps aside while a menu
   is open and for 3 s after a notification, so it never overlaps a menu or a toast.
 - **Arrow:** a gold arrow placed by `Layout.Pointer` beside the step's key, on the first free side (left, below,
   above, right) clear of the other Hud keys, the coin counter, the card and the touch controls. A key boxed in by

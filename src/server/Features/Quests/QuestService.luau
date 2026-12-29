@@ -62,7 +62,7 @@ function QuestService.Progress(_self: any, player: Player, kind: string, amount:
 	save(player, before, after)
 	for _, quest in completed do
 		services.TelemetryService:Custom(player, "QuestCompleted", 1, quest.Id)
-		services.NotificationService:Send(player, `Quest done: {quest.Title}! Claim it in Rewards.`)
+		services.NotificationService:Send(player, `Quest done: {quest.Title}! Claim it in Rewards.`, "Win")
 	end
 end
 

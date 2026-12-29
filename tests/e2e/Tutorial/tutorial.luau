@@ -52,12 +52,12 @@ do
 		return found and H.shown(found) and found
 	end)
 	H.check(H.inside(card, screen), "the card leaves the safe area")
-	-- Small, at the top and centred (Layout.Guide): under the coin counter, in the top band, on the centre line.
+	-- Small, at the top and centred (Layout.Guide), on the centre line.
 	local cardMiddle = card.AbsolutePosition.X + card.AbsoluteSize.X / 2 - screen.AbsolutePosition.X
 	H.check(math.abs(cardMiddle - screen.AbsoluteSize.X / 2) <= 2, "the card is not centred")
 	H.check(
 		card.AbsolutePosition.Y + card.AbsoluteSize.Y - screen.AbsolutePosition.Y
-			<= screen.AbsoluteSize.Y * 0.65 + 2,
+			<= screen.AbsoluteSize.Y * 0.45 + 2,
 		"the card is not at the top"
 	)
 	H.check(card.AbsoluteSize.X <= screen.AbsoluteSize.X * 0.6, "the card is not small")
@@ -74,9 +74,9 @@ do
 	local tutorial = H.feature("Tutorial", "Config")
 	local first = tutorial.Steps[1]
 	local touch = game:GetService("UserInputService").TouchEnabled
-	H.check(title.Text == first.Title, `card title "{title.Text}"`)
+	H.check(title.Text == string.upper(first.Title), `card title "{title.Text}"`)
 	H.check(
-		hint.Text == (if touch and first.TouchText then first.TouchText else first.Text),
+		hint.Text == string.upper(if touch and first.TouchText then first.TouchText else first.Text),
 		`card hint "{hint.Text}"`
 	)
 	for _, label in { title, hint } do
@@ -112,7 +112,7 @@ do
 	local screen = player.PlayerGui.Tutorial
 	H.waitFor("coin card", 5, function()
 		local title = screen:FindFirstChild("Title", true)
-		return title and title.Text == "Grab a coin" and H.shown(title)
+		return title and title.Text == "GRAB A COIN" and H.shown(title)
 	end)
 	local beam = H.waitFor("gold beam to a coin", 5, function()
 		local found = root:FindFirstChild("TutorialBeam")
@@ -161,7 +161,7 @@ do
 	local pointer = H.waitFor("arrow at the Items key", 5, function()
 		local title = screen:FindFirstChild("Title", true)
 		local found = screen:FindFirstChild("GuidePointer", true)
-		return title and title.Text == "Equip your Pup" and found and H.shown(found) and found
+		return title and title.Text == "EQUIP YOUR PUP" and found and H.shown(found) and found
 	end)
 	local key = H.check(gui.Hud:FindFirstChild("InventoryButton", true), "Hud InventoryButton missing")
 	task.wait(0.4) -- the arrow's pop settles
@@ -195,7 +195,7 @@ do
 		for _, object in menu:GetDescendants() do
 			if object:IsA("GuiButton") and object.Name == "Action" and H.shown(object) then
 				local label = object:FindFirstChild("Label", true)
-				if label and label.Text == "Equip" then
+				if label and label.Text == "EQUIP" then
 					return object
 				end
 			end
@@ -208,7 +208,6 @@ do
 	H.waitFor("the card steps aside for the menu", 5, function()
 		return not H.shown(screen:FindFirstChild("GuideCard", true))
 	end)
-	H.reveal(key)
 	task.wait(0.6) -- the Shell's open pop and the arrow's move settle
 	H.check(H.shown(pointer), "no arrow inside Items")
 	local reach = key.AbsoluteSize.Magnitude / 2 + pointer.AbsoluteSize.Magnitude / 2 + 20
@@ -230,7 +229,7 @@ do
 	for _, object in menu:GetDescendants() do
 		if object:IsA("GuiButton") and object.Name == "Action" and H.shown(object) then
 			local label = object:FindFirstChild("Label", true)
-			if label and label.Text == "Equip" then
+			if label and label.Text == "EQUIP" then
 				key = object
 				break
 			end
@@ -257,7 +256,7 @@ do
 		local title = card and card:FindFirstChild("Title", true)
 		local found = screen:FindFirstChild("GuidePointer", true)
 		return title
-			and title.Text == "Open the Shop"
+			and title.Text == "OPEN THE SHOP"
 			and H.shown(card)
 			and found
 			and H.shown(found)

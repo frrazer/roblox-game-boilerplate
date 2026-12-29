@@ -52,6 +52,7 @@ end
 --@ step Client device
 do
 	-- Touch profiles show Roblox's touch controls; the notched phone has a non-zero safe-area inset.
+	H.closeMenus() -- a daily reward waiting opens over the main menu
 	local device = H.device
 	local insets = nil
 	if device then
@@ -91,7 +92,7 @@ do
 		local expected = if listed == "" then 0 else #string.split(listed, ",")
 		H.check(#keys >= expected, `only {#keys} of {expected} menu keys shown`)
 		local cash = hud:FindFirstChild("CashDisplay", true)
-		H.check(cash and H.inside(cash, hud), "coin counter leaves the safe area")
+		H.check(cash and H.inside(cash, hud.Parent.Notifications), "coin counter leaves the safe area")
 		for _, control in controls do
 			H.check(not H.overlaps(cash, control), `coin counter under the touch {control.Name}`)
 		end

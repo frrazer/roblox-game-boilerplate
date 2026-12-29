@@ -132,28 +132,8 @@ function H.touchControls()
 	return controls
 end
 
--- Bring a scrollable key fully into its viewport before measuring or pressing it.
-function H.reveal(button)
-	local body = button:FindFirstAncestorWhichIsA("ScrollingFrame")
-	if not body then
-		return
-	end
-	for _ = 1, 5 do
-		local top = button.AbsolutePosition.Y - body.AbsolutePosition.Y
-		local bottom = top + button.AbsoluteSize.Y - body.AbsoluteWindowSize.Y
-		local offset = if top < -0.5 then top else if bottom > 0.5 then bottom else 0
-		if offset == 0 then
-			return
-		end
-		body.CanvasPosition += Vector2.new(0, offset)
-		task.wait()
-	end
-	error(`{button.Name} cannot scroll fully into view`)
-end
-
 -- Client: a tap where a player's finger or mouse would land: the centre of the GuiObject, in screen pixels.
 function H.tap(button)
-	H.reveal(button)
 	local origin = Instance.new("ScreenGui")
 	origin.ScreenInsets = Enum.ScreenInsets.None
 	origin.Parent = H.player().PlayerGui
@@ -175,7 +155,7 @@ function H.checkRewardToast(menu, prefix)
 		for _, toast in notifications:GetDescendants() do
 			if toast.Name == "Toast" and H.shown(toast) then
 				local label = toast:FindFirstChild("Label", true)
-				if label and string.find(label.Text, prefix, 1, true) then
+				if label and string.find(label.Text, string.upper(prefix), 1, true) then
 					return true
 				end
 			end
@@ -184,22 +164,11 @@ function H.checkRewardToast(menu, prefix)
 	end)
 	for _, toast in notifications:GetDescendants() do
 		if toast.Name == "Toast" and H.shown(toast) then
-			-- Top and centred (Layout.Toasts), never over the menu's title band and close key.
-			local band = panel:FindFirstChild("Band", true)
-			H.check(
-				band and toast.AbsolutePosition.Y >= band.AbsolutePosition.Y + band.AbsoluteSize.Y,
-				"reward toast covers the menu's title band"
-			)
-			local screen = notifications.AbsolutePosition.X + notifications.AbsoluteSize.X / 2
-			H.check(
-				math.abs(toast.AbsolutePosition.X + toast.AbsoluteSize.X / 2 - screen) <= 2,
-				"reward toast is not centred"
-			)
-			H.check(
-				toast.AbsolutePosition.Y + toast.AbsoluteSize.Y
-					<= notifications.AbsolutePosition.Y + notifications.AbsoluteSize.Y * 0.65 + 2,
-				"reward toast is not at the top"
-			)
+			-- On the menu's header (Layout.Toasts): never over the cards or the player's coins.
+			local body = H.check(panel:FindFirstChild("Body", true), "the menu has no body")
+			H.check(not H.overlaps(toast, body), "reward toast covers the menu's cards")
+			local coins = menu:FindFirstChild("BalanceDisplay", true)
+			H.check(not coins or not H.overlaps(toast, coins), "reward toast covers the coins")
 			for _, control in H.touchControls() do
 				local a, b = toast.AbsolutePosition, control.AbsolutePosition
 				local s, t = toast.AbsoluteSize, control.AbsoluteSize
@@ -250,9 +219,6 @@ function H.ready()
 	H.waitFor("loading screen gone", 15, function()
 		return player.PlayerGui:FindFirstChild("Loading") == nil
 	end)
-	if H.device and H.device.touch then
-		H.waitFor("touch Jump button shown", 15, H.touchJump)
-	end
 	return player.PlayerGui
 end
 
@@ -264,7 +230,8 @@ function H.closeMenu(name)
 	end)
 end
 
--- Closes the menu that opens by itself on boot (a daily reward waiting), as a player would.
+-- Closes the menu that opens by itself on boot (a daily reward waiting), as a player would: the touch controls, put
+-- aside by an open menu, are back.
 function H.closeMenus()
 	task.wait(1) -- its open tween settles
 	local gui = H.player().PlayerGui
@@ -273,6 +240,9 @@ function H.closeMenus()
 		if menu and menu.Enabled then
 			H.closeMenu(spec.Name)
 		end
+	end
+	if H.device and H.device.touch then
+		H.waitFor("touch Jump button shown", 15, H.touchJump)
 	end
 end
 
@@ -297,33 +267,82 @@ function H.openMenu(name, tab)
 	return menu
 end
 
--- An open menu holds on this device: the panel in the safe area (its full height on a phone), clear of the touch
--- Jump button, and every key usable where the player reaches it, scrolled into view. Returns the panel and its keys.
+-- The card or row `name` of an open menu, turning its pages from the first until it shows. nil when it is on none.
+function H.item(menu, name)
+	local function turn(key)
+		local button = menu:FindFirstChild(key, true)
+		if not (button and H.shown(button) and button.Active) then
+			return false
+		end
+		H.tap(button)
+		task.wait(0.2)
+		return true
+	end
+	while turn("Previous") do
+	end
+	repeat
+		local found = menu:FindFirstChild("Body", true):FindFirstChild(name)
+		if found then
+			return found
+		end
+	until not turn("Next")
+	return nil
+end
+
+-- An open menu holds on this device, page after page: the whole safe area taken, every key usable by a thumb, every
+-- text whole, nothing over anything else. Returns the panel and the names of what was on it; leaves the first page.
 function H.checkMenu(menu)
 	H.check(menu.ScreenInsets ~= Enum.ScreenInsets.None, `{menu.Name} ignores the safe area`)
 	local panel = H.check(menu:FindFirstChild("Panel", true), `{menu.Name} has no kit Shell panel`)
 	H.check(H.inside(panel, menu), `{menu.Name} panel leaves the safe area`)
-	if H.isPhone() then
-		H.check(
-			panel.AbsoluteSize.Y >= menu.AbsoluteSize.Y - 2,
-			`{menu.Name} panel is not full height on a phone`
-		)
-	end
-	local jump = H.touchJump()
-	H.check(not (jump and H.overlaps(panel, jump)), `{menu.Name} panel under the touch Jump button`)
+	H.check(panel.AbsoluteSize.Y >= menu.AbsoluteSize.Y - 2, `{menu.Name} is not full height`)
+	H.check(H.touchJump() == nil, `Roblox's touch controls show over {menu.Name}`)
 	H.check(panel:FindFirstChild("Close", true), `{menu.Name} has no Close key`)
 	local body = panel:FindFirstChild("Body", true)
-	local keys = {}
-	for _, object in panel:GetDescendants() do
-		if object:IsA("GuiButton") and H.shown(object) then
-			H.reveal(object)
-			H.checkKey(object, if object:IsDescendantOf(body) then body else panel)
-			table.insert(keys, object.Name)
+	local names = {}
+	local function page()
+		for _, object in panel:GetDescendants() do
+			if not (object:IsA("GuiObject") and H.shown(object)) then
+				continue
+			end
+			H.check(not object:IsA("ScrollingFrame"), `{menu.Name} scrolls`)
+			if object:IsA("GuiButton") then
+				H.checkKey(object, panel)
+				table.insert(names, object.Name)
+			elseif object:IsA("TextLabel") and object.Text ~= "" then
+				H.check(object.TextFits, `{menu.Name}: "{object.Text}" is cut off ({object:GetFullName()})`)
+			end
+		end
+		local items = body:GetChildren()
+		for index, item in items do
+			if item:IsA("GuiObject") and H.shown(item) then
+				H.check(H.inside(item, body), `{menu.Name}: {item.Name} leaves the menu's body`)
+				for other = index + 1, #items do
+					local next = items[other]
+					if next:IsA("GuiObject") and H.shown(next) then
+						H.check(not H.overlaps(item, next), `{menu.Name}: {item.Name} overlaps {next.Name}`)
+					end
+				end
+			end
 		end
 	end
-	body.CanvasPosition = Vector2.zero
-	task.wait()
-	return panel, keys
+	page()
+	local turned = 0
+	while true do
+		local key = panel:FindFirstChild("Next", true)
+		if not (key and H.shown(key) and key.Active) then
+			break
+		end
+		H.tap(key)
+		task.wait(0.2)
+		turned += 1
+		page()
+	end
+	for _ = 1, turned do
+		H.tap(panel:FindFirstChild("Previous", true))
+		task.wait(0.2)
+	end
+	return panel, names
 end
 
 -- Verify departure in the server that is closing. Studio can destroy both play datamodels before MCP replies.

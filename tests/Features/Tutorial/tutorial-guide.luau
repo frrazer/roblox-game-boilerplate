@@ -1,6 +1,6 @@
 --!nocheck
 -- Tutorial guide headless: on the four device profiles of qa/devices.json, Layout.Guide puts the card small, at
--- the top and centred (under the coin counter, in the top half), clear of the touch controls and HUD keys, wide
+-- the very top and centred, clear of the touch controls and HUD keys, wide
 -- enough for every step; Layout.Pointer puts the arrow beside each tutorial key facing it, clear of the rest; then
 -- the kit Guide built into detached Lune instances.
 local fs = require("@lune/fs")
@@ -26,13 +26,21 @@ local function inside(fit, at, size)
 end
 for _, profile in profiles do
 	local size = assert(Client.Devices[profile.key], `no size for device {profile.key}`)
-	local fit = Layout.Fit(size.area, size.screen, profile.touch)
+	-- The guide reaches the screen's top edge; the HUD starts under Roblox's bar.
+	local fit = Layout.Fit(size.menu, size.screen, profile.touch)
+	local hud = Layout.Fit(size.area, size.screen, profile.touch, 0, size.bar)
 	local label = profile.key
 	local jumpAt = fit.Area - fit.Jump
 	local stickAt, stickSize = Layout.Stick(fit)
-	local keys, key = Layout.Keys(fit, #client.HudKeys)
+	local keys, key = Layout.Keys(hud, #client.HudKeys)
+	local ratio = hud.S / fit.S
+	for index, at in keys do
+		keys[index] = at * ratio + Vector2.new(0, size.bar / fit.S)
+	end
+	key *= ratio
 	local pill = Vector2.new(Theme.Size.DisplayWidth, Theme.Size.Display)
-	local counter = Layout.Top(fit, pill, keys, key)
+	local counter = Layout.Top(hud, pill) * ratio + Vector2.new(0, size.bar / fit.S)
+	pill *= ratio
 	local touch = {}
 	if profile.touch then
 		touch = {
@@ -45,12 +53,9 @@ for _, profile in profiles do
 	-- for the longest title and hint beside the icon.
 	local cardAt, card = Layout.Guide(fit)
 	assert(inside(fit, cardAt, card), `{label}: card leaves the safe area`)
-	assert(card.Y == Theme.Size.Row and card.X <= Layout.SmallWidth, `{label}: card is not small`)
-	-- Top, centred: under the counter, in the top half, its centre on the screen's centre line.
-	assert(
-		cardAt.Y >= counter.Y + pill.Y and cardAt.Y + card.Y <= fit.Area.Y * Layout.TopBand,
-		`{label}: card is not in the top band`
-	)
+	assert(card.Y == Theme.Size.Guide and card.X <= Theme.Size.Toast.X, `{label}: card is not small`)
+	-- Top, centred: its centre on the screen's centre line.
+	assert(cardAt.Y + card.Y <= fit.Area.Y * Layout.TopBand, `{label}: card is not in the top band`)
 	assert(math.abs(cardAt.X + card.X / 2 - fit.Area.X / 2) <= 1, `{label}: card is not centred`)
 	for _, control in touch do
 		assert(
@@ -62,9 +67,9 @@ for _, profile in profiles do
 		assert(not Layout.Overlaps(cardAt, card, at, key), `{label}: card over HUD key {index}`)
 	end
 	assert(not Layout.Overlaps(cardAt, card, counter, pill), `{label}: card over the coin counter`)
-	local room = card.X - Theme.Space.M - Theme.Size.RowIcon - Theme.Space.S - Theme.Space.M
+	local room = card.X - Theme.Size.NoticeBlock - Theme.Space.S - Theme.Space.S
 	for _, step in Tutorial.Steps do
-		-- Fredoka One averages under 0.55 em per character.
+		-- The font averages under 0.55 em per character.
 		for _, line in
 			{
 				{ step.Title, Theme.Text.Body },
@@ -87,7 +92,7 @@ for _, profile in profiles do
 				table.insert(avoid, { At = at, Size = key })
 			end
 		end
-		local side = Vector2.new(Theme.Size.RowIcon, Theme.Size.RowIcon)
+		local side = Vector2.new(Theme.Size.Pointer, Theme.Size.Pointer)
 		local spot, angle = Layout.Pointer(fit, { At = keys[index], Size = key }, avoid)
 		local where = `{label}: pointer at {name} ({angle} deg)`
 		assert(inside(fit, spot, side), `{where} leaves the safe area`)
@@ -135,7 +140,7 @@ end
 -- The kit Guide in detached instances on a phone fit: the card where Layout.Guide puts it, Kit tags, Theme text
 -- roles, never taking taps; the pointer beside its target, hidden without one.
 local phone = Client.Devices.phone
-client.Fit = Layout.Fit(phone.area, phone.screen, true)
+client.MenuFit = Layout.Fit(phone.menu, phone.screen, true)
 local root = UI.Mount("Tutorial", Theme.Layer.Toast)
 local guide = UI.Guide.new({ Root = root })
 local card = guide.Instance:FindFirstChild("GuideCard")
@@ -143,15 +148,15 @@ local pointer = guide.Instance:FindFirstChild("GuidePointer")
 assert(guide.Instance.Parent == root.Frame and card and pointer, "guide built on the screen root")
 assert(not card.Visible and not pointer.Visible, "nothing shows before Show or Point")
 guide:Show({ Icon = "Inventory", Title = "Equip your Pup", Text = "Items, then Equip" })
-local cardAt, cardSize = Layout.Guide(client.Fit)
+local cardAt, cardSize = Layout.Guide(client.MenuFit)
 assert(
 	card.Visible and card.Position == UDim2.fromOffset(cardAt.X, cardAt.Y),
 	"card where Layout.Guide puts it"
 )
 assert(card.Size == UDim2.fromOffset(cardSize.X, cardSize.Y))
 assert(
-	card:FindFirstChild("Title", true).Text == "Equip your Pup"
-		and card:FindFirstChild("Text", true).Text == "Items, then Equip"
+	card:FindFirstChild("Title", true).Text == "EQUIP YOUR PUP"
+		and card:FindFirstChild("Text", true).Text == "ITEMS, THEN EQUIP"
 )
 assert(card:FindFirstChild("Icon", true).Image == Theme.Icon.Inventory)
 Client.Audit(guide.Instance, Theme)
@@ -161,14 +166,14 @@ end
 assert(card.Active == false and pointer.Active == false, "the guide swallows taps")
 -- Lune instances have no layout: a stand-in key and screen origin in rendered px.
 root.Gui = { AbsolutePosition = Vector2.zero }
-local s = client.Fit.S
-local phoneKeys, phoneKey = Layout.Keys(client.Fit, #client.HudKeys)
+local s = client.MenuFit.S
+local phoneKeys, phoneKey = Layout.Keys(client.MenuFit, #client.HudKeys)
 local keyAt = phoneKeys[TARGETS.Inventory]
 local target = { AbsolutePosition = keyAt * s, AbsoluteSize = phoneKey * s }
 guide:Point(target :: any)
 assert(pointer.Visible, "pointer shown at its target")
 local expected = Layout.Pointer(
-	client.Fit,
+	client.MenuFit,
 	{ At = keyAt, Size = phoneKey },
 	{ { At = cardAt, Size = cardSize } }
 )

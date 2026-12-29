@@ -8,8 +8,8 @@ local Packets = {
 	-- Analytics only: the name of a screen UIController opened (TelemetryService drops unknown names).
 	-- Several screens open together at boot, hence the burst.
 	ScreenOpened = Packet("ScreenOpened", Packet.String):RateLimit(10, 2),
-	-- Server to client only; the limit only bounds clients that fire it anyway.
-	Notify = Packet("Notify", Packet.String):RateLimit(1, 1),
+	-- A text and its kind (Theme.Notice). Server to client only; the limit only bounds clients that fire it anyway.
+	Notify = Packet("Notify", Packet.String, Packet.String):RateLimit(1, 1),
 }
 
 return Packets

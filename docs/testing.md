@@ -80,7 +80,7 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
    - The loading screen fades out, then the Rewards menu opens by itself on its Daily tab. Claim it: a notification shows the coins and the counter rises.
    - Walk into a gold coin with `character_navigation`: the counter rises by one and the coin reappears after ten seconds.
    - Open the player list: `Coins` matches the counter.
-   - The Hud Shop key shows a SALE badge until the shop is opened once. The Shop menu shows today's deal with the real time left in the UTC day, then the coin items, the Robux coin packs and the passes (docs/features/shop.md).
+   - The Hud Shop key shows a red dot until the shop is opened once. The Shop menu shows today's deal with the real time left in the UTC day, then the coin items, the Robux coin packs and the passes (docs/features/shop.md).
    - Items: an item you cannot afford shows `Need N` (red key); tapping it notifies. Type `/cash 20`, buy the Red Hat: its key reads `Owned`, the counter drops by its price, a notification. The deal item is charged at the discounted price.
    - Robux keys show `Soon` while ids are 0 and tapping them notifies; with real ids they show the Roblox price and open the Roblox prompt.
    - `/pass DoubleCoins`, then pick up a coin: plus two.

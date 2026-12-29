@@ -3,7 +3,7 @@
 --@ devices all
 -- The daily reward (Rewards menu, Daily tab, docs/features/daily-and-quests.md) on every device profile. A fresh join
 -- has a reward waiting, so the menu opens by itself on the streak calendar. The run claims with a tap, like a player:
--- the coin counter rises, day 1 reads claimed and the Claim key goes. The server console proves the claim reached
+-- the coin counter rises, day 1 is checked off and the Claim key goes. The server console proves the claim reached
 -- TelemetryService. With saved DataStore data (API access on) a later device run may join with today's reward already
 -- claimed; the claim step then says so instead of claiming. Not yet run live.
 --@ step Client daily opens
@@ -21,7 +21,7 @@ do
 	local panel, keys = H.checkMenu(menu)
 	local days = #H.feature("Daily", "Config").Rewards
 	for day = 1, days do
-		H.check(panel:FindFirstChild(`Day{day}`, true), `calendar row Day{day} missing`)
+		H.check(panel:FindFirstChild(`Day{day}`, true), `calendar card Day{day} missing`)
 	end
 	return { device = H.device and H.device.name, autoOpened = auto, days = days, keys = keys }
 end
@@ -41,13 +41,13 @@ do
 		local value = tonumber(cash.Text)
 		return value and value > before and value
 	end)
-	local text = H.waitFor("Day1 reads claimed", 5, function()
-		local line = menu:FindFirstChild("Day1", true):FindFirstChild("Text")
-		return string.find(line.Text, "claimed", 1, true) and line.Text
+	H.waitFor("Day1 checked off", 5, function()
+		local mark = menu:FindFirstChild("Day1", true):FindFirstChild("Mark", true)
+		return mark and H.shown(mark)
 	end)
 	H.check(menu:FindFirstChild("Claim", true) == nil, "a Claim key is still shown after the claim")
 	H.checkRewardToast(menu, `reward: +{after - before} coins`)
-	return { coins = { before, after }, day1 = text }
+	return { coins = { before, after } }
 end
 --@ capture claimed
 --@ step Server claim reported

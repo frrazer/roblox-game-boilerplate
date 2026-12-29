@@ -8,7 +8,7 @@ A feature named `X` is the folders `src/{shared,server,client}/Features/X`, `tes
 
 | Feature | Folder | Player sees | Main files | Config |
 | --- | --- | --- | --- | --- |
-| [Coins](#coins) | core | gold coins to pick up, counter top-centre | `src/server/Components/Coin.luau`, `Screens/Hud.luau` | `Config/GameConfig` `Coin` |
+| [Coins](#coins) | core | gold coins to pick up, counter top right | `src/server/Components/Coin.luau`, `Screens/Hud.luau` | `Config/GameConfig` `Coin` |
 | [Shop](#shop) | `Shop` | Shop menu: today's deal, coin items | `ShopService/` | `Config`, items in `Inventory/Catalog` |
 | [Robux offers](#robux-offers) | `Robux` | coin packs and game passes, in the Shop menu | `OfferService/`, `GamePassService`, `PurchaseService/` | `Monetization` |
 | [Inventory](#inventory) | `Inventory` | owned items, Equip | `InventoryService/` | `Catalog` (`Effect`) |
@@ -145,7 +145,7 @@ The menus and their HUD keys (Shop, Inventory, Rewards, Settings) are `src/share
 
 ## Notifications
 
-`NotificationService:Send(player, text)` on the server, `context.Notify(text)` in pages. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` stack for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toasts`, pure); at most 4 at once, 2 on phones. Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
+`NotificationService:Send(player, text, kind?)` on the server, `context.Notify(text, kind?)` in pages. The kind is its colour and icon (`Theme.Notice`): `Info` (default), `Good`, `Reward`, `Win`, `Bad`; the answer to a page's `Request` picks its own. `Screens/Notifications.luau` shows each text with the kit's `UI.Toasts` stack for 3 s: at the top, centred, clear of the thumbstick, the Jump button and the HUD keys (`Layout.Toasts`, pure); at most 3 at once, 2 on a small phone. Use toasts for feedback instead of message labels. Tests: headless `tests/notifications.luau`, scenario `notifications`. Details: [features/leaderboard-and-notifications.md](features/leaderboard-and-notifications.md).
 
 ## Loading screen
 
@@ -157,7 +157,7 @@ Built in code in ReplicatedFirst (it runs before anything else replicates): a tr
 
 ## Translation
 
-- **Static text:** GUI text matching a `Source` in `assets/localization/Strings.csv` (LocalizationTable `Strings` in LocalizationService) is translated by Roblox for en, fr, es and pt-br.
+- **Static text:** GUI text matching a `Source` in `assets/localization/Strings.csv` (LocalizationTable `Strings` in LocalizationService) is translated for en, fr, es and pt-br: by the UI kit for every word it shows (`UIController` gives it `Locale.Text` and `Locale.Upper`), by Roblox elsewhere.
 - **Dynamic text:** `Locale.Format(player?, key, args, "English {1}")`, with keys in the CSV. It never yields: until `Locale.Prepare(player)` has loaded the translator it returns the English fallback. Examples: `DailyPreview`, `DayLabel`, `FriendsBonus`.
 - **Server text:** `NotificationService` prepares every player's translator, so server code can send `Locale.Format(player, key, args, fallback)`. The examples' notifications are still plain English.
 - **Test:** Studio, Test tab, test language/region.
@@ -235,7 +235,7 @@ Agents type them through `user_keyboard_input`. If synthetic chat input does not
 
 ## Illustrated art kits
 
-The images in `assets/source/ui/{shop,promo,social}/` (`manifest.json`, `roblox-ids.json`, `contact_sheet.png` per kit) are where `Theme.Icon`, the loading screen and the world board get their art. `assets/source/ui/shop/build_ui.py` generates `assets/world/Leaderboard.model.json` and `src/first/LoadingImages.luau`: edit the builder, never the outputs. `pnpm run check` fails if a model uses an image id no kit records. Menus need no art work: they are drawn by the kit ([design-system.md](design-system.md)).
+The images in `assets/source/ui/{shop,promo,social,icons,plates}/` (`manifest.json` and `roblox-ids.json` per kit) are where `Theme.Icon`, the loading screen and the world board get their art. `assets/source/ui/shop/build_ui.py` generates `assets/world/Leaderboard.model.json` and `src/first/LoadingImages.luau`: edit the builder, never the outputs. `pnpm run check` fails if a model uses an image id no kit records. Menus need no art work: the kit draws them from `Theme.Art` ([design-system.md](design-system.md)).
 
 ## What only a published game can prove
 

@@ -70,7 +70,7 @@ for _, spec in present do
 		client.Flush()
 	end
 	assert(controller:IsOpen(spec.Name) and screen.Enabled, `{spec.Name} does not open`)
-	assert(named(screen, "Title").Text == spec.Title)
+	assert(named(screen, "Title").Text == string.upper(spec.Title))
 	local tabs = {}
 	for _, object in named(screen, "Tabs"):GetChildren() do
 		if object:IsA("GuiButton") then
@@ -83,15 +83,27 @@ for _, spec in present do
 			client.Tap(tabs[index])
 		end
 		local body = named(screen, "Body")
-		assert(#body:GetChildren() > 2, `{spec.Name} tab {index} is empty`)
+		assert(
+			#body:GetChildren() > 1 or named(body, "Empty").Text ~= "",
+			`{spec.Name} tab {index} shows nothing`
+		)
 		Client.Audit(screen, Theme)
-		-- A redraw keeps the row instances (typed text, scroll position).
+		-- A redraw keeps the instances (typed text).
 		local first = body:GetChildren()
 		client.Changed()
-		assert(#first == #body:GetChildren() and first[#first].Parent == body, `{spec.Name} rebuilt its rows`)
+		assert(
+			#first == #body:GetChildren() and first[#first].Parent == body,
+			`{spec.Name} rebuilt its content`
+		)
 		-- No server answer: every key ends in an error toast or does nothing, never an error.
-		for _, button in buttons(body) do
-			if button.Parent and button.Active then
+		for _, button in buttons(named(screen, "Panel")) do
+			if
+				button.Parent
+				and button.Active
+				and button.Name ~= "Close"
+				and button.Name ~= "OpenShop"
+				and not string.match(button.Name, "^Tab_")
+			then
 				client.Tap(button)
 				taps += 1
 			end

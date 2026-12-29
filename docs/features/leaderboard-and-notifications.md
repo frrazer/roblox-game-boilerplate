@@ -29,14 +29,15 @@ on the kit (`docs/design-system.md`); notifications never cover the touch contro
 
 ## Notifications
 
-- `NotificationService:Send(player, text)` on the server (the `Notify` packet), `UIController:Notify(text)` or
-  `context.Notify(text)` on the client.
-- `UIController/Screens/Notifications.luau` (core) mounts `Notifications` on `Theme.Layer.Toast` and shows each
-  text with the kit's `UI.Toasts` stack for 3 s, at most 4 at once. A toast is a cream card with up to two lines
-  of Small text; it never takes taps.
-- **Placement** (`Layout.Toasts`, pure): small, top-centre, newest lowest, under the coin counter (and under the
-  tutorial card while it shows), clear of the HUD keys and the touch controls. Past the screen's capacity the oldest
-  toast goes; with a menu open only the latest one shows, under its title band.
+- `NotificationService:Send(player, text, kind?)` on the server (the `Notify` packet), `UIController:Notify(text, kind?)`
+  or `context.Notify(text, kind?)` on the client. Kinds (`Theme.Notice`, colour and icon): `Info` (default), `Good`,
+  `Reward`, `Win`, `Bad`. The answer to a page's `Request` picks its own from its success and its sound.
+- `UIController/Screens/Notifications.luau` (core) mounts `Notifications` on `Theme.Layer.Toast` and shows each text with
+  the kit's `UI.Toasts` stack for 3 s, at most 3 at once. A toast is as wide as its words, on up to two lines, drops from
+  the screen's top edge and goes back up; it never takes taps.
+- **Placement** (`Layout.Toasts`, pure): at the very top, centred, level with Roblox's own buttons, newest lowest (under
+  the tutorial card while it shows), clear of the coin counter, the HUD keys and the touch controls. Past the screen's
+  capacity the oldest toast goes; with a menu open only the latest one shows, on its header.
 
 ## Tests
 

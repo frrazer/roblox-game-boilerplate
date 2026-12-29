@@ -127,7 +127,7 @@ local handlers: { [string]: (admin: Player, args: { string }) -> string } = {
 			return "Usage: /announce <text>"
 		end
 		for _, player in Players:GetPlayers() do
-			services.NotificationService:Send(player, `📢 {text}`)
+			services.NotificationService:Send(player, text)
 		end
 		return "Announced"
 	end,

@@ -25,12 +25,12 @@ do
 end
 --@ step Client open settings
 do
-	-- What each device run saves; the next run must join with it. Volumes are LEVELS of Features/Settings/Page.luau.
+	-- What each device run saves; the next run must join with it. Volumes are steps of Features/Settings/Page.luau.
 	local ORDER = { "phone", "android", "tablet", "pc" }
 	local SAVE = {
 		phone = { Music = "25%", Graphics = "Low" },
 		android = { Music = "75%", Graphics = "High" },
-		tablet = { Music = "Off", Graphics = "Low" },
+		tablet = { Music = "OFF", Graphics = "Low" },
 		pc = { Music = "100%", Graphics = "High" },
 	}
 	local DEFAULT = { Music = "50%", Graphics = "High" } -- PlayerData.Template.Settings
@@ -38,16 +38,16 @@ do
 	local player = H.player()
 	H.ready()
 	H.closeMenus()
-	local panel = H.checkMenu(H.openMenu("Settings"))
+	local menu = H.openMenu("Settings")
 	local joined = {}
-	for _, name in { "Music", "Effects", "Graphics", "Motion" } do
-		local row = H.check(panel:FindFirstChild(name, true), `Settings row {name} missing`)
-		local change = H.check(row:FindFirstChild("Change", true), `{name} row has no Change key`)
-		local label = H.waitFor(`{name} value shown`, 10, function()
-			local text = change:FindFirstChild("Label", true)
-			return text and text.Text ~= "..." and text.Text ~= "" and text
-		end)
-		joined[name] = label.Text
+	for tab, names in { Audio = { "Music", "Effects" }, Display = { "Graphics", "Motion" } } do
+		H.openTab(menu, tab)
+		H.checkMenu(menu)
+		for _, name in names do
+			joined[name] = H.waitFor(`{name} value shown`, 10, function()
+				return H.setting(menu, name)
+			end)
+		end
 	end
 
 	-- The rejoin: the values this session joined with are the ones the previous device run saved.
@@ -81,41 +81,51 @@ do
 	local SAVE = {
 		phone = { Music = "25%", Graphics = "Low" },
 		android = { Music = "75%", Graphics = "High" },
-		tablet = { Music = "Off", Graphics = "Low" },
+		tablet = { Music = "OFF", Graphics = "Low" },
 		pc = { Music = "100%", Graphics = "High" },
 	}
 	local profile = H.device and H.device.profile or "pc"
 	local wanted = SAVE[profile]
 	local gui = H.player().PlayerGui
-	-- Tap a row's key until it shows the wanted word. The word only changes once the server stored the value and
-	-- the replica sent it back, so each step waits for it (and stays under SetSetting's rate limit).
-	local function set(name, word)
-		local change = gui.Settings:FindFirstChild(name, true):FindFirstChild("Change", true)
-		local label = change:FindFirstChild("Label", true)
-		for _ = 1, 6 do
-			if label.Text == word then
-				return
-			end
-			local before = label.Text
-			H.tap(change)
-			H.waitFor(`{name} changed from {before}`, 5, function()
-				return label.Text ~= before
-			end)
-		end
-		H.check(label.Text == word, `{name} never reached {word} (shows {label.Text})`)
+	-- The word only changes once the server stored the value and the replica sent it back, so each tap waits for it (and
+	-- stays under SetSetting's rate limit).
+	local function tap(name, key)
+		local before = H.setting(gui.Settings, name)
+		H.tap(gui.Settings:FindFirstChild(name, true):FindFirstChild(key, true))
+		H.waitFor(`{name} changed from {before}`, 5, function()
+			return H.setting(gui.Settings, name) ~= before
+		end)
 	end
-	set("Music", wanted.Music)
-	set("Graphics", wanted.Graphics)
+	H.openTab(gui.Settings, "Display")
+	if H.setting(gui.Settings, "Graphics") ~= wanted.Graphics then
+		tap("Graphics", wanted.Graphics)
+	end
+	H.openTab(gui.Settings, "Audio")
+	local function level(word)
+		return if word == "OFF" then 0 else tonumber((string.gsub(word, "%%", "")))
+	end
+	for _ = 1, 4 do
+		local now = H.setting(gui.Settings, "Music")
+		if now ~= wanted.Music then
+			tap("Music", if level(now) < level(wanted.Music) then "More" else "Less")
+		end
+	end
+	H.check(H.setting(gui.Settings, "Music") == wanted.Music, `Music never reached {wanted.Music}`)
 	-- Graphics is applied on this client by SettingsController: Low turns global shadows off.
 	local shadows = game:GetService("Lighting").GlobalShadows
 	if wanted.Graphics == "Low" then
 		H.check(shadows == false, "Graphics Low left global shadows on")
 	end
-	gui.Settings:FindFirstChild("Body", true).CanvasPosition = Vector2.zero
 	task.wait(0.5) -- the key's press tween settles before the capture
 	return { device = H.device and H.device.name, saved = wanted, globalShadows = shadows }
 end
 --@ capture settings
+--@ step Client display
+do
+	H.openTab(H.player().PlayerGui.Settings, "Display")
+	return "display settings shown"
+end
+--@ capture display
 --@ step Server leave and save
 do
 	return H.expectDeparture()

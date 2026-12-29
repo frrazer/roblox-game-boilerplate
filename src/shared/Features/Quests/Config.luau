@@ -12,7 +12,7 @@ local Quests = {
 			Goal = 25,
 			Reward = 25,
 			Title = "Earn 25 coins",
-			Icon = "Coin",
+			Icon = "CoinsPair",
 		}),
 		table.freeze({
 			Id = "Play",
@@ -20,7 +20,7 @@ local Quests = {
 			Goal = 10,
 			Reward = 40,
 			Title = "Play for 10 minutes",
-			Icon = "Clock",
+			Icon = "Joystick",
 		}),
 		table.freeze({
 			Id = "Daily",

@@ -57,7 +57,7 @@ function PlatformerService.Checkpoint(_self: any, player: Player, stage: number)
 	if reached ~= current then
 		stages[player] = reached
 		player:SetAttribute("PlatformerStage", reached)
-		services.NotificationService:Send(player, `Stage {reached} of {#Level.Stages}`)
+		services.NotificationService:Send(player, `Stage {reached} of {#Level.Stages}`, "Good")
 		services.TelemetryService:StageReached(player, reached, Level.Name)
 	end
 end
@@ -65,7 +65,7 @@ end
 function PlatformerService.Finish(_self: any, player: Player)
 	if stages[player] == #Level.Stages and not player:GetAttribute("PlatformerFinished") then
 		player:SetAttribute("PlatformerFinished", true)
-		services.NotificationService:Send(player, "Course complete!")
+		services.NotificationService:Send(player, "Course complete!", "Win")
 	end
 end
 

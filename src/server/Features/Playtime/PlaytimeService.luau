@@ -40,7 +40,7 @@ local function claim(player: Player): (boolean, number)
 	end
 	taken[index] = true
 	player:SetAttribute("GiftsClaimed", index)
-	services.NotificationService:Send(player, `Playtime gift: +{coins} coins`)
+	services.NotificationService:Send(player, `Playtime gift: +{coins} coins`, "Reward")
 	services.TelemetryService:Economy(
 		player,
 		"Source",

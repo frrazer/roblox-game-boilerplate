@@ -25,19 +25,19 @@ local gamePasses: { [string]: GamePass } = {
 		Id = 0, -- PLACEHOLDER
 		Name = "2x Coins",
 		Description = "Double every coin you pick up. Forever.",
-		Icon = "rbxassetid://112941121204301",
+		Icon = "rbxassetid://79880520502843",
 		Order = 1,
 	},
 }
 
 -- Tiered packs: the badges and bonus labels anchor the bigger packs as better value.
 local coinPacks: { [string]: CoinPack } = {
-	Coins100 = { Id = 0, Coins = 100, Order = 1, Icon = "rbxassetid://72238438044137" }, -- PLACEHOLDER id
+	Coins100 = { Id = 0, Coins = 100, Order = 1, Icon = "rbxassetid://123010262605388" }, -- PLACEHOLDER id
 	Coins550 = {
 		Id = 0, -- PLACEHOLDER
 		Coins = 550,
 		Order = 2,
-		Icon = "rbxassetid://117225025598542",
+		Icon = "rbxassetid://128563981730771",
 		Badge = "POPULAR",
 		Bonus = "+10%",
 	},
@@ -45,7 +45,7 @@ local coinPacks: { [string]: CoinPack } = {
 		Id = 0, -- PLACEHOLDER
 		Coins = 1800,
 		Order = 3,
-		Icon = "rbxassetid://84768476398952",
+		Icon = "rbxassetid://124729422007866",
 		Badge = "BEST VALUE",
 		Bonus = "+20%",
 	},

@@ -35,22 +35,33 @@ for role, size in Theme.Text do
 	end
 end
 assert(Theme.Name == "Gumdrop")
-for _, colour in Theme.Menu.Colours do
-	assert(Theme.Plates[colour], `menu colour {colour} has no plate`)
+-- Words are outlined in Ink: they read against it (WCAG AA for large text).
+local function light(colour)
+	local function channel(value)
+		return if value <= 0.03928 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * channel(colour.R) + 0.7152 * channel(colour.G) + 0.0722 * channel(colour.B)
+end
+for name, plate in Theme.Plates do
+	local contrast = (light(plate.Text) + 0.05) / (light(Theme.Colour.Ink) + 0.05)
+	assert(contrast >= 3, `{name}: its text is hard to read`)
 end
 for variant, plate in Theme.Variant do
 	assert(Theme.Plates[plate], `variant {variant} has no plate`)
 end
 
--- Icons are the uploaded house art: every id matches an entry in an assets/source/ui kit's roblox-ids.json.
+-- Icons and painted parts are the uploaded house art: every id matches an entry in an assets/source/ui kit's roblox-ids.json.
 local uploaded = {}
-for _, kit in { "shop", "social", "promo" } do
+for _, kit in { "shop", "social", "promo", "plates", "icons" } do
 	for _, id in serde.decode("json", fs.readFile(`assets/source/ui/{kit}/roblox-ids.json`)) do
 		uploaded[id] = true
 	end
 end
 for name, id in Theme.Icon do
 	assert(uploaded[id], `Theme.Icon.{name} {id} is not an uploaded house image`)
+end
+for name, art in Theme.Art do
+	assert(uploaded[art.Image], `Theme.Art.{name} {art.Image} is not an uploaded house image`)
 end
 
 -- Geometry on the device matrix (qa/devices.json): safe-area size and full screen in rendered px.
@@ -71,7 +82,9 @@ local devices = {
 }
 local KEYS = #client.HudKeys
 for _, device in devices do
-	local fit = Layout.Fit(device.area, device.screen, device.touch)
+	-- Roblox's bar over the area is 58 px tall (34 on an iPad).
+	local bar = if device.touch and device.area.Y > 600 then 34 else 58
+	local fit = Layout.Fit(device.area, device.screen, device.touch, 0, bar)
 	assert(fit.S >= Theme.Scale.Range.X and fit.S <= Theme.Scale.Range.Y)
 	local keys, key = Layout.Keys(fit, KEYS)
 	assert(#keys == KEYS, `{device.name} lost keys`)
@@ -106,37 +119,17 @@ for _, device in devices do
 		end
 	end
 	local pill = Vector2.new(Theme.Size.DisplayWidth, Theme.Size.Display)
-	local top = Layout.Top(fit, pill, keys, key)
-	assert(
-		top.X - Theme.Size.DisplayOut >= 0 and top.X + pill.X <= fit.Area.X,
-		`{device.name} counter leaves the area`
-	)
+	local top = Layout.Top(fit, pill)
+	assert(top.X >= 0 and top.X + pill.X <= fit.Area.X, `{device.name} counter leaves the area`)
 	for index, at in keys do
 		assert(not Layout.Overlaps(top, pill, at, key), `{device.name} counter overlaps key {index}`)
 	end
-	assert(math.abs(top.X + pill.X / 2 - fit.Area.X / 2) <= 1, `{device.name} counter off the top centre`)
+	assert(top.Y * fit.S >= -bar, `{device.name} counter over the screen's top edge`)
+	assert(top.X > fit.Area.X * 0.6, `{device.name} counter in the notifications' way`)
 	if device.touch then
 		assert(
 			not Layout.Overlaps(top, pill, thumbAt, thumbSize),
 			`{device.name} counter under the thumbstick`
-		)
-	end
-	local panelAt, panelSize = Layout.Panel(fit)
-	assert(
-		panelAt.X >= Theme.Menu.Side and panelAt.X + panelSize.X <= fit.Area.X - Theme.Menu.Side,
-		`{device.name} panel width`
-	)
-	assert(
-		panelSize.X <= Theme.Menu.Width and panelAt.Y + panelSize.Y <= fit.Area.Y,
-		`{device.name} panel size`
-	)
-	if fit.Phone then
-		assert(panelAt.Y == 0 and panelSize.Y == fit.Area.Y, `{device.name} phone panel is not full height`)
-	end
-	if device.touch then
-		assert(
-			not Layout.Overlaps(panelAt, panelSize, jumpAt, fit.Jump),
-			`{device.name} panel over the Jump button`
 		)
 	end
 end
@@ -156,6 +149,73 @@ assert(Layout.JumpPx(Vector2.new(844, 390), true) == Theme.Touch.Jump.Small)
 assert(Layout.JumpPx(Vector2.new(1024, 768), true) == Theme.Touch.Jump.Large)
 assert(Layout.JumpPx(Vector2.new(1024, 768), false) == Vector2.zero)
 
+-- An open menu on the four devices: nothing leaves the area, overlaps or falls under a readable, tappable size, whatever
+-- the number of cards and rows, and what fits no page is on the next one.
+local function within(rect, area, label)
+	assert(
+		rect.At.X >= 0
+			and rect.At.Y >= 0
+			and rect.At.X + rect.Size.X <= area.X + 1e-3
+			and rect.At.Y + rect.Size.Y <= area.Y + 1e-3,
+		`{label} leaves the menu`
+	)
+end
+for name, device in Client.Devices do
+	local fit = Layout.Fit(device.menu, device.screen, name ~= "pc", 108)
+	do
+		local window = Layout.Window(fit, true)
+		for part, rect in window do
+			within(rect, fit.Area, `{name} {part}`)
+		end
+		assert(window.Band.At.X >= fit.Core, `{name}: the title is under Roblox's buttons`)
+		assert(window.Rail.At.X + window.Rail.Size.X <= window.Body.At.X, `{name}: tabs over the body`)
+		assert(window.Body.At.Y + window.Body.Size.Y <= window.Foot.At.Y, `{name}: body over the footer`)
+		-- Four tabs, the most a menu has, stand in the rail.
+		assert(4 * Theme.Size.Tap + 3 * Theme.Menu.Gap <= window.Rail.Size.Y, `{name}: tabs leave the rail`)
+		local area = window.Body.Size
+		for count = 1, 60 do
+			for _, kind in { "Card", "Small", "Whole" } do
+				local across, down, size = Layout.Grid(area, count, kind)
+				local least = Theme.Menu[kind]
+				assert(size.X >= least.X and size.Y >= least.Y, `{name}: {count} cards of {size}`)
+				local gap = Theme.Menu.Gap
+				within({
+					At = Vector2.zero,
+					Size = Vector2.new(across * (size.X + gap) - gap, down * (size.Y + gap) - gap),
+				}, area, `{name}: {count} cards`)
+			end
+			for _, dense in { false, true } do
+				local fits, height = Layout.Stack(area.Y, count, dense)
+				local shown = math.min(fits, count)
+				assert(height * fit.S >= 44, `{name}: rows of {height}`)
+				assert(
+					shown * (height + Theme.Menu.Gap) - Theme.Menu.Gap <= area.Y,
+					`{name}: rows leave the body`
+				)
+			end
+		end
+	end
+	-- One big card beside the others: everything inside the body, nothing over anything.
+	local area = Layout.Window(fit, true).Body.Size
+	for count, hero in { [3] = 3, [4] = 1, [7] = 7 } do
+		local most, rects = Layout.Cards(area, count, if count == 7 then "Whole" else "Card", hero)
+		assert(most >= count and #rects == count, `{name}: {count} cards do not fit one page`)
+		for index, rect in rects do
+			within(rect, area, `{name}: card {index} of {count}`)
+			assert(
+				index == hero or rect.Size.X < rects[hero].Size.X,
+				`{name}: the big card is not the biggest`
+			)
+			for other = index + 1, count do
+				assert(
+					not Layout.Overlaps(rect.At, rect.Size, rects[other].At, rects[other].Size),
+					`{name}: cards {index} and {other} overlap`
+				)
+			end
+		end
+	end
+end
+
 -- Components in detached instances: names, Theme fonts and sizes, tap-size hit boxes, Kit tags.
 local clicks = 0
 local props = {
@@ -163,8 +223,7 @@ local props = {
 	Size = "Key",
 	Icon = "Shop",
 	Text = "Shop",
-	Variant = "Gold",
-	Badge = "SALE" :: string?,
+	Badge = true,
 	Enabled = true,
 	OnClick = function()
 		clicks += 1
@@ -173,34 +232,34 @@ local props = {
 local key = UI.Button.new(props)
 assert(key.Instance.Name == "ShopButton" and key.Instance:IsA("GuiButton"))
 assert(key.Instance.Size == UDim2.fromOffset(Theme.Size.Key.X, Theme.Size.Key.Y))
-assert(key.Instance:FindFirstChild("Badge", true).Visible, "SALE badge hidden")
-assert(key.Instance:FindFirstChild("Label", true).Text == "Shop")
+assert(key.Instance:FindFirstChild("Badge", true).Visible, "news dot hidden")
+assert(key.Instance:FindFirstChild("Label", true).Text == "SHOP")
 Client.Audit(key.Instance, Theme)
 client.Handlers[key.Instance].Activated()
 assert(clicks == 1, "click not delivered")
-props.Badge, props.Enabled = nil, false
+props.Badge, props.Enabled = false, false
 key:Update(props)
-assert(not key.Instance:FindFirstChild("Badge", true).Visible, "badge not cleared")
+assert(not key.Instance:FindFirstChild("Badge", true).Visible, "news dot not cleared")
 client.Handlers[key.Instance].Activated()
 assert(clicks == 1, "a disabled key still clicks")
 -- A press scales the drawn key, never the hit box, and repaints its face darker.
-local face = key.Instance:FindFirstChild("Face", true):FindFirstChildWhichIsA("UIGradient")
+local face = key.Instance:FindFirstChild("Plate", true)
 props.Enabled = true
 key:Update(props)
-local idle = face.Color
+local idle = face.ImageColor3
 client.Handlers[key.Instance].MouseButton1Down()
-assert(face.Color ~= idle, "a press does not darken the face")
+assert(face.ImageColor3 ~= idle, "a press does not darken the face")
 assert(math.abs(key.Instance.Body.PressScale.Scale - Theme.Look.PressScale) < 1e-6)
 client.Handlers[key.Instance].MouseButton1Up()
-assert(face.Color == idle and key.Instance.Body.PressScale.Scale == 1)
+assert(face.ImageColor3 == idle and key.Instance.Body.PressScale.Scale == 1)
 key:Destroy()
 
 local close = UI.Button.new({ Size = "Close", OnClick = function() end })
 assert(close.Instance.Size == UDim2.fromOffset(Theme.Size.Tap, Theme.Size.Tap), "close hit box under a tap")
 close:Destroy()
-for _, size in { "M", "L" } do
+for _, size in { "S", "M", "L", "Tab" } do
 	local extent = client.Load("src/client/UI/Components/Button").Extent(size)
-	assert(extent.Y >= Theme.Size.Tap, `{size} button under a tap`)
+	assert(extent.X >= Theme.Size.Tap and extent.Y >= Theme.Size.Tap, `{size} button under a tap`)
 end
 
 local cash = UI.Display.new({ Name = "Cash", Icon = "Coin", Text = "..." })
@@ -225,34 +284,92 @@ assert(gift.Instance.Position == UDim2.fromOffset(expected.X, expected.Y), "Dock
 dock:Destroy()
 root:Destroy()
 
--- The menu shell: rows and tabs in, kit drawing out; a missing colour is refused (tests/menus.luau builds real ones).
-local closed = false
+-- The menu shell on a phone: cards to pick from, one main action, pages instead of scrolling (tests/menus.luau builds
+-- the real menus).
+local phone = Client.Devices.phone
+client.MenuFit = Layout.Fit(phone.menu, phone.screen, true, 108)
+local closed, acted = false, nil
 local shell = UI.Shell.new({
-	Name = "Settings",
-	Title = "Settings",
-	Icon = "Settings",
-	Colour = "Blue",
+	Name = "Shop",
+	Title = "Shop",
 	OnClose = function()
 		closed = true
 	end,
 })
+local cards = {}
+for index = 1, 6 do
+	cards[index] = {
+		Name = `Item{index}`,
+		Icon = "Star",
+		Title = `Item {index}`,
+		Price = tostring(index),
+		Was = "9",
+		Tag = "-30%",
+		Selected = index == 2,
+		About = `Item {index}`,
+		Note = "Rare",
+		Action = {
+			Name = "Buy",
+			Text = "Buy",
+			OnClick = function()
+				acted = index
+			end,
+		},
+	}
+end
 shell:Render({
-	Rows = { { Name = "Music", Title = "Music", Text = "On", Icon = "Star" } },
-	Tabs = {},
-	OnTab = function() end,
+	Cards = cards,
+	Wallet = "26",
+	Tabs = { { Name = "Items", Icon = "Hat" }, { Name = "Coins", Badge = true } },
+	Tab = "Items",
 })
 local modal = shell.Gui
 assert(modal.DisplayOrder == Theme.Layer.Modal and not modal.Enabled)
+assert(modal.ScreenInsets == roblox.Enum.ScreenInsets.DeviceSafeInsets, "the menu leaves the top bar empty")
 shell:Open()
 assert(modal.Enabled)
 Client.Audit(modal, Theme)
-client.Tap(modal:FindFirstChild("Close", true))
+local function part(name)
+	return modal:FindFirstChild(name, true)
+end
+assert(part("Balance").Text == "26" and part("Count").Text == "1 / 2", "four cards a page on a phone")
+assert(part("Item4") and not part("Item5"), "the first page")
+assert(part("Tab_Items") and part("Tab_Coins"):FindFirstChild("Badge", true).Visible, "the tabs")
+assert(
+	part("About").Text == "ITEM 2"
+		and part("Item2"):FindFirstChild("Frame", true).Image == Theme.Art.FrameOn.Image,
+	"put forward"
+)
+client.Tap(part("Item3"))
+assert(
+	part("About").Text == "ITEM 3"
+		and part("Item2"):FindFirstChild("Frame", true).Image == Theme.Art.Frame.Image,
+	"select"
+)
+client.Tap(part("Buy"))
+assert(acted == 3, "the main action is not the selected card's")
+client.Tap(part("Next"))
+assert(part("Item5") and not part("Item4") and part("About").Text == "ITEM 5", "the next page")
+assert(not part("Next").Active and part("Previous").Active, "no page after the last")
+for _, object in modal:GetDescendants() do
+	assert(not object:IsA("ScrollingFrame"), "a menu never scrolls")
+end
+-- Rows: same names keep their instances; too many turn into pages.
+local rows = {}
+for index = 1, 9 do
+	rows[index] = { Name = `Row{index}`, Title = `Row {index}`, Progress = { Share = 0.5, Text = "1 / 2" } }
+end
+shell:Render({ Rows = rows })
+assert(not part("Item5") and part("Row1") and not part("Row9") and part("Pager").Visible, "rows in pages")
+local kept = part("Row1")
+shell:Render({ Rows = { rows[1] } })
+assert(part("Row1") == kept and not part("Row2") and not part("Pager").Visible, "rows not matched by name")
+Client.Audit(modal, Theme)
+client.Tap(part("Close"))
 assert(closed, "close key does not close")
-assert(modal:FindFirstChild("Body", true):FindFirstChild("Music"), "row not in the body")
 shell:Destroy()
-assert(not pcall(UI.Shell.new, { Name = "X", Title = "x", Colour = "Grey", OnClose = function() end }))
 
 print(
-	"PASS ui-kit: Theme floors and icons, HUD/menu geometry on 7 profiles, Button/Display/Dock/Row/Shell built and audited"
+	"PASS ui-kit: Theme floors and icons, HUD geometry on 7 profiles, menu geometry on 4 devices, Button/Card/Display/Dock/Row/Shell built and audited"
 )
 return true

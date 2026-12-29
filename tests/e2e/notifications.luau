@@ -3,7 +3,7 @@
 --@ devices all
 -- Toasts (Screens/Notifications.luau on the kit's Toasts stack, docs/features/leaderboard-and-notifications.md) on
 -- every device profile: three `/notify` toasts (the Studio chat command, sent through the real NotificationService
--- and Notify packet) stack small at the top, centred under the coin counter (under the tutorial card while it
+-- and Notify packet) stack small at the very top, centred (under the tutorial card while it
 -- shows), inside the safe area, never under the real TouchGui Jump button or thumbstick pad, the Hud keys or the
 -- coin counter, with readable text; as many as the kit's Layout.Toasts capacity says, up to three.
 -- Toasts last 3 s: the checks and the capture run right after the last one shows. Not yet run live: the chat
@@ -54,7 +54,7 @@ do
 		H.waitFor(`toast {index} shown`, 10, function()
 			for _, toast in toasts() do
 				local label = toast:FindFirstChild("Label", true)
-				if label and label.Text == text then
+				if label and label.Text == string.upper(text) then
 					return true
 				end
 			end

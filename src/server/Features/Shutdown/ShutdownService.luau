@@ -39,7 +39,7 @@ local function onClose()
 	end
 	for _, player in players do
 		-- Packets directly: NotificationService may already be destroyed during close.
-		Packets.Notify:FireClient(player, MESSAGE)
+		Packets.Notify:FireClient(player, MESSAGE, "Info")
 	end
 	local options = Instance.new("TeleportOptions")
 	options.ShouldReserveServer = true
@@ -72,7 +72,7 @@ function ShutdownService.Start(_self: any)
 		-- Delayed: at PlayerAdded the client screens do not exist yet and the toast would be lost.
 		task.delay(3, function()
 			if player.Parent == Players then
-				Packets.Notify:FireClient(player, MESSAGE)
+				Packets.Notify:FireClient(player, MESSAGE, "Info")
 			end
 		end)
 		task.delay(HOLD_SECONDS, function()

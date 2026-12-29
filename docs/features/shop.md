@@ -10,20 +10,18 @@ which can be removed alone.
 
 ## Screen
 
-The Shop menu's body is two pages of rows, `src/client/Features/Shop/Page.luau` then
-`src/client/Features/Robux/Page.luau`: a header row per section, then one row per offer with one trailing key:
+The Shop menu has three tabs of cards: `Items` (`src/client/Features/Shop/Page.luau`), `Coins` and `Passes`
+(`src/client/Features/Robux/Page.luau`). Selecting a card shows its name and its one key in the footer:
 
-| Section (Row name) | Rows | Key |
+| Tab | Cards | Key |
 | --- | --- | --- |
-| `DealSection` (only while an item is on deal) | `Deal`: today's item at `-DealDiscount`, with the real time left in the UTC day | as an item |
-| `ItemsSection` | `Item_<Id>` per `Features/Inventory/Catalog` item (`Random` items hidden unless `ComplianceService` allows them) | coin price (Gold), `Need N` (Danger, notifies), `Owned` (disabled) |
-| `ProductsSection` | `Product_<Name>` per `Monetization.CoinPacks` developer product, badge and bonus as its line | Robux price (Primary), `Soon` |
-| `PassesSection` | `Pass_<Name>` per `Monetization.GamePasses`, its description as its line | Robux price, `Soon`, `Owned` (disabled) |
+| `Items` | today's deal first (`-DealDiscount`, the old price struck out, the real time left in the UTC day), then one per `Features/Inventory/Catalog` item (`Random` items hidden unless `ComplianceService` allows them) | Buy with its coin price, `Owned` |
+| `Coins` | one per `Monetization.CoinPacks` developer product | Robux price, `Soon` |
+| `Passes` | one per `Monetization.GamePasses`, its description in the footer | Robux price, `Soon`, `Owned` |
 
 - Robux prices come from `MarketplaceService:GetProductInfoAsync` on the client (the player's localized price),
   never from config. A placeholder id (0) or a price Roblox did not return shows `Soon` and only notifies.
 - Copy stays calm (no urgency, no fake timers): the deal countdown is the real UTC day boundary.
-- Sections share one scrolling body on purpose. Give a page a `Tab` to split the menu into tabs.
 
 ## Server
 

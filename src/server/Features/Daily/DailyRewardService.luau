@@ -30,7 +30,7 @@ function DailyRewardService.Claim(_self: any, player: Player): (boolean, number)
 		return false, 0
 	end
 	dataService:Set(player, { "Daily" }, { LastClaimDay = DailyReward.Today(os.time()), Streak = streak })
-	services.NotificationService:Send(player, `Day {streak} reward: +{reward} coins`)
+	services.NotificationService:Send(player, `Day {streak} reward: +{reward} coins`, "Reward")
 	services.TelemetryService:Economy(
 		player,
 		"Source",

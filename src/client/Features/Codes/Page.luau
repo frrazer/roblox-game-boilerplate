@@ -11,8 +11,12 @@ return function(context: Types.Context): Types.Page
 		Name = "Codes",
 		Menu = "Rewards",
 		Tab = "Codes",
+		Icon = "Code",
 		Order = 4,
-		Render = function(): { UI.RowProps }
+		Status = function(): UI.Status
+			return { Icon = "Code", Text = "Got a code?", Note = "Type it above for free coins" }
+		end,
+		Rows = function(): { UI.RowProps }
 			return {
 				{
 					Name = "Code",
@@ -22,7 +26,6 @@ return function(context: Types.Context): Types.Page
 					Action = {
 						Name = "Redeem",
 						Text = "Redeem",
-						Variant = "Primary",
 						OnClick = function(code: string)
 							context.Request(function()
 								return Packets.RedeemCode:Fire(code)

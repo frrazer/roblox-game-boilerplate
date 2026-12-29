@@ -11,14 +11,12 @@ do
 	H.ready()
 	H.closeMenus()
 	local panel = H.checkMenu(H.openMenu("Rewards", "Quests"))
-	local reset = H.check(panel:FindFirstChild("Reset", true), "the reset countdown row is missing")
-	local countdown = reset:FindFirstChild("Text").Text
+	local countdown = H.check(panel:FindFirstChild("Note", true), "the reset countdown is missing").Text
 	H.check(string.match(countdown, "^%d+:%d%d:%d%d$"), `reset countdown reads "{countdown}"`)
 	local rows = {}
 	for _, quest in H.feature("Quests", "Config").Daily do
-		local row = H.check(panel:FindFirstChild(`Quest{quest.Id}`, true), `quest row {quest.Id} missing`)
-		H.check(row:FindFirstChild("Claim", true), `quest {quest.Id} has no Claim key`)
-		rows[quest.Id] = row:FindFirstChild("Text").Text
+		local row = H.check(H.item(panel, `Quest{quest.Id}`), `quest row {quest.Id} missing`)
+		rows[quest.Id] = row:FindFirstChild("Progress", true).Label.Text
 	end
 	return { device = H.device and H.device.name, countdown = countdown, rows = rows }
 end
@@ -28,14 +26,15 @@ do
 	local gui = H.player().PlayerGui
 	local menu = gui.Rewards
 	local function questKey()
-		local key = menu:FindFirstChild("QuestDaily", true):FindFirstChild("Claim", true)
-		return key, key:FindFirstChild("Label", true).Text
+		local row = H.item(menu, "QuestDaily")
+		local value = row:FindFirstChild("Value", true)
+		return row:FindFirstChild("Claim", true), if H.shown(value) then value.Text else nil
 	end
 	local key, word = questKey()
-	if word == "Done" then
+	if word == "DONE" then
 		return "the Daily quest was already claimed today (saved data)"
 	end
-	if not key.Active then
+	if not key then
 		-- Complete it: claim the daily reward on its tab.
 		H.openTab(menu, "Daily")
 		H.tap(
@@ -47,15 +46,15 @@ do
 		H.openTab(menu, "Quests")
 		key = H.waitFor("Daily quest claimable", 10, function()
 			local ready = questKey()
-			return ready.Active and ready
+			return ready
 		end)
 	end
 	local cash = gui.Hud:FindFirstChild("Cash", true)
 	local before = tonumber(cash.Text) or 0
 	H.tap(key)
-	H.waitFor("Daily quest key turns to Done", 10, function()
+	H.waitFor("the Daily quest reads Done", 10, function()
 		local done, text = questKey()
-		return text == "Done" and not done.Active
+		return text == "DONE" and done == nil
 	end)
 	local after = H.waitFor("coin counter rises", 10, function()
 		local value = tonumber(cash.Text)

@@ -2,8 +2,8 @@
 --@ fresh
 --@ devices all
 -- The phone-first HUD (Screens/Hud.luau, docs/design-system.md "The main menu") on every device profile: the coin
--- counter and the named keys (the tutorial arrow and the other scenarios find them by name) in Dock order down the
--- right edge, each a thumb target inside the safe area and clear of the touch controls, the Shop key's SALE badge,
+-- counter (top right, level with Roblox's own buttons) and the named keys (the tutorial arrow and the other scenarios find them by name) in Dock order down the
+-- right edge, each a thumb target inside the safe area and clear of the touch controls, the Shop key's news dot,
 -- then a clean capture with no menu open (the Rewards menu opens by itself on boot and is closed like a player would).
 -- Not yet run live.
 --@ step Client hud keys
@@ -57,16 +57,14 @@ do
 	end
 	local shopKey = hud:FindFirstChild("ShopButton", true)
 	if shopKey then
-		local sale = false
-		for _, label in shopKey:GetDescendants() do
-			if label:IsA("TextLabel") and label.Text == "SALE" and H.shown(label) then
-				sale = true
-			end
-		end
-		H.check(sale, "Shop key has no SALE badge before the shop is opened")
+		local dot = shopKey:FindFirstChild("Badge", true)
+		H.check(dot and H.shown(dot), "Shop key has no news dot before the shop is opened")
 	end
 	local cash = H.check(hud:FindFirstChild("CashDisplay", true), "coin counter missing")
-	H.check(H.shown(cash) and H.inside(cash, hud), "coin counter not shown inside the safe area")
+	H.check(
+		H.shown(cash) and H.inside(cash, gui.Notifications),
+		"coin counter not shown inside the safe area"
+	)
 	for _, control in controls do
 		H.check(not H.overlaps(cash, control), `coin counter under the touch {control.Name}`)
 	end

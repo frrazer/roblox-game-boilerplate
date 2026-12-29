@@ -38,14 +38,19 @@ local function modifier<T>(class: string, parent: Instance, kit: string, name: s
 	return object
 end
 
--- A kit screen: inside the device safe area (never under the notch or the Roblox top bar) on a Theme.Layer, with
+-- A kit screen: inside the device safe area (never under the notch) on a Theme.Layer, and clear of the Roblox top bar
+-- unless it is over the HUD: a menu's header and the notifications sit level with Roblox's own buttons, and a menu's colours reach the screen edges. With
 -- one full-size root Frame that carries the kit scale. The caller parents it.
 function Primitives.Screen(name: string, layer: number): (ScreenGui, Frame, UIScale)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	local modal = layer == Theme.Layer.Modal
+	gui.ScreenInsets = if layer > Theme.Layer.Hud
+		then Enum.ScreenInsets.DeviceSafeInsets
+		else Enum.ScreenInsets.CoreUISafeInsets
+	gui.ClipToDeviceSafeArea = not modal
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = layer
 	gui:SetAttribute("Kit", "Screen")
@@ -78,12 +83,6 @@ function Primitives.Hit(kit: string): ImageButton
 	return button
 end
 
-function Primitives.Corner(parent: GuiObject, radius: number): UICorner
-	local corner: UICorner = modifier("UICorner", parent, "Corner")
-	corner.CornerRadius = UDim.new(0, radius)
-	return corner
-end
-
 function Primitives.Round(parent: GuiObject): UICorner
 	local corner: UICorner = modifier("UICorner", parent, "Corner")
 	corner.CornerRadius = UDim.new(0.5, 0)
@@ -92,21 +91,6 @@ end
 
 function Primitives.Scale(parent: GuiObject, name: string): UIScale
 	return modifier("UIScale", parent, "Scale", name)
-end
-
-function Primitives.Pad(
-	parent: GuiObject,
-	top: number,
-	right: number,
-	bottom: number,
-	left: number
-): UIPadding
-	local pad: UIPadding = modifier("UIPadding", parent, "Pad")
-	pad.PaddingTop = UDim.new(0, top)
-	pad.PaddingRight = UDim.new(0, right)
-	pad.PaddingBottom = UDim.new(0, bottom)
-	pad.PaddingLeft = UDim.new(0, left)
-	return pad
 end
 
 -- A list layout in LayoutOrder.
@@ -118,21 +102,68 @@ function Primitives.List(parent: GuiObject, vertical: boolean, gap: number): UIL
 	return list
 end
 
--- Text in a Theme role, coloured for the plate it sits on (a cocoa stroke on colour keys).
+-- What each label says as the game wrote it: said again when the player's language arrives (Speak).
+local said: { [TextLabel]: string } = setmetatable({}, { __mode = "k" }) :: any
+local speak: (string) -> string = string.upper
+
+-- How `text` reads on screen now: in the player's language, in capitals.
+function Primitives.Spoken(text: string): string
+	return speak(text)
+end
+
+-- About how wide `text` reads at a text size, before it is on screen.
+function Primitives.Wide(text: string, size: number): number
+	return (utf8.len(speak(text)) or 0) * Theme.Size.Letter * size / Theme.Text.Small
+end
+
+-- THE way to set a label's words. The font has capitals only.
+function Primitives.Say(label: TextLabel, text: string)
+	said[label] = text
+	label.Text = speak(text)
+end
+
+-- How words are shown: translated and in capitals (UIController). Changes those on screen.
+function Primitives.Speak(how: (string) -> string)
+	speak = how
+	for label, text in said do
+		label.Text = speak(text)
+	end
+end
+
+-- Sizes a label's words, with their outline, shadow and place in the line.
+function Primitives.Size(label: TextLabel, size: number)
+	local look, parts = Theme.Look, label :: any
+	label.TextSize = size
+	parts.TextLine.Thickness = size * look.TextLine
+	parts.TextPad.PaddingTop = UDim.new(0, size * look.TextNudge)
+	local shadow = label:FindFirstChild("TextShadow") :: any
+	if shadow then
+		shadow.Offset = UDim2.fromOffset(0, size * look.TextDrop)
+	end
+end
+
+-- Text in a Theme role, coloured for the plate it sits on and outlined.
 function Primitives.Label(role: Types.TextRole, plate: Types.Plate, kit: string): TextLabel
 	local label: TextLabel = gui("TextLabel", kit)
 	label.FontFace = if role == "Title" then Theme.Font.Display else Theme.Font.Body
-	label.TextSize = Theme.Text[role]
 	label.TextScaled = false
 	label.TextWrapped = false
 	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.AutoLocalize = false
 	label.Text = ""
-	local stroke: UIStroke = modifier("UIStroke", label, kit, "TextStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	local stroke: UIStroke = modifier("UIStroke", label, kit, "TextLine")
 	stroke.Color = Theme.Colour.Ink
-	stroke.Thickness = if role == "Title" then Theme.TextStroke.Title else Theme.TextStroke.Body
-	Primitives.Tint(label, plate)
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	pcall(function() -- the class is not in the headless tests
+		local made: any = modifier("UIShadow", label, kit, "TextShadow")
+		made.Mode = (Enum :: any).ApplyShadowMode.Text
+		made.BlurRadius = UDim.new(0, 0)
+		made.Color = Theme.Colour.Ink
+		made.Transparency = 0
+	end)
+	modifier("UIPadding", label, kit, "TextPad")
+	Primitives.Size(label, Theme.Text[role])
+	label.TextColor3 = plate.Text
 	return label
 end
 
@@ -142,29 +173,25 @@ function Primitives.Input(plate: Types.Plate, kit: string): TextBox
 	box.FontFace = Theme.Font.Body
 	box.TextSize = Theme.Text.Body
 	box.TextColor3 = plate.Text
-	box.PlaceholderColor3 = Theme.Plates.Disabled.Text
+	box.PlaceholderColor3 = Theme.Colour.Muted
+	box.TextXAlignment = Enum.TextXAlignment.Left
 	box.TextTruncate = Enum.TextTruncate.AtEnd
 	box.ClearTextOnFocus = true
 	box.Text = ""
 	return box
 end
 
--- Recolours a label for a plate.
-function Primitives.Tint(label: TextLabel, plate: Types.Plate)
-	label.TextColor3 = plate.Text
-	local stroke = label:FindFirstChild("TextStroke")
-	if stroke and stroke:IsA("UIStroke") then
-		stroke.Enabled = plate.Stroke
-	end
-end
-
+-- A Theme.Icon name, or an image id from a feature's own data (a catalog item's Icon).
 function Primitives.IconId(name: string): string
 	local id = (Theme.Icon :: any)[name]
+	if not id and string.find(name, "rbxasset", 1, true) == 1 then
+		return name
+	end
 	assert(type(id) == "string", `unknown icon {name}`)
 	return id
 end
 
--- A Theme.Icon, square, fitted.
+-- An icon, square, fitted.
 function Primitives.Icon(name: string, size: number, kit: string): ImageLabel
 	local image: ImageLabel = gui("ImageLabel", kit)
 	image.Name = "Icon"
@@ -174,94 +201,140 @@ function Primitives.Icon(name: string, size: number, kit: string): ImageLabel
 	return image
 end
 
-function Primitives.SetIcon(image: ImageLabel, name: string)
-	image.Image = Primitives.IconId(name)
+-- A leaning plate is three pieces of its image, each as tall as the plate: the ends keep their width, so the lean stays
+-- straight at any size (a nine-slice would break it).
+local PIECES = { "Middle", "Left", "Right" }
+local function lean(image: ImageLabel, art: Types.Art, width: number)
+	local slice = art.Slice :: Rect
+	local scale, high = Theme.Look.Slice, slice.Max.Y
+	local left, right = slice.Min.X, width - slice.Max.X
+	-- Where each piece starts and how wide it is in the image; the middle reaches a hair under both ends.
+	local from = { Left = 0, Middle = left, Right = slice.Max.X }
+	local wide = { Left = left, Middle = slice.Max.X - left, Right = right }
+	for order, name in PIECES do
+		local piece = image:FindFirstChild(name) :: ImageLabel?
+		if not piece then
+			local made: ImageLabel = gui("ImageLabel", image:GetAttribute("Kit") :: string)
+			made.Name = name
+			made.ZIndex = if order == 1 then -1 else 0
+			made.ScaleType = Enum.ScaleType.Stretch
+			made.Parent = image
+			piece = made
+		end
+		local shown = piece :: ImageLabel
+		shown.Image = art.Image
+		shown.ImageRectOffset = Vector2.new(from[name], 0)
+		shown.ImageRectSize = Vector2.new(wide[name], high)
+	end
+	local parts = image :: any
+	parts.Left.Size = UDim2.new(0, left * scale, 1, 0)
+	parts.Right.AnchorPoint = Vector2.new(1, 0)
+	parts.Right.Position = UDim2.fromScale(1, 0)
+	parts.Right.Size = UDim2.new(0, right * scale, 1, 0)
+	parts.Middle.Position = UDim2.fromOffset(left * scale - 0.5, 0)
+	parts.Middle.Size = UDim2.new(1, -(left + right) * scale + 1, 1, 0)
 end
 
--- A vertical scrolling body that grows its canvas with its list.
-function Primitives.Scroll(kit: string): ScrollingFrame
-	local scroll: ScrollingFrame = gui("ScrollingFrame", kit)
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new()
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ScrollBarThickness = Theme.Menu.Scrollbar
-	scroll.ScrollBarImageColor3 = Theme.Colour.Ink
-	scroll.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
-	return scroll
-end
-
--- THE plate: a cocoa outline, a lip, a top-lit face, and on keycaps a gloss band and a streak. Every layer is
--- sized in scale plus offset, so the plate follows whatever size the caller gives the returned surface.
--- shape: "Pill" (round ends), "Round" (a circle) or nil (Theme.Look.Radius, or `radius`).
-export type Plate = {
-	Surface: Frame,
-	Lip: Frame,
-	Face: Frame,
-	Gradient: UIGradient,
-	Gloss: Frame,
-	Streak: Frame,
-}
-local function corner(parent: GuiObject, shape: string?, radius: number)
-	if shape then
-		Primitives.Round(parent)
-	else
-		Primitives.Corner(parent, math.max(0, radius))
+-- Tints painted art, pieces included.
+function Primitives.Tint(image: ImageLabel, colour: Color3)
+	image.ImageColor3 = colour
+	for _, name in PIECES do
+		local piece = image:FindFirstChild(name)
+		if piece then
+			(piece :: ImageLabel).ImageColor3 = colour
+		end
 	end
 end
-function Primitives.Plate(kit: string, shape: string?, radius: number?, line: number?, depth: number?): Plate
-	local look = Theme.Look
-	local width = line or look.Line
-	local sink = depth or 0
-	local r = radius or look.Radius
-	local surface: Frame = gui("Frame", kit)
+
+-- Painted art (Theme.Art) filling its frame: a leaning plate, a nine-slice, or cropped to the frame.
+function Primitives.Dress(image: ImageLabel, art: Types.Art)
+	if art.Width then
+		lean(image, art, art.Width)
+		return
+	end
+	image.Image = art.Image
+	if art.Slice then
+		image.ScaleType = Enum.ScaleType.Slice
+		image.SliceCenter = art.Slice
+		image.SliceScale = Theme.Look.Slice
+	else
+		image.ScaleType = Enum.ScaleType.Crop
+	end
+end
+
+function Primitives.Art(art: Types.Art, kit: string): ImageLabel
+	local image: ImageLabel = gui("ImageLabel", kit)
+	image.Size = UDim2.fromScale(1, 1)
+	Primitives.Dress(image, art)
+	return image
+end
+
+-- An icon that casts a shadow, in a square or any frame it fits in: move and size the frame, change it with Set.
+export type Lifted = { Frame: Frame, Icon: ImageLabel, Set: (name: string, tint: Color3?) -> () }
+function Primitives.Lifted(kit: string): Lifted
+	local frame: Frame = gui("Frame", kit)
+	frame.Name = "Art"
+	local shadow = Primitives.Icon("Star", 0, kit)
+	shadow.Name = "Shadow"
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.Position = UDim2.fromOffset(0, Theme.Look.ShadowDrop)
+	shadow.ImageColor3 = Theme.Colour.Ink
+	shadow.ImageTransparency = Theme.Look.Shadow
+	shadow.Parent = frame
+	local icon = Primitives.Icon("Star", 0, kit)
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.ZIndex = Theme.ZIndex.Content
+	icon.Parent = frame
+	return {
+		Frame = frame,
+		Icon = icon,
+		Set = function(name: string, tint: Color3?)
+			local id = Primitives.IconId(name)
+			icon.Image, shadow.Image = id, id
+			icon.ImageColor3 = tint or Theme.Colour.White
+		end,
+	}
+end
+
+-- A 3D model as an icon, seen from the front, slightly above and to the side. Takes the model over.
+function Primitives.Portrait(model: Model, kit: string): ViewportFrame
+	local view: ViewportFrame = gui("ViewportFrame", kit)
+	view.Name = "Portrait"
+	view.Ambient = Theme.Colour.White
+	view.LightColor = Theme.Colour.White
+	view.LightDirection = Vector3.new(1, -1, 1)
+	local frame, size = model:GetBoundingBox()
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 20
+	-- Far enough for the whole diagonal, whatever way the model is turned.
+	local distance = size.Magnitude / 2 / math.sin(math.rad(camera.FieldOfView / 2))
+	camera.CFrame =
+		CFrame.lookAt(frame.Position + Vector3.new(-0.45, 0.25, -1).Unit * distance, frame.Position)
+	camera.Parent = view
+	model.Parent = view
+	view.CurrentCamera = camera
+	return view
+end
+
+-- THE plate: one painted face (Theme.Plates). Everything drawn on it goes in Face, the plate less its lip, so it stays
+-- centred on what the eye takes for the key.
+function Primitives.Plate(kit: string, colours: Types.Plate): Types.Plated
+	local surface = Primitives.Art(colours.Art, kit)
 	surface.Name = "Plate"
-	surface.BackgroundTransparency = 0
-	corner(surface, shape, r)
-	local lip: Frame = gui("Frame", kit)
-	lip.Name = "Lip"
-	lip.BackgroundTransparency = 0
-	lip.Position = UDim2.fromOffset(width, width)
-	lip.Size = UDim2.new(1, -2 * width, 1, -2 * width)
-	lip.Parent = surface
-	corner(lip, shape, r - width)
+	surface.ZIndex = Theme.ZIndex.Base
 	local face: Frame = gui("Frame", kit)
 	face.Name = "Face"
-	face.BackgroundTransparency = 0
-	face.BackgroundColor3 = Theme.Colour.White
-	face.Size = UDim2.new(1, 0, 1, -sink)
-	face.Parent = lip
-	corner(face, shape, r - width)
-	local gradient: UIGradient = modifier("UIGradient", face, kit)
-	gradient.Rotation = 90 -- top to bottom
-	local gloss = Primitives.Fill(Theme.Colour.White, look.Gloss, kit)
-	gloss.Name = "Gloss"
-	local side = if shape then r // 2 else look.GlossInset
-	gloss.Position = UDim2.fromOffset(side, look.GlossInset)
-	gloss.Size = UDim2.new(1, -2 * side, look.GlossHeight, -look.GlossInset)
-	gloss.Parent = face
-	corner(gloss, shape, r - width - look.GlossInset)
-	local streak = Primitives.Fill(Theme.Colour.White, look.Streak, kit)
-	streak.Name = "Streak"
-	streak.Position = UDim2.fromScale(0.2, 0.12)
-	streak.Size = UDim2.fromScale(0.26, 0.09)
-	streak.Parent = face
-	Primitives.Round(streak)
-	return { Surface = surface, Lip = lip, Face = face, Gradient = gradient, Gloss = gloss, Streak = streak }
+	face.Parent = surface
+	local plate = { Surface = surface, Face = face }
+	Primitives.Paint(plate, colours)
+	return plate
 end
 
--- Paints a plate from Theme.Plates. A pressed face darkens towards its lip; zones (`glossy` false) get no gloss.
-function Primitives.Paint(plate: Plate, colours: Types.Plate, pressed: boolean, glossy: boolean)
-	local shade = Theme.Look.PressShade
-	local face = if pressed then colours.Face:Lerp(colours.Lip, shade) else colours.Face
-	local top = colours.Top or colours.Face
-	if pressed then
-		top = top:Lerp(colours.Lip, shade)
-	end
-	plate.Surface.BackgroundColor3 = colours.Line
-	plate.Lip.BackgroundColor3 = colours.Lip
-	plate.Gradient.Color = ColorSequence.new(top, face)
-	plate.Gloss.Visible = glossy
-	plate.Streak.Visible = glossy
+-- Repaints a plate; a pressed one darkens.
+function Primitives.Paint(plate: Types.Plated, colours: Types.Plate, pressed: boolean?)
+	Primitives.Dress(plate.Surface, colours.Art)
+	Primitives.Tint(plate.Surface, if pressed then Theme.Colour.Pressed else Theme.Colour.White)
+	plate.Face.Size = UDim2.fromScale(1, 1 - colours.Art.Lip)
 end
 
 return Primitives

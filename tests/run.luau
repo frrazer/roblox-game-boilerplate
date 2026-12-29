@@ -82,6 +82,7 @@ assert(
 )
 assert(Locale.Fill("Day {1}: {2} coins", { 3, 15 }) == "Day 3: 15 coins")
 assert(Locale.Fill("Hi {2}", { "a" }) == "Hi {2}")
+assert(Locale.Upper("Équiper: ça, là, cœur ÷ 2 ñ") == "ÉQUIPER: ÇA, LÀ, CŒUR ÷ 2 Ñ")
 
 print("PASS pure rules: player data, rate limiting, debug commands, coin bonus, formatting")
 

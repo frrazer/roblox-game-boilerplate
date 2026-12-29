@@ -1,12 +1,11 @@
 --!strict
 
--- Button: the only tappable control, drawn as THE keycap. Variants are Theme.Variant colours; sizes M and L
--- (an icon and a word on a pill), Key (a HUD key: the icon over its word) and Close (a round red key whose
--- face is Theme.Menu.Close inside a full Theme.Size.Tap hit box). Disabled keeps the shape and greys the face;
--- a corner Badge marks news (SALE, a count). The hit box is never under Theme.Size.Tap.
+-- Button: the only tappable control but the Card. Sizes S (a square sign), M and L (a word, an icon, a price), Tab (a
+-- menu's rail: icon then word, as wide as its place), Key (a HUD key: the icon over its word) and Close. Colours come
+-- from its Theme.Variant; disabled keeps the shape and greys the face; a red dot marks news. The hit box is never
+-- under Theme.Size.Tap.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
-local Badge = require(script.Parent.Badge)
 local Motion = require(script.Parent.Parent.Motion)
 local Primitives = require(script.Parent.Parent.Primitives)
 local Theme = require(script.Parent.Parent.Theme)
@@ -21,21 +20,23 @@ function Button.Extent(size: Types.ButtonSize): Vector2
 		return s.Key
 	elseif size == "Close" then
 		return Vector2.new(s.Tap, s.Tap)
+	elseif size == "Tab" then
+		return Vector2.new(Theme.Menu.Rail, s.Tap)
 	end
-	local height = math.max(s.Button[size], s.Tap)
-	return Vector2.new(s.ButtonWidth[size], height)
+	return Vector2.new(s.Button[size], s.Tap)
 end
 
 local function plateOf(props: Types.ButtonProps): Types.Plate
 	if props.Enabled == false then
 		return Theme.Plates.Disabled
+	elseif props.Size == "Tab" then
+		return if props.Variant == "Selected" then Theme.Plates.TabOn else Theme.Plates.Tab
 	end
-	local fallback = if props.Size == "Key"
-		then "Blue"
-		elseif props.Size == "Close" then "Danger"
+	local fallback = if props.Size == "Close"
+		then "Danger"
+		elseif props.Size == "Key" then "Plain"
 		else "Primary"
-	local name = (Theme.Variant :: any)[props.Variant or fallback]
-	return (Theme.Plates :: any)[name]
+	return (Theme.Plates :: any)[(Theme.Variant :: any)[props.Variant or fallback]]
 end
 
 function Button.new(props: Types.ButtonProps): Types.Button
@@ -43,7 +44,7 @@ function Button.new(props: Types.ButtonProps): Types.Button
 	local current: Types.ButtonProps = table.clone(props)
 	local size: Types.ButtonSize = current.Size or "M"
 	local extent = Button.Extent(size)
-	local s = Theme.Size
+	local s, space = Theme.Size, Theme.Space
 
 	local root = trove:Add(Primitives.Hit("Button")) :: ImageButton
 	root.Name = current.Name or "Button"
@@ -54,83 +55,116 @@ function Button.new(props: Types.ButtonProps): Types.Button
 	body.Name = "Body"
 	body.AnchorPoint = Vector2.new(0.5, 0.5)
 	body.Position = UDim2.fromScale(0.5, 0.5)
-	body.Size = if size == "Close"
-		then UDim2.fromOffset(Theme.Menu.Close, Theme.Menu.Close)
-		elseif size == "Key" then UDim2.fromScale(1, 1)
-		else UDim2.new(1, 0, 0, s.Button[size])
+	body.Size = UDim2.fromScale(1, 1)
 	body.Parent = root
 	local press = Primitives.Scale(body, "PressScale")
-	local plate =
-		Primitives.Plate("Button", if size == "Key" then nil elseif size == "Close" then "Round" else "Pill")
-	plate.Surface.Size = UDim2.fromScale(1, 1)
-	plate.Surface.ZIndex = Theme.ZIndex.Base
+	local plate = Primitives.Plate("Button", plateOf(current))
 	plate.Surface.Parent = body
+	-- A tab comes out of the screen's left edge, the close key fills its top right corner.
+	local out = Theme.Scale.Design.X
+	local reach = Theme.Menu.Band - s.Tap
+	if size == "Tab" then
+		plate.Surface.Position = UDim2.fromOffset(-out, 0)
+	elseif size == "Close" then
+		plate.Surface.Position = UDim2.fromOffset(-space.M, -reach)
+		plate.Surface.Size = UDim2.new(1, out, 1, reach)
+	end
 
-	local iconSize = if size == "Key"
-		then s.KeyIcon
-		elseif size == "Close" then Theme.Menu.Close // 2
-		else s.ButtonIcon[size]
+	local iconSize = if size == "Key" then s.KeyIcon elseif size == "Close" then s.CloseIcon else s.ButtonIcon
 	local icon = Primitives.Icon("Star", iconSize, "Button")
-	icon.ZIndex = Theme.ZIndex.Content
-	local label = Primitives.Label(if size == "Key" then "Key" else "Body", plateOf(current), "Button")
+	local role: Types.TextRole = if size == "S"
+		then "Title"
+		elseif size == "L" then "Head"
+		elseif size == "Key" or size == "Tab" then "Key"
+		else "Body"
+	local label = Primitives.Label(role, plateOf(current), "Button")
 	label.Name = "Label"
-	label.ZIndex = Theme.ZIndex.Content
 	label.TextXAlignment = Enum.TextXAlignment.Center
+	local price = Primitives.Label(role, plateOf(current), "Button")
+	price.Name = "Price"
 	if size == "Key" then
 		-- Icon in the upper part, the word on a strip at the foot.
 		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position = UDim2.new(0.5, 0, 0, Theme.Space.S)
-		icon.Parent = body
+		icon.Position = UDim2.new(0.5, 0, 0, -space.S)
+		icon.Parent = plate.Face
 		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Position = UDim2.new(0.5, 0, 1, -Theme.Space.XS)
-		label.Size = UDim2.new(1, -Theme.Space.XS, 0, s.KeyLabel)
-		label.Parent = body
-	elseif size == "Close" then
+		label.Position = UDim2.fromScale(0.5, 1)
+		label.Size = UDim2.new(1, space.M + space.M, 0, s.KeyLabel)
+		label.Parent = plate.Face
+	elseif size == "Close" or size == "S" then
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
-		icon.Parent = body
+		icon.Position = if size == "Close" then UDim2.new(0.5, 0, 0.5, -reach) else UDim2.fromScale(0.5, 0.5)
+		icon.ZIndex = Theme.ZIndex.Content
+		icon.Parent = if size == "Close" then body else plate.Face
+		label.Size = UDim2.fromScale(1, 1)
+		label.Parent = plate.Face
+	elseif size == "Tab" then
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, out, 0.5, 0)
+		icon.Parent = plate.Face
+		local left = out + s.ButtonIcon + space.S
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.fromOffset(left, 0)
+		label.Size = UDim2.new(1, -left - space.S, 1, 0)
+		label.Parent = plate.Face
 	else
-		local row = Primitives.Frame("Button")
-		row.Name = "Content"
-		row.Size = UDim2.fromScale(1, 1)
-		row.ZIndex = Theme.ZIndex.Content
-		row.Parent = body
-		local list = Primitives.List(row, false, Theme.Space.XS)
+		local list = Primitives.List(plate.Face, false, space.XS)
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.VerticalAlignment = Enum.VerticalAlignment.Center
-		icon.LayoutOrder = 1
-		icon.Parent = row
-		label.LayoutOrder = 2
-		label.AutomaticSize = Enum.AutomaticSize.X
-		label.Size = UDim2.fromScale(0, 1)
-		label.Parent = row
+		label.LayoutOrder = 1
+		icon.LayoutOrder = 2
+		price.LayoutOrder = 3
+		icon.Parent = plate.Face
+		for _, text in { label, price } do
+			text.AutomaticSize = Enum.AutomaticSize.X
+			text.Size = UDim2.fromScale(0, 1)
+			text.Parent = plate.Face
+		end
 	end
-	local _, setBadge = Badge.Corner(body)
+
+	local dot = Primitives.Art(Theme.Art.Dot, "Button")
+	dot.Name = "Badge"
+	dot.AnchorPoint = Vector2.new(1, 0)
+	-- Over the corner; a tab's face stops before the end of its place.
+	dot.Position = UDim2.new(1, if size == "Tab" then -space.S else space.XS, 0, -space.XS)
+	dot.Size = UDim2.fromOffset(s.Dot, s.Dot)
+	dot.ZIndex = Theme.ZIndex.Overlay
+	dot.Parent = body
 
 	local held = false
-	local function paint()
-		local colours = plateOf(current)
-		Primitives.Paint(plate, colours, held and current.Enabled ~= false, true)
-		Primitives.Tint(label, colours)
-		icon.ImageTransparency = if current.Enabled == false then Theme.Look.DisabledIcon else 0
-	end
 	local function render()
+		local colours = plateOf(current)
+		local enabled = current.Enabled ~= false
+		Primitives.Paint(plate, colours, held and enabled)
+		if size == "Tab" then
+			plate.Surface.Size =
+				UDim2.new(1, out - (if current.Variant == "Selected" then 0 else Theme.Menu.TabTip), 1, 0)
+		end
+		label.TextColor3, price.TextColor3 = colours.Text, colours.Text
 		local iconName = if size == "Close" then "Close" else current.Icon
 		icon.Visible = iconName ~= nil
 		if iconName then
-			Primitives.SetIcon(icon, iconName)
+			icon.Image = Primitives.IconId(iconName)
 		end
-		label.Text = current.Text or ""
-		label.Visible = current.Text ~= nil and size ~= "Close"
+		icon.ImageTransparency = if enabled then 0 else Theme.Look.Dim
+		Primitives.Say(label, current.Text or "")
+		if size == "Tab" then
+			-- A long word in smaller letters.
+			local room = extent.X - Theme.Menu.TabTip - s.ButtonIcon - space.S - space.M
+			local long = Primitives.Wide(current.Text or "", Theme.Text.Key) > room
+			Primitives.Size(label, if long then Theme.Text.Small else Theme.Text.Key)
+		end
+		label.Visible = current.Text ~= nil
+		Primitives.Say(price, current.Price or "")
+		price.Visible = current.Price ~= nil
+		dot.Visible = current.Badge == true
 		root.LayoutOrder = current.LayoutOrder or 0
-		root.Active = current.Enabled ~= false
-		setBadge(current.Badge)
-		paint()
+		root.Active = enabled
 	end
 
 	Motion.Press(trove, root, press, function(down: boolean)
-		held = down and current.Enabled ~= false
-		paint()
+		held = down
+		render()
 	end)
 	Primitives.On(trove, root, "Activated", function()
 		if current.Enabled ~= false and current.OnClick then
@@ -144,6 +178,7 @@ function Button.new(props: Types.ButtonProps): Types.Button
 	function handle.Update(_self: Types.Button, next: Types.ButtonProps)
 		current = table.clone(next)
 		current.Size = size
+		root.Name = next.Name or root.Name
 		render()
 	end
 	function handle.Destroy(_self: Types.Button)

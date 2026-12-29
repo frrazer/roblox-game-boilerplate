@@ -59,7 +59,7 @@ end
 
 local function rewarded(player: Player, paid: boolean)
 	if paid then
-		services.NotificationService:Send(player, `Tutorial reward: +{Tutorial.Reward} coins`)
+		services.NotificationService:Send(player, `Tutorial reward: +{Tutorial.Reward} coins`, "Reward")
 	end
 end
 
@@ -68,7 +68,8 @@ local function finish(player: Player, paid: boolean)
 	services.TelemetryService:Onboarding(player, "TutorialDone")
 	services.NotificationService:Send(
 		player,
-		if paid then `Tutorial complete: +{Tutorial.Reward} coins` else "Tutorial complete"
+		if paid then `Tutorial complete: +{Tutorial.Reward} coins` else "Tutorial complete",
+		"Win"
 	)
 end
 

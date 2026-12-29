@@ -4,7 +4,7 @@
 -- The Inventory menu (Features/Pets/Page.luau, docs/features/pets.md) on every device profile.
 -- A run opens it with the Hud key (a tap, like a player), checks the menu holds on the device (panel in the safe
 -- area, keys thumb-size and clear of the touch controls), that the open reached the analytics module, then taps
--- the first pet's key twice (unequip and equip again, or the reverse) and checks the server's EquippedPets
+-- the put-forward pet's key twice (unequip and equip again, or the reverse) and checks the server's EquippedPets
 -- attribute follows each tap, so the next device run joins with the same team. The starter pet
 -- (Pets.Config.StarterPet) gives a fresh player one pet. Not yet run live.
 --@ step Server pets loaded
@@ -24,24 +24,18 @@ do
 	H.ready()
 	H.closeMenus()
 	local panel = H.checkMenu(H.openMenu("Inventory"))
-	H.check(panel:FindFirstChild("PetsHeader", true), "Inventory has no Pets header row")
-	local pet = H.waitFor("a pet row", 10, function()
-		for _, row in panel:GetDescendants() do
-			if row:IsA("Frame") and string.match(row.Name, "^Pet_") then
-				return row
+	local pet = H.waitFor("a pet card", 10, function()
+		for _, card in panel:FindFirstChild("Body", true):GetChildren() do
+			if string.match(card.Name, "^Pet_") then
+				return card
 			end
 		end
 		return nil
 	end)
-	H.check(pet:FindFirstChild("Action", true), `{pet.Name} has no Action key`)
-	local rows = {}
-	for _, row in panel:GetDescendants() do
-		if row:IsA("Frame") and row:FindFirstChild("Title") then
-			table.insert(rows, row.Name)
-		end
-	end
+	H.check(pet:FindFirstChildWhichIsA("ViewportFrame", true), `{pet.Name} does not show the pet`)
+	H.check(panel:FindFirstChild("Action", true), "no Equip key")
 	task.wait(0.5) -- the Shell's open pop settles before the capture
-	return { device = H.device and H.device.name, firstPet = pet.Name, rows = rows }
+	return { device = H.device and H.device.name, firstPet = pet.Name }
 end
 --@ capture inventory
 --@ step Server screen reported
@@ -55,28 +49,22 @@ end
 do
 	local player = H.player()
 	local panel = player.PlayerGui.Inventory:FindFirstChild("Panel", true)
-	local function firstPetKey()
-		for _, row in panel:GetDescendants() do
-			if row:IsA("Frame") and string.match(row.Name, "^Pet_") then
-				local key = row:FindFirstChild("Action", true)
-				local label = key and key:FindFirstChild("Label", true)
-				return key, label and label.Text, row.Name
-			end
-		end
-		return nil
+	local function petKey()
+		local key = panel:FindFirstChild("Action", true)
+		return key, key and key:FindFirstChild("Label", true).Text
 	end
-	-- Rows are rebuilt on every data change, so each tap looks the key up again and waits for the server's answer.
+	-- Each tap waits for the server's answer.
 	local function toggle()
-		local key, word, row = firstPetKey()
-		H.check(key and word, "no pet row key")
+		local key, word = petKey()
+		H.check(key and word, "no Equip key")
 		local before = player:GetAttribute("EquippedPets")
 		H.tap(key)
-		H.waitFor(`EquippedPets changes after {word} on {row}`, 5, function()
+		H.waitFor(`EquippedPets changes after {word}`, 5, function()
 			return player:GetAttribute("EquippedPets") ~= before
 		end)
 		local after = player:GetAttribute("EquippedPets")
 		local nextWord = H.waitFor("pet key redrawn", 5, function()
-			local _, text = firstPetKey()
+			local _, text = petKey()
 			return text and text ~= word and text
 		end)
 		return { tapped = word, before = before, after = after, nextWord = nextWord }
@@ -89,6 +77,14 @@ do
 	)
 	return { first = first, second = second }
 end
+--@ step Client wearables
+do
+	local menu = H.player().PlayerGui.Inventory
+	H.openTab(menu, "Wearables")
+	H.checkMenu(menu)
+	return "wearables shown"
+end
+--@ capture wearables
 --@ step Client close
 do
 	H.closeMenu("Inventory")

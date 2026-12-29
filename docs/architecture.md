@@ -55,15 +55,15 @@ Rules the shipped features follow, and new ones must too:
 - Robux passes, products, badges and the group id are inert at 0. Create them on the Creator Dashboard, paste the id, and the code path activates.
 - Paid random rewards (loot boxes) are marked `Random = true` in the catalog; the shop hides and the server refuses them unless `ComplianceService` says the player's region allows them.
 - Sounds: call `SoundController:PlaySfx(name)`; ids in `Config/Sounds.luau` stay empty (silent) until found and verified with the roblox-sfx skill.
-- Static GUI text that matches a `Source` in `assets/localization/Strings.csv` is translated by Roblox automatically. Build dynamic text with `Locale.Format(player?, key, args, englishFallback)` and add the key to the CSV.
+- Static text that matches a `Source` in `assets/localization/Strings.csv` is translated by the UI kit (`Locale.Text`, then capitals); GUI text outside the kit, by Roblox automatically. Build dynamic text with `Locale.Format(player?, key, args, englishFallback)` and add the key to the CSV.
 
 ## Menus
 
-A game never builds a menu. It lists its menus, features fill them with rows, and the kit draws them.
+A game never builds a menu. It lists its menus, features fill them with cards or rows, and the kit draws them.
 
 | What | Where | Changes when |
 | --- | --- | --- |
-| Which menus exist: name, title, icon, colour, HUD key | `src/shared/Config/Menus.luau` | the game wants another menu or another order |
+| Which menus exist: name, title, icon, HUD key, wallet | `src/shared/Config/Menus.luau` | the game wants another menu or another order |
 | What is in a menu | `src/client/Features/<Name>/Page.luau` | a feature shows something |
 | How everything looks | `src/client/UI/Theme.luau` (frozen: owner Ticket) | the game is reskinned |
 | How menus open, close, badge, tab and refresh | `UIController` (`init`, `Menu`) | never per game |
@@ -76,8 +76,9 @@ return function(context: Types.Context): Types.Page
 		Name = "Codes",
 		Menu = "Rewards", -- a Config/Menus Name
 		Tab = "Codes", -- pages of one menu with the same Tab share it; tabs show from two up
+		Icon = "Code", -- the tab's icon
 		Order = 4,
-		Render = function(): { UI.RowProps }
+		Rows = function(): { UI.RowProps }
 			return {
 				{
 					Name = "Code",
@@ -92,15 +93,18 @@ return function(context: Types.Context): Types.Page
 end
 ```
 
-- `UIController` calls `Render` again when player data, an attribute of the player or the second changes while the menu is open. Rows are matched by `Name` (unique in a tab), so a row keeps its instance and the text being typed.
-- Optional: `Badge()` (news on the HUD key and the tab), `AutoOpen()` (open by itself once the data is loaded), `Opened()` (the player looked at it).
+- `Cards` for things to pick from (a shop, a collection): the player selects one and the footer shows its `About`, `Note` and one `Action`. `Rows` for lines to read or set. A page has one or the other.
+- A menu fills the screen height and never scrolls: the kit sizes what fits and puts the rest on the next page. `Size` says how small cards may get (`Small`: a large collection, `Whole`: a calendar on one page), `Dense` gives thin rows (a ranking), `Empty` is the line shown when there is nothing, `Status` what the footer says under rows (a countdown, a hint).
+- A `Page.luau` may return a list of pages, for a feature with several tabs.
+- `UIController` calls `Cards` or `Rows` again when player data, an attribute of the player or the second changes while the menu is open. They are matched by `Name` (unique in a tab), so a row keeps its instance and the text being typed.
+- Optional: `Badge()` (true when there is news: a red dot on the HUD key and the tab), `AutoOpen()` (open by itself once the data is loaded), `Opened()` (the player looked at it).
 - `context` gives the page `Data(path)`, `Request(fire, reply)` (one request at a time, with the error sound and toast handled), `Notify`, `Open(menu, tab?)`, `Close`, `Controllers`. `Types.luau` has every signature.
 - A menu no page attaches to does not exist: no window, no HUD key.
 - Other systems call `UIController:Open(name, tab?)`, `:Close(name)`, `:IsOpen(name)`, `:IsModalOpen()` and `:Notify(text)`.
 
-**Add a menu:** one entry in `Config/Menus.luau`, one page naming it. **Reskin:** `Theme.luau` and the menus' `Icon`, `Colour` and `Variant`; no page changes. `tests/menus.luau` opens every menu and tab and taps every key without naming any; the `menus` scenario does the same on the four devices. The contract scan ([design-system.md](design-system.md#contract-scan)) fails `check` on a menu built any other way.
+**Add a menu:** one entry in `Config/Menus.luau`, one page naming it. **Reskin:** `Theme.luau` and the menus' `Icon`; no page changes. `tests/menus.luau` opens every menu and tab and taps every key without naming any; the `menus` scenario does the same on the four devices. The contract scan ([design-system.md](design-system.md#contract-scan)) fails `check` on a menu built any other way.
 
-Something that is not a list of rows (a wheel, a card grid) is a new kit component: see [design-system.md](design-system.md#add-a-component). An always-visible layer that is not a menu is a `Screen.luau` returning `function(context): { Refresh?, Destroy }`, drawn with kit components on `UI.Mount(name, layer)`.
+Something that is neither cards nor rows (a wheel) is a new kit component: see [design-system.md](design-system.md#add-a-component). An always-visible layer that is not a menu is a `Screen.luau` returning `function(context): { Refresh?, Destroy }`, drawn with kit components on `UI.Mount(name, layer)`.
 
 ### Analytics
 

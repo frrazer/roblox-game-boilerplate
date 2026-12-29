@@ -1,15 +1,28 @@
 {
-  "why": "Locked screens (GLOSSARY.md): owner-approved screens whose references (qa/baselines/<screen>-<device>.png) are frozen. Written only by `pnpm run studio:test lock --round <id>` from a validation round's approved screens; never by hand. Each screen keeps the Theme hash it was approved under: a different src/client/UI/Theme.luau reopens it and needs owner re-approval. The Theme is frozen even with no Locked screen: themeHash is the owner-approved src/client/UI/Theme.luau and `pnpm run gate` fails on any other; only `pnpm run studio:test lock --theme --ticket <Ticket with \"Reopens: Theme\"> --round <id>` re-baselines it.",
-  "themeHash": "a39804dd1c4827a47e8ec60a5578851321c57ecc0b1bd954a321aacd9b029e4d",
-  "themeApproval": {
-    "round": null,
-    "ticket": null,
-    "approved": [],
-    "at": "2026-12-03",
-    "note": "Initial baseline set with the boilerplate review fixes (Theme.World tokens added); no Locked screen existed yet, so nothing was reopened."
-  },
   "screens": {},
   "pending": {
     "menu": "The main menu (boot-to-menu capture `menu`, four devices) has no owner approval yet: lock it with `lock --round <id>` once a validation round approves it."
+  },
+  "why": "Locked screens (GLOSSARY.md): owner-approved screens whose references (qa/baselines/<screen>-<device>.png) are frozen. Written only by `pnpm run studio:test lock --round <id>` from a validation round's approved screens; never by hand. Each screen keeps the Theme hash it was approved under: a different src/client/UI/Theme.luau reopens it and needs owner re-approval. The Theme is frozen even with no Locked screen: themeHash is the owner-approved src/client/UI/Theme.luau and `pnpm run gate` fails on any other; only `pnpm run studio:test lock --theme --ticket <Ticket with \"Reopens: Theme\"> --round <id>` re-baselines it.",
+  "themeHash": "6be52f9c962bd0d26c98dfedad6d31a1490f39a99ade6309d3124f4c259c7be5",
+  "themeApproval": {
+    "round": "menus-2026-12-29",
+    "ticket": "tickets/menus-v1/spec.md",
+    "approved": [
+      "boutique",
+      "boutique-robux",
+      "animaux",
+      "tenues",
+      "recompenses",
+      "quetes",
+      "cadeaux",
+      "codes",
+      "classement",
+      "reglages",
+      "notification-menu",
+      "tutoriel",
+      "ecran-de-jeu"
+    ],
+    "at": "2026-12-29T13:10:01.670Z"
   }
 }

@@ -10,24 +10,29 @@ local abbreviate = require(ReplicatedStorage.Utils.Abbreviate)
 local UI = require(script.Parent.Parent.Parent.UI)
 local Types = require(script.Parent.Parent.Parent.Controllers.UIController.Types)
 
-local MEDALS = 3 -- ranks shown with a star
+local MEDALS = { "Gold", "Silver", "Bronze" }
 
 return function(context: Types.Context): Types.Page
 	local player = Players.LocalPlayer
 	return {
 		Name = "Leaderboard",
 		Menu = "Leaderboard",
-		Render = function(): { UI.RowProps }
+		Dense = true,
+		Status = function(): UI.Status
+			return { Icon = "Trophy", Text = `Top {Config.Size}`, Note = "Earn coins to climb" }
+		end,
+		Rows = function(): { UI.RowProps }
 			local rank = player:GetAttribute("LeaderboardRank")
 			local own = context.Data({ Config.Stat })
 			local rows: { UI.RowProps } = {
 				{
 					Name = "SelfRow",
-					Icon = "Coin",
+					Icon = "Trophy",
 					Title = if type(rank) == "number" and rank > 0
 						then `You are #{rank}`
 						else `Not in the top {Config.Size} yet`,
-					Text = if type(own) == "number" then abbreviate(own) else "...",
+					Value = if type(own) == "number" then abbreviate(own) else "...",
+					ValueIcon = "Coin",
 				},
 			}
 			for index, row in Published.Read() do
@@ -35,9 +40,10 @@ return function(context: Types.Context): Types.Page
 					rows,
 					{
 						Name = `Rank{index}`,
-						Icon = if row.Rank <= MEDALS then "Star" else nil,
+						Icon = MEDALS[row.Rank],
 						Title = `#{row.Rank}  {row.Name}{if row.UserId == player.UserId then " (you)" else ""}`,
-						Text = abbreviate(row.Value),
+						Value = abbreviate(row.Value),
+						ValueIcon = "Coin",
 					} :: UI.RowProps
 				)
 			end

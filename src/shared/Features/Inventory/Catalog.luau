@@ -2,7 +2,7 @@
 
 -- Placeholder items for the starter shop. Replace with the game's real catalog.
 -- Prices are in Cash; the server is the only place a purchase is decided.
--- Icon: an "rbxassetid://..." image (art sources and ids in assets/source/ui/shop).
+-- Icon: an "rbxassetid://..." image (art sources and ids in assets/source/ui/icons).
 -- Effect: applied by InventoryService while the item is equipped.
 -- Random: true for paid random rewards; hidden and refused where PolicyService restricts them.
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
@@ -23,7 +23,7 @@ local items: { Item } = {
 		Name = "Red Hat",
 		Price = 3,
 		Order = 1,
-		Icon = "rbxassetid://99582097435009",
+		Icon = "rbxassetid://119191149866081",
 		Rarity = "Common",
 	},
 	{
@@ -31,7 +31,7 @@ local items: { Item } = {
 		Name = "Speed Boots",
 		Price = 10,
 		Order = 2,
-		Icon = "rbxassetid://138682529289158",
+		Icon = "rbxassetid://129007739281494",
 		Rarity = "Rare",
 		Effect = { WalkSpeed = 24 },
 	},
@@ -40,7 +40,7 @@ local items: { Item } = {
 		Name = "Magic Wand",
 		Price = 25,
 		Order = 3,
-		Icon = "rbxassetid://134215669282426",
+		Icon = "rbxassetid://75142551891024",
 		Rarity = "Epic",
 	},
 	{
@@ -48,7 +48,7 @@ local items: { Item } = {
 		Name = "Golden Crown",
 		Price = 50,
 		Order = 4,
-		Icon = "rbxassetid://121769123793517",
+		Icon = "rbxassetid://131527934653315",
 		Rarity = "Legendary",
 	},
 }

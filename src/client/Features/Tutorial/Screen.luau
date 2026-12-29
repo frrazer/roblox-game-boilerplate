@@ -96,7 +96,7 @@ return function(context: Types.Context): Types.Screen
 			for _, object in screen:GetDescendants() do
 				if object:IsA("GuiButton") and object.Name == inside.Key and shown(object) then
 					local label = object:FindFirstChild("Label", true)
-					if label and label:IsA("TextLabel") and label.Text == inside.Text then
+					if label and label:IsA("TextLabel") and label.Text == UI.Spoken(inside.Text) then
 						return object, {}
 					end
 				end

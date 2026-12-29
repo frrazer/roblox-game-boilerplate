@@ -64,15 +64,15 @@ do
 	local kitScale = menu:FindFirstChild("KitScale", true)
 	local scale = if kitScale and kitScale:IsA("UIScale") then kitScale.Scale else 1
 	local selfRow = H.check(panel:FindFirstChild("SelfRow", true), "no SelfRow")
-	local selfTitle = selfRow:FindFirstChild("Title").Text
+	local selfTitle = selfRow:FindFirstChild("Title", true).Text
 	local rank = player:GetAttribute("LeaderboardRank")
-	H.check(selfTitle == `You are #{rank}`, `SelfRow reads "{selfTitle}", rank {rank}`)
+	H.check(selfTitle == `YOU ARE #{rank}`, `SelfRow reads "{selfTitle}", rank {rank}`)
 	local mine = nil
 	for _, row in panel:GetDescendants() do
 		if string.match(row.Name, "^Rank%d+$") then
-			local title = row:FindFirstChild("Title")
+			local title = row:FindFirstChild("Title", true)
 			H.check(title.TextSize * scale >= 14, `{row.Name} text renders under 14 px`)
-			if string.find(title.Text, player.Name, 1, true) then
+			if string.find(title.Text, string.upper(player.Name), 1, true) then
 				mine = title.Text
 			end
 		end

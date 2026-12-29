@@ -1,14 +1,15 @@
 --!strict
 
--- Toasts: THE notification stack on a mounted screen. Each toast is a cream card (one cocoa outline, no drop
--- edge) with up to two lines of Small cocoa text, placed by Layout.Toasts: small, at the top and centred under the
--- coin counter (and under the tutorial card while one shows), newest at the bottom. Past its capacity the
--- oldest toast goes. Toasts never take taps. The screen owns their timing: it destroys each handle Show returns.
+-- Toasts: THE notification stack on a mounted screen. Each toast is a Notice as wide as its words (up to two lines),
+-- coloured by what it says (Theme.Notice), that drops from the screen's top edge into its slot of Layout.Toasts: top and
+-- centred (under the tutorial card while one shows), newest at the bottom; one on the header of an open menu. Past its
+-- capacity the oldest toast goes. Toasts never take taps. The screen owns their timing: Leave sends one back up, Destroy
+-- removes it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
 local Guide = require(script.Parent.Guide)
 local Layout = require(script.Parent.Parent.Layout)
-local Motion = require(script.Parent.Parent.Motion)
+local Notice = require(script.Parent.Notice)
 local Primitives = require(script.Parent.Parent.Primitives)
 local Theme = require(script.Parent.Parent.Theme)
 local Types = require(script.Parent.Parent.Types)
@@ -17,9 +18,11 @@ local Toasts = {}
 
 function Toasts.new(props: Types.ToastsProps): Types.Toasts
 	local root = props.Root
-	local shown: { Types.Handle } = {}
+	local shown: { Types.Toast } = {}
+	local widths: { [Types.Toast]: (most: number) -> number } = {}
 	local fit: Types.Fit? = nil
 	local max = props.Max
+	local menu = false
 	local guide = false
 
 	local function place()
@@ -27,65 +30,62 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 		if not current then
 			return
 		end
-		local _, _, capacity = Layout.Toasts(current, #shown, guide)
+		local _, _, capacity = Layout.Toasts(current, #shown, guide, menu)
 		local limit = math.min(capacity, max or capacity)
 		while #shown > limit do
-			local oldest = table.remove(shown, 1) :: Types.Handle
+			local oldest = table.remove(shown, 1) :: Types.Toast
 			oldest:Destroy()
 		end
-		local positions, size = Layout.Toasts(current, #shown, guide)
+		local positions, size, _, left = Layout.Toasts(current, #shown, guide, menu)
 		for index, toast in shown do
 			toast.Instance.Position = UDim2.fromOffset(positions[index].X, positions[index].Y)
-			toast.Instance.Size = UDim2.fromOffset(size.X, size.Y)
+			local wide = widths[toast](size.X)
+			toast.Instance.Size = UDim2.fromOffset(if left then wide else size.X, size.Y)
 		end
 	end
 
-	local function make(text: string): Types.Handle
+	local function make(text: string, kind: Types.NoticeKind?): (Types.Toast, () -> ())
 		local toastTrove = Trove.new()
-		local frame = toastTrove:Add(Primitives.Frame("Toast")) :: Frame
-		frame.Name = "Toast"
-		frame.Active = false
-		local body = Primitives.Frame("Toast")
-		body.Name = "Body"
-		body.AnchorPoint = Vector2.new(0.5, 0.5)
-		body.Position = UDim2.fromScale(0.5, 0.5)
-		body.Size = UDim2.fromScale(1, 1)
-		body.Parent = frame
-		local pop = Primitives.Scale(body, "PopScale")
-		local plate = Primitives.Plate("Toast", nil, Theme.Look.Radius, Theme.Look.Line)
-		plate.Surface.Size = UDim2.fromScale(1, 1)
-		plate.Surface.ZIndex = Theme.ZIndex.Base
-		Primitives.Paint(plate, Theme.Plates.Display, false, false)
-		plate.Surface.Parent = body
-		local label = Primitives.Label("Small", Theme.Plates.Display, "Toast")
+		local notice = Notice.new("Toast", "Toast")
+		toastTrove:Add(notice.Slot)
+		local look = (Theme.Notice :: any)[kind or "Info"] or Theme.Notice.Info
+		notice.Set(look.Icon, (Theme.Plates :: any)[look.Plate])
+		local label = Primitives.Label("Key", Theme.Plates.Toast, "Toast")
 		label.Name = "Label"
 		label.TextWrapped = true
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		label.TextYAlignment = Enum.TextYAlignment.Center
-		local inset = Theme.Space.M
-		label.Position = UDim2.fromOffset(inset, 0)
-		label.Size = UDim2.new(1, -inset - inset, 1, 0)
-		-- Fredoka's line is 1.21 times its text size: tightened, or the second line is dropped without an ellipsis.
-		label.LineHeight = 0.85
-		label.ZIndex = Theme.ZIndex.Content
-		label.Text = text
-		label.Parent = body
+		label.LineHeight = 0.95 -- two lines on one plate
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.fromOffset(notice.Left, 0)
+		label.Size = UDim2.new(1, -notice.Left - Theme.Space.S, 1, 0)
+		Primitives.Say(label, text)
+		label.Parent = notice.Face
 
-		local handle = {} :: Types.Handle
-		handle.Instance = frame
-		function handle.Destroy(_self: Types.Handle)
+		local handle = {} :: Types.Toast
+		handle.Instance = notice.Slot
+		function handle.Leave(_self: Types.Toast)
+			notice.Leave()
+		end
+		widths[handle] = function(most: number)
+			-- One line, or two in smaller letters.
+			local wide = notice.Extent(Primitives.Wide(text, Theme.Text.Key))
+			Primitives.Size(label, if wide > most then Theme.Text.Small else Theme.Text.Key)
+			local taken = math.min(wide, most)
+			notice.Width(taken)
+			return taken
+		end
+		function handle.Destroy(_self: Types.Toast)
 			local index = table.find(shown, handle)
 			if index then
 				table.remove(shown, index)
 			end
+			widths[handle] = nil
 			toastTrove:Destroy()
 			if index then
 				place()
 			end
 		end
-		frame.Parent = root.Frame
-		Motion.Pop(pop)
-		return handle
+		notice.Slot.Parent = root.Frame
+		return handle, notice.Enter
 	end
 
 	-- Stack under the tutorial card while one shows.
@@ -95,14 +95,15 @@ function Toasts.new(props: Types.ToastsProps): Types.Toasts
 	end)
 
 	local toasts = {} :: Types.Toasts
-	function toasts.SetMax(_self: Types.Toasts, count: number)
-		max = count
+	function toasts.SetMenu(_self: Types.Toasts, open: boolean)
+		menu = open
 		place()
 	end
-	function toasts.Show(_self: Types.Toasts, text: string): Types.Handle
-		local handle = make(text)
+	function toasts.Show(_self: Types.Toasts, text: string, kind: Types.NoticeKind?): Types.Toast
+		local handle, enter = make(text, kind)
 		table.insert(shown, handle)
 		place()
+		enter()
 		return handle
 	end
 	function toasts.Destroy(_self: Types.Toasts)

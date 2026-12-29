@@ -62,17 +62,17 @@ return function(context: Types.Context): Types.Page
 		Menu = "Rewards",
 		Tab = "Codes",
 		Order = 5,
-		Render = function(): { UI.RowProps }
+		Rows = function(): { UI.RowProps }
 			local rows: { UI.RowProps } = {}
 			if Config.GroupId ~= 0 then
 				table.insert(
 					rows,
 					{
 						Name = "Group",
-						Icon = "Gift",
+						Icon = "Group",
 						Title = "Join our group",
 						Text = `{Config.GroupReward} coins, once`,
-						Action = { Name = "Claim", Text = "Claim", Variant = "Primary", OnClick = claimGroup },
+						Action = { Name = "Claim", Text = "Claim", OnClick = claimGroup },
 					} :: UI.RowProps
 				)
 			end
@@ -83,20 +83,25 @@ return function(context: Types.Context): Types.Page
 				rows,
 				{
 					Name = "Invite",
-					Icon = "Coin",
+					Icon = "Invite",
 					Title = "Play with friends",
 					Text = Locale.Format(nil, "FriendsBonus", { friends, bonus }, "{1} here: +{2}% coins"),
-					Action = { Name = "Invite", Text = "Invite", Variant = "Blue", OnClick = invite },
+					Action = { Name = "Invite", Text = "Invite", Variant = "Secondary", OnClick = invite },
 				} :: UI.RowProps
 			)
 			table.insert(
 				rows,
 				{
 					Name = "Favorite",
-					Icon = "Star",
+					Icon = "Heart",
 					Title = "Like the game?",
 					Text = "Find it again in your favorites",
-					Action = { Name = "Favorite", Text = "Favorite", Variant = "Pink", OnClick = favorite },
+					Action = {
+						Name = "Favorite",
+						Text = "Favorite",
+						Variant = "Secondary",
+						OnClick = favorite,
+					},
 				} :: UI.RowProps
 			)
 			-- Premium members get GameConfig.PremiumBonus on coins (Components/Coin); others can subscribe here.
@@ -111,7 +116,7 @@ return function(context: Types.Context): Types.Page
 					Action = {
 						Name = "Premium",
 						Text = if active then "Active" else "Get",
-						Variant = if active then "Secondary" else "Primary",
+						Variant = "Secondary",
 						Enabled = not active,
 						OnClick = premium,
 					},

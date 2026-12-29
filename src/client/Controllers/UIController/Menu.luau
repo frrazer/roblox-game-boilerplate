@@ -10,14 +10,13 @@ type Spec = Menus.Menu
 
 local Menu = {}
 
-local function badgeOf(pages: { Types.Page }): string?
+local function hasNews(pages: { Types.Page }): boolean
 	for _, page in pages do
-		local badge = page.Badge and page.Badge()
-		if badge then
-			return badge
+		if page.Badge and page.Badge() then
+			return true
 		end
 	end
-	return nil
+	return false
 end
 
 function Menu.new(context: Types.Context, spec: Spec, pages: { Types.Page }): Types.Menu
@@ -42,8 +41,6 @@ function Menu.new(context: Types.Context, spec: Spec, pages: { Types.Page }): Ty
 	local shell = UI.Shell.new({
 		Name = spec.Name,
 		Title = spec.Title,
-		Icon = spec.Icon,
-		Colour = spec.Colour,
 		OnClose = function()
 			context.Click()
 			context.Close(spec.Name)
@@ -69,16 +66,31 @@ function Menu.new(context: Types.Context, spec: Spec, pages: { Types.Page }): Ty
 		end
 		local strip: { UI.Tab } = {}
 		for _, name in names do
-			table.insert(strip, { Name = name, Badge = badgeOf(tabs[name]) })
+			table.insert(strip, { Name = name, Icon = tabs[name][1].Icon, Badge = hasNews(tabs[name]) })
 		end
+		-- The first page of a tab says how it is laid out; the others add to it.
+		local first = tabs[current][1]
+		local cards: { UI.CardProps } = {}
 		local rows: { UI.RowProps } = {}
 		for _, page in tabs[current] do
-			for _, row in page.Render() do
+			local cardList: { UI.CardProps } = if page.Cards then page.Cards() else {}
+			for _, card in cardList do
+				table.insert(cards, card)
+			end
+			local rowList: { UI.RowProps } = if page.Rows then page.Rows() else {}
+			for _, row in rowList do
 				table.insert(rows, row)
 			end
 		end
+		local coins = context.Data({ "Cash" })
 		shell:Render({
+			Cards = if first.Cards then cards else nil,
 			Rows = rows,
+			Size = first.Size,
+			Dense = first.Dense,
+			Empty = first.Empty,
+			Status = if first.Status then first.Status() else nil,
+			Wallet = if spec.Wallet and type(coins) == "number" then tostring(coins) else nil,
 			Tabs = strip,
 			Tab = current,
 			OnTab = function(name: string)
@@ -87,10 +99,11 @@ function Menu.new(context: Types.Context, spec: Spec, pages: { Types.Page }): Ty
 					menu.Open(name)
 				end
 			end,
+			OnTap = context.Click,
 		})
 	end
-	function menu.Badge(): string?
-		return badgeOf(pages)
+	function menu.Badge(): boolean
+		return hasNews(pages)
 	end
 	function menu.AutoOpen(): string?
 		for _, name in names do

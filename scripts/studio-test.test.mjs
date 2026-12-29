@@ -24,6 +24,7 @@ const PRESETS = [
   ['ipad_10th_generation', 'iPad 10th Generation', 1180, 820, 'Tablet'],
   ['ipad_pro_M5_13in', 'iPad Pro M5 (13in)', 1376, 1032, 'Tablet'],
   ['xbox', 'Xbox One', 1920, 1080, 'Console'],
+  ['hd_1080', 'HD 1080', 1920, 1080, 'Desktop'],
 ].map(([id, name, width, height, form]) => ({ id, name, width, height, form }));
 
 // A PNG header (signature + IHDR) of the given size: enough for the runner's size check.
@@ -281,14 +282,13 @@ test('the four device profiles are defined once, phone first, and the file rejec
   assert.deepEqual(profiles.map((p) => p.key), ['phone', 'android', 'tablet', 'pc']);
   assert.deepEqual(profiles.map((p) => p.touch), [true, true, true, false]);
   assert.deepEqual(profiles.filter((p) => p.notch).map((p) => p.key), ['phone']);
-  assert.deepEqual(profiles.map((p) => p.simulator), [true, true, true, false]);
   assert.ok(profiles.every((p) => p.orientation === 'LandscapeLeft'));
   const file = JSON.parse(readFileSync('qa/devices.json', 'utf8'));
   assert.throws(() => loadProfiles({ profiles: [...file.profiles].reverse() }), /phone must be the first profile/);
   assert.throws(() => loadProfiles({ profiles: [file.profiles[0], file.profiles[0]] }), /duplicate profile phone/);
   assert.throws(() => loadProfiles({ profiles: [{ ...file.profiles[0], pick: 'cheapest' }] }), /pick must be newest or smallest/);
   assert.throws(() => loadProfiles({ profiles: [{ ...file.profiles[0], touch: undefined }] }), /touch true\|false/);
-  assert.throws(() => loadProfiles({ profiles: [file.profiles[0], { key: 'all', touch: false, simulator: false }] }), /bad profile key "all"/);
+  assert.throws(() => loadProfiles({ profiles: [file.profiles[0], { ...file.profiles[1], key: 'all' }] }), /bad profile key "all"/);
 });
 
 test('any scenario opts into devices with --@ device or --@ devices, always in profile order', () => {
@@ -328,7 +328,7 @@ test('a --@ devices all scenario runs once per device, phone first, and the repo
       { profile: 'phone', label: 'Recent iPhone (notch, touch)', device: 'iPhone 17 Pro', captures: [`${dir}/boot-to-menu-phone-menu.png`] },
       { profile: 'android', label: 'Small Android (touch)', device: 'Samsung Galaxy A06', captures: [`${dir}/boot-to-menu-android-menu.png`] },
       { profile: 'tablet', label: 'Tablet (touch)', device: 'iPad 10th Generation', captures: [`${dir}/boot-to-menu-tablet-menu.png`] },
-      { profile: 'pc', label: 'PC (mouse and keyboard)', device: 'Studio viewport (no simulator)', captures: [`${dir}/boot-to-menu-pc-menu.png`] },
+      { profile: 'pc', label: 'PC (mouse and keyboard)', device: 'HD 1080', captures: [`${dir}/boot-to-menu-pc-menu.png`] },
     ]);
     const phone = report.scenarios[0].device;
     assert.deepEqual([phone.width, phone.height, phone.viewport], [874, 402, [874, 402]]);
@@ -337,8 +337,7 @@ test('a --@ devices all scenario runs once per device, phone first, and the repo
     // Every scenario step ran on its own device and knew its profile (H.device); the simulator never moved during Play.
     const steps = fake.steps.filter((s) => s.device);
     assert.deepEqual([...new Set(steps.map((s) => s.device))], ['phone', 'android', 'tablet', 'pc']);
-    assert.ok(steps.filter((s) => s.device !== 'pc').every((s) => s.sim !== 'default'), 'simulated steps run under a device');
-    assert.ok(steps.filter((s) => s.device === 'pc').every((s) => s.sim === 'default'), 'pc runs without the simulator');
+    assert.ok(steps.every((s) => s.sim !== 'default'), 'every step runs under a device');
     // Each device restarts Play, and the owner's simulator state comes back at the end.
     assert.deepEqual(fake.calls.filter((c) => c.name === 'start_stop_play').map((c) => c.params.is_start), [true, false, true, false, true, false, true, false]);
     assert.deepEqual(fake.sim, owner);
@@ -373,7 +372,7 @@ test('a device capture smaller than the device (simulator not at actual resoluti
     const report = await run({ client: fake, scenarios: [scenario], dir, allow: [], sync: syncOk, log: quiet });
     assert.equal(report.status, 'fail');
     assert.match(report.scenarios[0].failure, /capture menu: 273 px wide on iPhone 17 Pro \(874 px\); the simulator is not at actual resolution/);
-    assert.equal(report.scenarios[1].status, 'pass', 'pc has no simulator size to meet');
+    assert.match(report.scenarios[1].failure, /273 px wide on HD 1080 \(1920 px\)/);
     assert.equal(fake.sim.device, 'default');
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -382,7 +381,7 @@ test('a device capture smaller than the device (simulator not at actual resoluti
 
 test('device summary keeps profile order whatever order results arrive in, and reads PNG sizes', () => {
   const results = [
-    { device: { profile: 'pc', name: 'Studio viewport (no simulator)' }, captures: ['b-pc.png'] },
+    { device: { profile: 'pc', name: 'HD 1080' }, captures: ['b-pc.png'] },
     { device: { profile: 'phone', name: 'iPhone 17 Pro' }, captures: ['a-phone.png'] },
     { captures: ['no-device.png'] },
     { device: { profile: 'phone', name: 'iPhone 17 Pro' }, captures: ['b-phone.png'] },

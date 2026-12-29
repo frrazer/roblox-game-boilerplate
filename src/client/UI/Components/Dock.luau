@@ -2,7 +2,7 @@
 
 -- Dock: THE HUD layout on a mounted screen. Keys go down the right edge in the order added, above the touch
 -- Jump button (on a phone: smaller, split between a right column above Jump and a left column above the
--- thumbstick, Layout.Keys); the Top item (the coin counter) sits top-centre, clear of them (Layout.Top). Nothing
+-- thumbstick, Layout.Keys); the Top item (the coin counter) sits in the top right corner, over them (Layout.Top). Nothing
 -- is placed by the screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
@@ -36,7 +36,7 @@ function Dock.new(props: Types.DockProps): Types.Dock
 		end
 		if top then
 			local pill = top.Instance.Size
-			local at = Layout.Top(fit, Vector2.new(pill.X.Offset, pill.Y.Offset), positions, size)
+			local at = Layout.Top(fit, Vector2.new(pill.X.Offset, pill.Y.Offset))
 			top.Instance.Position = UDim2.fromOffset(at.X, at.Y)
 		end
 	end

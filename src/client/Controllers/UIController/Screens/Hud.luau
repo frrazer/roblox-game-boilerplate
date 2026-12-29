@@ -1,7 +1,7 @@
 --!strict
 
 -- The main menu, always on screen, built only from kit components (docs/design-system.md): the coin counter
--- top-centre and the key Dock on the right, one key per menu that has one (Config/Menus), each with the news its pages
+-- top right and the key Dock on the right, one key per menu that has one (Config/Menus), each with the news its pages
 -- flag. The DockKeys attribute on the ScreenGui lists the keys in Dock order, for the Studio scenarios.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Trove = require(ReplicatedStorage.Packages.Trove)
@@ -16,13 +16,11 @@ return function(context: Types.Context): Types.Screen
 	local dock = trove:Add(UI.Dock.new({ Root = root, Top = cash }))
 
 	local function keyProps(menu: Types.Menu): UI.ButtonProps
-		local key = assert(menu.Key)
 		return {
 			Name = `{menu.Name}Button`,
 			Size = "Key",
 			Icon = menu.Icon,
-			Text = key.Text,
-			Variant = key.Variant :: UI.Variant,
+			Text = menu.Key,
 			Badge = menu.Badge(),
 			OnClick = function()
 				context.Click()

@@ -1,0 +1,263 @@
+{
+  "round": "menus-2026-12-29",
+  "createdAt": "2026-12-29T13:05:22.327Z",
+  "source": "manual",
+  "collection": "answers",
+  "capabilities": {
+    "db": {}
+  },
+  "artifactUrl": "https://claude.ai/artifact/Xuf9pjpdri8zkbjhams9BA",
+  "themeHash": "6be52f9c962bd0d26c98dfedad6d31a1490f39a99ade6309d3124f4c259c7be5",
+  "screens": [
+    {
+      "screen": "boutique",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/shop-phone-shop.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~boutique~phone",
+          "sha256": "a69c2a54cbfd24bc29321e29925dafba440c05beb2cb96f647cbd27e0eea9309",
+          "bytes": 362621,
+          "embeddedBytes": 362621,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/shop-pc-shop.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~boutique~pc",
+          "sha256": "5ca5ffb849a39e7cf874ee11f2acbeb8358254e8c3cd25b4537d3fc5f90577f9",
+          "bytes": 1482565,
+          "embeddedBytes": 1482565,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "boutique-robux",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/robux-phone-robux.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~boutique-robux~phone",
+          "sha256": "b120e05bfae57c2de34c36cb08423d3d39c9048f4426fe00d5fbdd6ace8f0079",
+          "bytes": 377497,
+          "embeddedBytes": 377497,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "animaux",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/inventory-phone-inventory.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~animaux~phone",
+          "sha256": "1aa2f04e749d6a7bc8278d6b592dfa87d92d190cbba6bf9cecbc1372e9f6eae6",
+          "bytes": 221447,
+          "embeddedBytes": 221447,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "tenues",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/inventory-phone-wearables.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~tenues~phone",
+          "sha256": "f6e1a2b67fa42f6d0dbbf253bf16dd742046264723466314278388a0e11bf60e",
+          "bytes": 311705,
+          "embeddedBytes": 311705,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "recompenses",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/daily-phone-open.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~recompenses~phone",
+          "sha256": "248f47ff6e680818e0c30b0f719ed7d9096dd184f6fb2f5820c3dd36e2e16699",
+          "bytes": 385481,
+          "embeddedBytes": 385481,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "quetes",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/quests-phone-open.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~quetes~phone",
+          "sha256": "a6715c14f3256bef8b99ee1601883e24d7755038fa953e65f05d425ec40bc934",
+          "bytes": 282581,
+          "embeddedBytes": 282581,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "cadeaux",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/gifts-phone-gifts.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~cadeaux~phone",
+          "sha256": "248505c7f55d7d0a8beacb7932b4ee497301db6c52c1abce10502e74b51668f5",
+          "bytes": 290599,
+          "embeddedBytes": 290599,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/gifts-pc-gifts.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~cadeaux~pc",
+          "sha256": "2e9c69398541a658f97a3a8fe994509ab32913407f1f90b3d7bb7476449881bb",
+          "bytes": 945233,
+          "embeddedBytes": 945233,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "codes",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/codes-phone-codes.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~codes~phone",
+          "sha256": "5bc343827123534b0656a7a03766ca59f3cb8f6bfac4bcde2a2b14b08d2b1a5b",
+          "bytes": 316376,
+          "embeddedBytes": 316376,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "classement",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/leaderboard-phone-leaderboard.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~classement~phone",
+          "sha256": "ca65dd79bff190487cfa0f0e0d6692508e5b3c725bda8ca5502f9559e42d99bd",
+          "bytes": 198450,
+          "embeddedBytes": 198450,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "reglages",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/settings-phone-settings.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~reglages~phone",
+          "sha256": "2a3fb9e89171465080cdc37c3b19d09a09263fab5a899c7ff552477293f86d32",
+          "bytes": 225386,
+          "embeddedBytes": 225386,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "notification-menu",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/quests-phone-claimed.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~notification-menu~phone",
+          "sha256": "f8b7f75a4bd564487c828b2e12f693a357e1dacc2df24b2070a71097400e268a",
+          "bytes": 296161,
+          "embeddedBytes": 296161,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/quests-pc-claimed.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~notification-menu~pc",
+          "sha256": "a8194975b213ba092c6d5808a171ef173688aa5fa3f30603e86ac4498013db4b",
+          "bytes": 996457,
+          "embeddedBytes": 996457,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "notifications",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/notifications-phone-toasts.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~notifications~phone",
+          "sha256": "245e68fc26625450d71415ff90f697fc43f0fb2a75fe44545b2fb76dc7ee6086",
+          "bytes": 509988,
+          "embeddedBytes": 509988,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "tutoriel",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/tutorial-phone-tutorial-shop.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~tutoriel~phone",
+          "sha256": "7c1e370153fd391481d6eb18937bb629d04fcf315579eea9088bf84920d99d18",
+          "bytes": 490156,
+          "embeddedBytes": 490156,
+          "resized": false
+        }
+      ]
+    },
+    {
+      "screen": "ecran-de-jeu",
+      "captures": [
+        {
+          "device": "phone",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/hud-phone-hud.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~ecran-de-jeu~phone",
+          "sha256": "7a5a65e3f438c19e1fa43422f4eefb70f8ca9afd76a1a9c14da49188ed341fbd",
+          "bytes": 484501,
+          "embeddedBytes": 484501,
+          "resized": false
+        },
+        {
+          "device": "pc",
+          "path": "qa/runs/2026-12-29T12-52-36-400Z/hud-pc-hud.png",
+          "scenario": null,
+          "docId": "menus-2026-12-29~ecran-de-jeu~pc",
+          "sha256": "81ce1feb3315a758d64d241fe73918804b8f25b881204d2494593d9f74986cbd",
+          "bytes": 2377158,
+          "embeddedBytes": 304724,
+          "resized": true
+        }
+      ]
+    }
+  ]
+}

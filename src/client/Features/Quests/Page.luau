@@ -1,7 +1,7 @@
 --!strict
 
--- Daily quests: the time left until the daily reset, then one row per Features/Quests/Config entry with its progress,
--- reward and a Claim key that lights up when it is done. The server decides progress and claims (QuestService).
+-- Daily quests: one row per Features/Quests/Config entry with its progress
+-- and reward (a Claim key once it is done); the footer counts down to the daily reset. The server decides progress and claims (QuestService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Features.Quests.Config)
 local Packets = require(ReplicatedStorage.Features.Quests.Packets)
@@ -33,46 +33,56 @@ return function(context: Types.Context): Types.Page
 		Menu = "Rewards",
 		Tab = "Quests",
 		Order = 2,
-		-- How many rewards wait to be claimed.
-		Badge = function(): string?
-			local ready = 0
+		Icon = "Trophy",
+		-- A reward waits to be claimed.
+		Badge = function(): boolean
 			for _, entry in view() do
-				ready += if entry.Done and not entry.Claimed then 1 else 0
+				if entry.Done and not entry.Claimed then
+					return true
+				end
 			end
-			return if ready > 0 then tostring(ready) else nil
+			return false
 		end,
-		Render = function(): { UI.RowProps }
-			local rows: { UI.RowProps } = {
-				{
-					Name = "Reset",
-					Icon = "Clock",
-					Title = "New quests in",
-					Text = clock(math.ceil(Rules.SecondsLeft(workspace:GetServerTimeNow()))),
-				},
-			}
+		Rows = function(): { UI.RowProps }
+			local rows: { UI.RowProps } = {}
 			for _, entry in view() do
 				local quest = entry.Quest
+				local ready = entry.Done and not entry.Claimed
 				table.insert(
 					rows,
 					{
 						Name = `Quest{quest.Id}`,
 						Icon = quest.Icon,
 						Title = quest.Title,
-						Text = `{entry.Progress}/{entry.Goal} - reward {quest.Reward} coins`,
-						Action = {
-							Name = "Claim",
-							Text = if entry.Claimed then "Done" else "Claim",
-							Icon = if entry.Claimed then "Check" else "Coin",
-							Variant = if entry.Claimed then "Secondary" else "Primary",
-							Enabled = entry.Done and not entry.Claimed,
-							OnClick = function()
-								claim(quest.Id)
-							end,
+						Progress = {
+							Share = entry.Progress / entry.Goal,
+							Text = `{entry.Progress} / {entry.Goal}`,
 						},
+						Value = if ready then nil elseif entry.Claimed then "Done" else `+{quest.Reward}`,
+						ValueIcon = if ready then nil elseif entry.Claimed then "Check" else "Coin",
+						Ready = ready,
+						Action = if ready
+							then {
+								Name = "Claim",
+								Text = "Claim",
+								Icon = "Coin",
+								Price = tostring(quest.Reward),
+								OnClick = function()
+									claim(quest.Id)
+								end,
+							}
+							else nil,
 					} :: UI.RowProps
 				)
 			end
 			return rows
+		end,
+		Status = function(): UI.Status
+			return {
+				Icon = "Clock",
+				Text = "New quests in",
+				Note = clock(math.ceil(Rules.SecondsLeft(workspace:GetServerTimeNow()))),
+			}
 		end,
 	}
 end

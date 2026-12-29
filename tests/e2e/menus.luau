@@ -1,8 +1,8 @@
 --@ scenario menus
 --@ fresh
 --@ devices all
--- Every menu with a Hud key, on every device profile: opened with a tap, each tab in turn, each key usable by a thumb
--- (H.checkMenu), closed with its Close key. Names no feature: a new page is covered as it is added. Not yet run live.
+-- Every menu with a Hud key, on every device profile: opened with a tap, each tab in turn, every page of it whole and usable by a
+-- thumb (H.checkMenu), closed with its Close key. Names no feature: a new page is covered as it is added. Not yet run live.
 --@ step Client every menu and tab
 do
 	local gui = H.ready()
