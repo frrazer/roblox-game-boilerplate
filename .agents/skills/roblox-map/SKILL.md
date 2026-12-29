@@ -13,7 +13,7 @@ Read [house integration rules](../../../docs/skills.md) before executing this wo
 A level (a platformer course or any stage-by-stage route) follows `docs/level-pipeline.md`, one owner approval per step, each through a validation round:
 
 1. **Fiche**: intent in three lines and the rhythm, in the level's Ticket. Shown as the `fiche` card of the Plans round.
-2. **Plans**, OK shape: `pnpm run level:prove src/shared/Platformer/Levels/<Level>.luau build/plans/<Level>` must exit 0; round `plans-<level>-<date>` shows the fiche and `overview.svg`, `top.svg`, `side.svg`.
+2. **Plans**, OK shape: `pnpm run level:prove src/shared/Features/Platformer/Levels/<Level>.luau build/plans/<Level>` must exit 0; round `plans-<level>-<date>` shows the fiche and `overview.svg`, `top.svg`, `side.svg`.
 3. **Greybox**, OK fun: built from the same level data; a Tester (never you, the builder) plays it (`stage-play-*` scenarios), then the owner plays the test build on a phone; round `greybox-<level>-<date>` (fun card plus a spot test per `owner test needed:` line, `docs/release.md`).
 4. **Concept board**, OK look: Astra paints it over a Greybox capture; round `concept-<level>-<date>`.
 5. **Asset split**: one Brief per element, each dressing a named Greybox box with a CC0-based mesh (`roblox-3d-model`, ADR 0001).
@@ -22,7 +22,7 @@ A level (a platformer course or any stage-by-stage route) follows `docs/level-pi
 
 Rules this skill must not break: **level data is the single source** of every distance (Plans, Greybox, Tester route, final captures); never hand-draw or annotate a Plan; **a Concept or reference image is never measured** for a distance, a size or a position, it sets the look only; collision stays the level-data boxes and meshes are dressing.
 
-The `map.json` / `prove.py` tooling below is for open maps and worlds (hubs, terrain, sky islands). For a platformer level, `src/shared/Platformer/Levels/<Level>.luau` and `pnpm run level:prove` replace the spec and `plan.png` (`docs/features/platformer.md`).
+The `map.json` / `prove.py` tooling below is for open maps and worlds (hubs, terrain, sky islands). For a platformer level, `src/shared/Features/Platformer/Levels/<Level>.luau` and `pnpm run level:prove` replace the spec and `plan.png` (`docs/features/platformer.md`).
 
 > **First time on this machine?** Read `LOCAL.md` in this folder. If it does not exist, run the
 > `roblox-skills-setup` skill (or copy `LOCAL.template.md` to `LOCAL.md` and fill it in).

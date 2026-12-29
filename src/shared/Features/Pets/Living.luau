@@ -1,7 +1,7 @@
 --!strict
 
 -- Living pets (docs/features/pets.md, Nothing static): the idle motion and the reaction PetController plays,
--- and the liveness check tests/pets-living.luau runs on Pets.Config. Pure, no instances. Amplitudes in the
+-- and the liveness check tests/Features/Pets/pets-living.luau runs on Pets.Config. Pure, no instances. Amplitudes in the
 -- config are studs and degrees; the curves return studs and radians. Speeds are cycles per second.
 local Living = {}
 

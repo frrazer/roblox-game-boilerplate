@@ -1,6 +1,6 @@
 --!strict
 
--- Pure moderation helpers for AdminService, tested in tests/run.luau.
+-- Pure moderation helpers for AdminService, tested in tests/Features/Moderation.
 local Moderation = {}
 
 export type Admins = { UserIds: { number }, GroupId: number, MinRank: number }

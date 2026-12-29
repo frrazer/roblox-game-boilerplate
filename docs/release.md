@@ -18,7 +18,7 @@ pnpm run publish prod --confirm-prod
 
 The command builds, then uploads `build/starter.rbxlx` as a new published version through Open Cloud. It refuses, before any build or network call, without `--confirm-prod` for prod, while the owner's release checklist is not all yes (prod only, below), without ids, or without a key. Agents run it only when the user explicitly asks for that environment in the current conversation. A build contains only file-backed content; see docs/assets.md before publishing.
 
-Enable Studio access to API services on the test experience to test saving from Studio. Studio sessions use a separate DataStore (`PlayerData_Studio`, see `DataService`), so data saved from Studio never appears on live servers and the reverse; validate live persistence on the published test experience. Products and game passes have different ids per experience; set the ids for the experience you publish to in `src/shared/Config/Monetization.luau` before each publish.
+Enable Studio access to API services on the test experience to test saving from Studio. Studio sessions use a separate DataStore (`PlayerData_Studio`, see `DataService`), so data saved from Studio never appears on live servers and the reverse; validate live persistence on the published test experience. Products and game passes have different ids per experience; set the ids for the experience you publish to in `src/shared/Features/Robux/Monetization.luau` before each publish.
 
 ## Opening the test build on a phone
 

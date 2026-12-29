@@ -23,9 +23,9 @@ Ported from Steal the Speed's Keycap Pop kit with its game content removed; the 
 | Essential text >= 14 rendered px (`Theme.Text.Floor`); no `TextScaled` | `tests/ui-kit.luau`, the contract scan |
 | Nothing under the notch or the Roblox top bar: kit screens use `ScreenInsets = CoreUISafeInsets` and `IgnoreGuiInset = false` | `Primitives.Screen`, boot-to-menu |
 | Nothing under the touch controls: HUD keys stay above the Jump button (`Theme.Touch.Jump`, its two PlayerModule sizes) and above the thumbstick's drawn pad (`Layout.Stick`: the input frame's width, the Jump zone's height, bottom-left); on tablet and PC they also stay out of the thumbstick's whole input frame (`Theme.Touch.Thumb`); a menu panel keeps the Jump button's width free at both sides | `Layout.Keys`, `Layout.Stick`, `Layout.Panel`, `tests/ui-kit.luau` (seven profiles), boot-to-menu and the hud scenario (real `TouchGui` rectangles: the Jump button and the stick's shown images, `H.touchControls`) |
-| Phones (safe height under `Theme.Scale.Phone`, the phone and android profiles): every menu panel (`UI.Shell`: daily, quests, shop, settings, inventory, leaderboard) takes the full safe-area height, top to bottom, Android exactly like iPhone | `Layout.Panel`, `tests/ui-kit.luau`, the daily scenario |
-| Phones: HUD keys hug the screen edges, never the middle. The first half is a column on the right edge above the Jump button, the rest a column on the left edge above the thumbstick pad; keys are `Layout.PhoneKey` (shrunk until the key word renders at the text floor, still >= 44 px); a column too short for its keys wraps into a second one beside it (the 281 px-tall Android profile: 2 + 1 per edge). No key centre in the middle third of the width; the coin counter stays top-centre | `Layout.Keys`, `Layout.PhoneKey`, `tests/ui-kit.luau`, the hud scenario |
-| All devices: notifications (toasts) and the tutorial card are small (`Layout.SmallWidth`, two thirds of a menu panel at most), at the top and centred, under the coin counter and under an open menu's title band (never over a menu title or close key), within the top `Layout.TopBand` of the screen. The card takes the first slot; toasts stack under it while it shows (`UI.Guide.Watch`), else from the first slot down, newest lowest | `Layout.Guide`, `Layout.Toasts`, `tests/notifications.luau`, `tests/tutorial-guide.luau`, the notifications and tutorial scenarios |
+| Phones (safe height under `Theme.Scale.Phone`, the phone and android profiles): every menu panel (`UI.Shell`) takes the full safe-area height, top to bottom, Android exactly like iPhone | `Layout.Panel`, `tests/ui-kit.luau`, the menus scenario |
+| Phones: HUD keys hug the screen edges, never the middle. The first half of the keys is a column on the right edge above the Jump button, the rest a column on the left edge above the thumbstick pad; keys are `Layout.PhoneKey` (shrunk until the key word renders at the text floor, still >= 44 px); a column too short for its keys wraps into a second one beside it (the 281 px-tall Android profile). No key centre in the middle third of the width; the coin counter stays top-centre | `Layout.Keys`, `Layout.PhoneKey`, `tests/ui-kit.luau`, the hud scenario |
+| All devices: notifications (toasts) and the tutorial card are small (`Layout.SmallWidth`, two thirds of a menu panel at most), at the top and centred, under the coin counter and under an open menu's title band (never over a menu title or close key), within the top `Layout.TopBand` of the screen. The card takes the first slot; toasts stack under it while it shows (`UI.Guide.Watch`), else from the first slot down, newest lowest | `Layout.Guide`, `Layout.Toasts`, `tests/notifications.luau`, `tests/Features/Tutorial/tutorial-guide.luau`, the notifications and tutorial scenarios |
 
 One kit scale: `Layout.Scale` fits the screen's safe area against `Theme.Scale.Design` (1600 x 900) within
 `Theme.Scale.Range`; every size in Theme is design px at scale 1. A short screen reflows (more key columns)
@@ -40,23 +40,26 @@ before anything shrinks under a floor.
 | 2 | `Components/*` | layers 0-1, other components (acyclic) |
 | 3 | `Shell/*` | layers 0-2 |
 | 4 | `init` (the facade `UI`) | everything below |
-| screens | `UIController/Screens/*` built on the kit | `UI` and `UI.Types` only |
+| menus | `UIController/Menu.luau`, the one user of `UI.Shell` | `UI` |
+| pages | `Features/<Name>/Page.luau`: rows as data ([architecture.md](architecture.md#menus)) | `UI` for its types |
+| screens | `UIController/Screens/*`, `Features/<Name>/Screen.luau`: always-visible layers | `UI` |
 
 Only `Primitives` creates GUI instances. Outside the kit nothing writes a GUI style property (colour, font, text
-size, transparency, image, ZIndex) or builds a `UDim`/`UDim2`: screens pass data and the kit lays it out.
+size, transparency, image, ZIndex) or builds a `UDim`/`UDim2`: pages and screens pass data and the kit lays it out.
 
 ## Public API
 
-A screen keeps its data, packets and busy logic and declares its content with these.
+A feature's menu content is a page returning `UI.RowProps`; it never touches the components below. They serve
+`UIController` and the few always-visible screens.
 
 | API | Use |
 | --- | --- |
-| `UI.Mount(gui, UI.Theme.Layer.<Hud/Modal/Toast>)` | Adopts the screen's authored ScreenGui (an empty `assets/ui/<Name>.model.json`) as a kit screen; returns `root` with `Frame` (put components here), `Fit` and `OnFit(callback)` |
-| `UI.Button.new{Name?, Text?, Icon?, Variant?, Size?, Enabled?, Badge?, LayoutOrder?, OnClick?}` | THE keycap. Variants `Primary` (mint), `Secondary` (cream), `Danger` (red), `Gold`, `Blue`, `Orange`, `Pink`; sizes `M`, `L` (icon and word on a pill), `Key` (HUD key: icon over its word), `Close` (round red key, full tap hit box). `Update(patch)` merges (`Badge = ""` clears it); a press scales the drawn key and darkens it, never the hit box |
+| `UI.Mount(name, UI.Theme.Layer.<Hud/Modal/Toast>)` | Creates the kit ScreenGui `name`; returns `root` with `Gui`, `Frame` (put components here), `Fit` and `OnFit(callback)` |
+| `UI.Button.new{Name?, Text?, Icon?, Variant?, Size?, Enabled?, Badge?, LayoutOrder?, OnClick?}` | THE keycap. Variants `Primary` (mint), `Secondary` (cream), `Danger` (red), `Gold`, `Blue`, `Orange`, `Pink`; sizes `M`, `L` (icon and word on a pill), `Key` (HUD key: icon over its word), `Close` (round red key, full tap hit box). `Update(props)` replaces every prop but `Name` and `Size` (a field left out is cleared); a press scales the drawn key and darkens it, never the hit box |
 | `UI.Display.new{Name, Icon, Text}` | A value pill (coins). The value label is named `Name` (boot-to-menu finds `Cash`), the pill `<Name>Display`; `SetText`, `Bump` (pop when the value rises) |
 | `UI.Dock.new{Root, Top?}` | THE HUD layout: `Add(handle)` keys go down the right edge in order, above the Jump button, wrapping into columns on short screens; on a phone they are a bit smaller (a `DockScale` UIScale) and split between the right edge (first half) and the left edge above the thumbstick; `Top` (a Display) sits top-centre, shifted clear of the keys |
-| `UI.Row.new{Name?, Icon?, Title, Text?, Action?, LayoutOrder?}` | A menu row: icon, title, a Small line, one trailing Button (`Action` is its props); `Update(patch)` merges only the fields given (`RowPatch`, every field optional) |
-| `UI.Shell.new{Gui, Title, Icon?, Colour?, OnClose}` | THE menu: scrim, cream panel (`Layout.Panel`), coloured title band with icon, title and the close key, scrolling body. `Add(handle)`, `Clear`, `SetTitle`, `Open`, `Close`, `Destroy`. A colour outside `Theme.Menu.Colours` is refused |
+| `UI.Row.new{Name, Icon?, Title, Text?, Input?, Action?}` | A menu row: icon, title, a Small line, one trailing Button (`Action` is its props). `Input = { Placeholder }` puts a text field in place of title and line; `Action.OnClick(text)` receives what was typed. `Update(props)` replaces every prop but `Name` |
+| `UI.Shell.new{Name, Title, Icon?, Colour?, OnClose}` | THE menu, built only by `UIController/Menu.luau`: scrim, cream panel (`Layout.Panel`), coloured title band with icon, title and the close key, an optional tab strip, scrolling body. `Render{Rows, Tabs?, Tab?, OnTab?}` matches rows by `Name`, so rendering again keeps instances and typed text; `Open`, `Close`, `Destroy`. The strip shows from two tabs up. A colour outside `Theme.Menu.Colours` is refused |
 | `UI.Toasts.new{Root, Max?}` | THE notification stack on a `Theme.Layer.Toast` screen: `Show(text)` adds a small cream card (two Small lines, never takes taps) at the top-centre stack of `Layout.Toasts` (newest lowest) and returns its handle; destroying it reflows the rest; past the screen's capacity (or `Max`) the oldest goes. The screen owns the timing |
 | `UI.Guide.new{Root}` | THE tutorial overlay on a `Theme.Layer.Toast` screen (so it shows over menus): `Show(card)` draws the small card (`GuideCard`: `Icon`, `Title`, `Text`; nil hides it) at `Layout.Guide`, top-centre under the coin counter (toasts move under it while it shows); `Point(target, avoid?)` puts the gold arrow beside a key on any kit screen, clear of `avoid` and the touch controls (nil hides it; call again when the target moves). Neither takes taps; the screen decides what to show |
 | `UI.Layout` | Pure geometry (`Scale`, `Fit`, `JumpPx`, `Thumb`, `Stick`, `PhoneKey`, `Keys`, `Top`, `Panel`, `SmallWidth`, `TopBand`, `Toasts`, `Guide`, `Pointer`, `Overlaps`), tested headlessly |
@@ -68,12 +71,11 @@ cleans its connections and children with Trove.
 
 ## The main menu
 
-`Screens/Hud.luau` is the reference kit screen: `UI.Mount` on the `Hud` ScreenGui, a `Cash` Display as the Dock's
-Top, then the keys in order: the playtime gift (`GiftButton`, mint while counting down, gold with "Claim!" when
-ready), `ShopButton` (gold, SALE badge until the shop is opened once), `InventoryButton` (tangerine, "Items"),
-`DailyButton` (bubblegum), `RewardsButton` (sky) and `SettingsButton` (cream). The key names are what the tutorial
-arrow (`Config/Tutorial.luau` `Target`) and the scenarios look up. The modal screens (Shop, Settings, ...) are still
-authored models; each moves onto `UI.Shell` on its own ticket.
+`Screens/Hud.luau` is the reference kit screen: `UI.Mount("Hud", ...)`, a `Cash` Display as the Dock's Top, then one
+key per `Config/Menus` entry that has a `Key` and at least one page, in that order: `ShopButton` (gold, SALE badge until
+the shop is opened once), `InventoryButton` (tangerine, "Items"), `RewardsButton` (bubblegum) and `SettingsButton`
+(cream). A key is named `<Menu>Button`, which the tutorial arrow (`Features/Tutorial/Config.luau` `Target`) and the
+scenarios look up; its badge is the first news its pages flag. The Hud names no menu: change `Config/Menus.luau`.
 
 ## Add a component
 
@@ -85,9 +87,9 @@ authored models; each moves onto `UI.Shell` on its own ticket.
 
 ## Contract scan
 
-`node scripts/ui-scan.mjs` checks the whole tree; `--kit` only the kit and the screens that require it.
-`scripts/ui-scan.test.mjs` (run by `pnpm run check`) holds a fixture per rule and requires the real kit scope to
-be clean. There is no allowlist: fix the code or extend the kit.
+`pnpm run ui:check` (part of `pnpm run check`) holds every file of `src/client/` to these rules. Only the loading
+screen (`src/first`) is outside: it runs before the kit exists. `scripts/ui-scan.test.mjs` holds a fixture per rule.
+There is no allowlist: fix the code or extend the kit.
 
 | Rule | Fails on |
 | --- | --- |
@@ -98,12 +100,5 @@ be clean. There is no allowlist: fix the code or extend the kit.
 | ui-metrics | `TextScaled = true` anywhere; a nonzero pixel literal in a `UDim`/`UDim2` in `Components/` or `Shell/` |
 | ui-theme | Theme selection (`Themes`, `ThemeOrder`, `DefaultTheme`, `SetTheme`); a Theme without its `Name` |
 | ui-motion | `TweenService:Create` in the kit outside `UI/Motion` |
-| ui-colour | Any file under `src/client/` outside the kit, kit scope or not: a constant `Color3` or `BrickColor` (every argument a literal, so also inside `ColorSequence.new`). World colours (highlights, beams, placeholder parts) are `UI.Theme.World` tokens; a colour computed from data passes |
-
-## Contract scan in check
-
-`pnpm run check` runs the scan on the kit scope (`pnpm run ui:check`, `node scripts/ui-scan.mjs --kit`) and fails on
-any finding there. The kit scope is `src/client/UI/**` plus every file that requires the facade `UI`: a screen
-enters the scan the moment it adopts the kit, and from then on every rule in the table above applies to it. The
-older authored screens and the loading screen are out of scope until they are rebuilt on the kit, not
-allowlisted. `ui-colour` is the exception: it fails on every client file, in the kit scope or not. `node scripts/ui-scan.mjs` (whole tree) lists what they still have to fix.
+| ui-colour | In any client file outside the kit, a constant `Color3` or `BrickColor` (every argument a literal, so also inside `ColorSequence.new`). World colours (highlights, beams, placeholder parts) are `UI.Theme.World` tokens; a colour computed from data passes |
+| ui-menu | `UI.Shell` used anywhere but `UIController/Menu.luau`: a menu is a `Config/Menus` entry filled by pages |

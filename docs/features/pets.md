@@ -26,18 +26,19 @@ fusion, bosses or worlds).
 
 | Part | File |
 | --- | --- |
-| Config: roster (with `Living`), capacity, slots, starter, follow tuning, placeholder models, idle and reaction motion | `src/shared/Pets/Config.luau` |
-| Pure rules (grant, equip, unequip, clean, attribute, inventory list) | `src/shared/Pets/Rules.luau` |
-| Pure follow geometry (slots, smoothing, snap) | `src/shared/Pets/Follow.luau` |
-| Pure living motion (idle bob/sway/wag, reaction hop and spin, the liveness check) | `src/shared/Pets/Living.luau` |
-| File-backed models (CC0 bases, ids filled after upload) | `src/shared/Pets/Models/<Model>.model.json`, built by `assets/source/pets/<Model>/build_*.py` |
-| Server: owns `PlayerData.Pets`, `Grant` API, `EquipPet` requests, `EquippedPets` attribute | `src/server/Services/PetService/init.luau` |
-| Client: followers for every player, glide, idle motion and reactions | `src/client/Controllers/PetController.luau` |
-| Inventory menu (kit Shell): pets with Equip/Unequip, then shop items | `src/client/Controllers/UIController/Screens/Inventory.luau` |
-| Packet | `EquipPet(id, on)` in `src/shared/Packets.luau`, replies `(ok, reason)`, 5 per second |
-| Data | `Pets` in `src/server/Data/PlayerData.luau` (template and validation) |
-| Headless tests | `tests/pets.luau` (rules, follow, config), `tests/pets-service.luau` (service through the harness), `tests/pets-living.luau` (idle, reaction, liveness check) |
-| Studio scenarios | `tests/e2e/inventory.luau` (all four devices), `tests/e2e/pet-follow.luau`, `tests/e2e/pet-closeup.luau` (idle moves, jump reaction, close-up capture) |
+| Config: roster (with `Living`), capacity, slots, starter, follow tuning, placeholder models, idle and reaction motion | `src/shared/Features/Pets/Config.luau` |
+| Pure rules (grant, equip, unequip, clean, attribute, inventory list) | `src/shared/Features/Pets/Rules.luau` |
+| Pure follow geometry (slots, smoothing, snap) | `src/shared/Features/Pets/Follow.luau` |
+| Pure living motion (idle bob/sway/wag, reaction hop and spin, the liveness check) | `src/shared/Features/Pets/Living.luau` |
+| File-backed models (CC0 bases, ids filled after upload) | `src/shared/Features/Pets/Models/<Model>.model.json`, built by `assets/source/pets/<Model>/build_*.py` |
+| Server: owns `PlayerData.Pets`, `Grant` API, `EquipPet` requests, `EquippedPets` attribute | `src/server/Features/Pets/PetService/init.luau` |
+| Client: followers for every player, glide, idle motion and reactions | `src/client/Features/Pets/PetController.luau` |
+| Inventory menu: its pets with Equip/Unequip (the `Inventory` feature adds the shop items below) | `src/client/Features/Pets/Page.luau` |
+| Packet | `EquipPet(id, on)` in `src/shared/Features/Pets/Packets.luau`, replies `(ok, reason)`, 5 per second |
+| Data | `src/server/Features/Pets/Data.luau` (template and validation of `PlayerData.Pets`) |
+| Studio commands | `src/server/Features/Pets/Commands.luau` (`/pet`, what `/reset` clears) |
+| Headless tests | `tests/Features/Pets/pets.luau` (rules, follow, config), `tests/Features/Pets/pets-service.luau` (service through the harness), `tests/Features/Pets/pets-living.luau` (idle, reaction, liveness check) |
+| Studio scenarios | `tests/e2e/Pets/inventory.luau` (all four devices), `tests/e2e/Pets/pet-follow.luau`, `tests/e2e/Pets/pet-closeup.luau` (idle moves, jump reaction, close-up capture) |
 
 ## How the follow works
 
@@ -57,13 +58,13 @@ sway roll and tail wag in degrees, each with a speed in cycles per second) and a
 turns, duration). PetController plays the idle every frame, slots out of step with each other, and the reaction
 when the pet is equipped (a pet new in its slot) and each time its owner jumps. Wag moves the model's `WagPart`
 (a `Tail` MeshPart) about its `Pivot` attachment; placeholders have no tail and only bob and sway. Reduce motion
-turns idle and reactions off. `tests/pets-living.luau` fails when a pet does not set `Living`, or a living pet has
+turns idle and reactions off. `tests/Features/Pets/pets-living.luau` fails when a pet does not set `Living`, or a living pet has
 no idle motion that moves or no reaction (`Living.Problems`), so nothing living ships static.
 
 ## Models
 
 A pet's `Model` names a Model in `ReplicatedStorage.Pets.Models` (`Config.ModelFolder`, from
-`src/shared/Pets/Models/`). The client uses it once every MeshPart in it has a MeshId; while that folder or model is
+`src/shared/Features/Pets/Models/`). The client uses it once every MeshPart in it has a MeshId; while that folder or model is
 missing or a MeshId is empty (not uploaded yet), it builds `Config.Placeholders[Model]` from primitives: a ball or
 block body in the pet's colour, two eyes on its front (-Z) and optional ears. Models start from rigged CC0 bases
 (ADR 0001; base, author, licence in `docs/assets.md`): front along -Z, pivot (`WorldPivot`) at the centre.
@@ -71,14 +72,14 @@ block body in the pet's colour, two eyes on its front (-Z) and optional ears. Mo
 `Pup` comes from Quaternius' CC0 Dog (`assets/source/pets/Pup/`): `build_pup.py` (headless Blender) recolours it
 with a five-colour candy palette, enlarges the head, scales it to 2.6 studs and splits it into `Body` and `Tail`; it
 writes the upload files (`out/PupBody.glb`, `out/PupTail.glb`, `out/palette.png`), a close-up render
-(`out/closeup.png`) and `src/shared/Pets/Models/Pup.model.json` with empty ids. After the owner-authorized upload
+(`out/closeup.png`) and `src/shared/Features/Pets/Models/Pup.model.json` with empty ids. After the owner-authorized upload
 (both GLBs as `Model`, the palette as `Image`), put the inserted MeshParts' MeshIds and the Image id in
 `assets/source/pets/Pup/roblox-ids.json` (`{ "Body", "Tail", "Texture" }`) and rerun the job: no code changes.
 
 ## Add a pet
 
 Add an entry to `Pets` (`Name`, `Order`, `Model`) and, until its model exists, a `Placeholders` entry under the
-same `Model` name. `tests/pets.luau` checks every pet has both. Hand it out with `PetService:Grant` from the feature
+same `Model` name. `tests/Features/Pets/pets.luau` checks every pet has both. Hand it out with `PetService:Grant` from the feature
 that rewards it.
 
 ## Test
@@ -93,9 +94,5 @@ that rewards it.
 
 ## Remove
 
-`pnpm run feature:remove pets --dry-run`, then without `--dry-run`, then `pnpm run check`. The list
-(`tools/features/features.json`) deletes `src/shared/Pets/`, `assets/source/pets/`, `PetService/`,
-`PetController.luau`, the suites and scenarios with their `tests/run.luau` and `qa/affected.json` lines, the registry
-lines, and the marked `pets` blocks (`EquipPet`, `PlayerData.Pets`, the Pets section of `Screens/Inventory.luau`,
-`/pet` and the pets reset in `DebugService`). It removes the tutorial too (it equips a pet). Old saves keep `Pets`
-harmlessly.
+`pnpm run feature:remove Pets --dry-run`, then without `--dry-run`, then `pnpm run check`. It removes the tutorial too
+(it equips a pet). Old saves keep `Pets` harmlessly.

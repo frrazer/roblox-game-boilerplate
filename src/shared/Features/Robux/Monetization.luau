@@ -1,7 +1,7 @@
 --!strict
 
 -- Roblox ids for paid items. Every id below is a PLACEHOLDER (0 = not created yet): the offer stays inert, the
--- shop shows "Soon" and the server refuses to prompt it (tests/shop.luau fails if a real id ships in the starter).
+-- shop shows "Soon" and the server refuses to prompt it (tests/Features/Robux/offers.luau fails if a real id ships in the starter).
 -- A game creates its passes and products on the Creator Dashboard of each experience (test and prod have
 -- different ids, see docs/release.md) and pastes the ids here; that needs the owner's authorization.
 -- Robux prices are read from Roblox at runtime, never hard-coded. Shop sections: docs/features/shop.md.

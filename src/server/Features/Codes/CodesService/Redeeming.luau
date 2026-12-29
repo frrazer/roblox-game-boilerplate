@@ -1,6 +1,6 @@
 --!strict
 
--- Pure promo code rules for CodesService, tested in tests/run.luau.
+-- Pure promo code rules for CodesService, tested in tests/Features/Codes.
 local Redeeming = {}
 
 -- Expired codes answer Invalid, so guessing cannot reveal that a code once existed.

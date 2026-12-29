@@ -11,17 +11,17 @@ Lune tests cannot see engine-only regressions (layout, replication, a stale Rojo
 
 ## Add a scenario
 
-1. Create `tests/e2e/<id>.luau` (copy `boot-to-menu.luau`). Directives:
+1. Create `tests/e2e/<Feature>/<id>.luau`, or `tests/e2e/<id>.luau` for the core (copy the nearest one). Directives:
    - `--@ scenario <id>` (first line, same id as the file name), `--@ fresh` (restart Play first), `--@ leaves` (a step disconnects the player, e.g. `player:Kick()` to reach `PlayerRemoving`: the runner stops Play after the scenario so the next one starts clean; put the leaving step last).
    - `--@ step <Edit|Server|Client> <label>`, followed by one `do ... end` block run in that datamodel. `error`/`H.check` fails the scenario; the returned value lands in the report. The block keeps the file valid Luau for StyLua.
    - `--@ capture <name>`: screenshot saved as `qa/runs/<run>/<id>-<name>.png` (`<id>-<device>-<name>.png` under a device) and listed in the report, then compared with its reference `qa/baselines/<name>-<device>.png` (`studio` without devices): the capture name is the screen. Look at every capture yourself.
    - `--@ devices all` or `--@ device phone,pc`: run the whole scenario once per named profile of `qa/devices.json` (phone, android, tablet, pc), always in that order whatever order you write. Add it when a screen must hold on every device.
    Any other directive fails the parse.
 2. Devices (`qa/devices.json`, defined once; the integrator edits it): `phone` = newest iPhone preset (notch, touch controls), `android` = smallest Android preset (touch), `tablet` = newest iPad preset (touch), `pc` = Studio's own viewport without the simulator (mouse and keyboard). Presets are picked from Studio's Device Simulator list at run time; the report names the one used. In a device step, `H.device` is `{ profile, label, name, width, height, viewport, touch, notch }`; `H.touchJump()` returns the touch Jump button once shown, `H.safeInsets()` the notch/home-indicator insets in pixels. `boot-to-menu` asserts both per device: copy its `Client device` step.
-3. Use the harness `H` (`tests/e2e/_harness.luau`): `H.waitFor`, `H.check`, `H.player`, `H.character`, `H.shown`, `H.log`, `H.config`, `H.holdCamera`. Step code runs in plugin context: required game modules are fresh copies, so require only pure config/rules. Set up test states with the Studio chat commands (`docs/features.md`), never by editing data or code.
+3. Use the harness `H` (`tests/e2e/_harness.luau`): `H.waitFor`, `H.check`, `H.player`, `H.character`, `H.shown`, `H.log`, `H.holdCamera`, `H.feature(name, module)` (a feature's shared module). For menus: `H.ready`, `H.closeMenus`, `H.openMenu(name, tab?)`, `H.openTab`, `H.checkMenu(menu)` (panel and every key on this device), `H.tap`. Helpers one feature needs go in `tests/e2e/<Feature>/_harness.luau`. Step code runs in plugin context: required game modules are fresh copies, so require only pure config/rules. Set up test states with the Studio chat commands (`docs/features.md`), never by editing data or code.
 4. Assert on real engine state: instances, `AbsolutePosition`, attributes, console. The runner fails a scenario on any server or client error/warning logged since it began that is not in `qa/console-allow.json`; add a pattern only for an unpublished-Studio limitation, with its reason in `why`.
 5. A fast scenario that guards something every change can break may join `qa/core-scenarios.json` (integrator decision).
-6. A new scenario for a new screen or feature needs a `qa/affected.json` entry mapping its files to its id, or every change to those files runs the whole suite: send the entry to the integrator in your report.
+6. A feature's scenarios are selected from its folder name. Only a new core file needs a `qa/affected.json` entry: send it to the integrator in your report.
 7. A step may return `{ metrics = { name = number } }`; metrics budgeted for the scenario in `qa/perf-budget.json` are checked after it (integrator sets budgets from measured runs).
 
 ## Run and read

@@ -1,7 +1,7 @@
 --@ scenario codes
 --@ fresh
 --@ devices all
--- Promo codes (Rewards menu, Codes tab, docs/features/social-and-rewards.md) on every device profile: the text field
+-- Promo codes (Rewards menu, Codes tab, docs/features.md) on every device profile: the text field
 -- and its Redeem key, and a wrong code answered by the server with a toast and no coins. Not yet run live.
 --@ step Client codes open
 do

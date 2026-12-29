@@ -3,7 +3,7 @@
 -- Caches game pass ownership as player attributes (Pass_<Name>) so servers and clients can read it without
 -- yielding. Ownership always comes from Roblox on the server: UserOwnsGamePassAsync on join and the server-side
 -- PromptGamePassPurchaseFinished event, re-checked before the pass is granted and reported. Ids live in
--- Config/Monetization; 0 is a placeholder (not created yet) and is never checked.
+-- Features/Robux/Monetization; 0 is a placeholder (not created yet) and is never checked.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

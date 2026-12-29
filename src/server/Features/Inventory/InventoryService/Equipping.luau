@@ -1,6 +1,6 @@
 --!strict
 
--- Pure equip rule for InventoryService, tested in tests/run.luau. "" unequips.
+-- Pure equip rule for InventoryService, tested in tests/Features/Inventory. "" unequips.
 local Equipping = {}
 
 export type Result = "Ok" | "UnknownItem" | "NotOwned"

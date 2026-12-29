@@ -1,12 +1,12 @@
 --!strict
 
 -- Pets (docs/features/pets.md): the roster, the inventory capacity and equip slots, the starter pet and how
--- followers move. Pure data, read by PetService, PetController, Screens/Inventory and tests/pets.luau.
+-- followers move. Pure data, read by PetService, PetController, the client Page and tests/Features/Pets/pets.luau.
 --
 -- Models are data-driven: a pet's `Model` names a Model in the `ModelFolder` folder next to this module
--- (src/shared/Pets/Models, file-backed CC0-based models); when that model is missing, or its meshes are not uploaded
+-- (src/shared/Features/Pets/Models, file-backed CC0-based models); when that model is missing, or its meshes are not uploaded
 -- yet (an empty MeshId), the client builds `Placeholders[Model]` from primitives. `Motion[Model]` is how it lives
--- (Living.luau): a pet with `Living = true` must have an idle motion and a reaction, or tests/pets-living fails.
+-- (Living.luau): a pet with `Living = true` must have an idle motion and a reaction, or tests/Features/Pets/pets-living fails.
 export type Pet = { Name: string, Order: number, Model: string, Living: boolean }
 -- Same shapes as Living.Idle / Living.React (documented there).
 export type Idle = {

@@ -1,6 +1,6 @@
 --!strict
 
--- Pure follow geometry for PetController, tested in tests/pets.luau. Offsets are studs in the player's frame:
+-- Pure follow geometry for PetController, tested in tests/Features/Pets/pets.luau. Offsets are studs in the player's frame:
 -- +X to the player's right, +Z behind them (a CFrame looks along -Z).
 local Follow = {}
 

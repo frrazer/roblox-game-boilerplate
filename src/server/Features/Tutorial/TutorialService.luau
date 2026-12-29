@@ -1,6 +1,6 @@
 --!strict
 
--- The first-minute tutorial (Config/Tutorial, docs/features/tutorial.md): move, grab a coin, equip a pet, open
+-- The first-minute tutorial (Features/Tutorial/Config, docs/features/tutorial.md): move, grab a coin, equip a pet, open
 -- the shop. The server decides every step: it watches the character walk, hears the coin pickup (Coin.luau calls
 -- Reached), hears a successful player equip from PetService and the ShopOpened packet. Each step is saved in
 -- PlayerData.Tutorial and reported to the onboarding funnel once. Reward is paid once, with Rewarded, when the last

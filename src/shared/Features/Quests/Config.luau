@@ -1,6 +1,6 @@
 --!strict
 
--- Daily quests (QuestService, Screens/Quests.luau, docs/features/daily-and-quests.md). All of them are offered
+-- Daily quests (QuestService, the client Page, docs/features/daily-and-quests.md). All of them are offered
 -- every UTC day and reset at midnight UTC. Kind is what advances a quest: "Coins" (coins earned, quest payouts
 -- excluded), "Minutes" (minutes played), "Daily" (the daily reward claimed); a game adds its own kinds through
 -- QuestService:Progress. Icon is a UI Theme icon name. Append new quests; an Id is saved, never rename it.

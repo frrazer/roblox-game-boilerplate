@@ -28,21 +28,21 @@ Ticket: "Players should see their coins go up when they claim the daily reward."
 
 1. Skill: the Ticket changes a reward grant (server data) and its effect is visible on screen, so the routing row is "Gameplay, service, data" → `roblox-code`. A pure counter or window redraw with no rule change would be the UI row → `roblox-ui`.
 2. Tier: coins appearing on screen is visible in the engine → T2 (the `roblox-code` row stops at T2 when visible). The streak and amount rules alone would be T1.
-3. Paths from `docs/owners.md`: `src/server/Services/DailyRewardService.luau`, `src/shared/Utils/DailyReward.luau`, `tests/<suite>.luau` are worker paths; `src/shared/Packets.luau` and `src/server/Data/PlayerData.luau` are integrator-only.
+3. Paths from `docs/owners.md`: the Daily feature's folders are the worker's; the core and every other feature are not.
 
 ```
 TICKET      Players should see their coins go up when they claim the daily reward.
 GOAL        Claiming today's daily reward raises the Hud coin counter by that day's amount.
 BASE        <integration branch> @ <SHA>
-OWN         src/server/Services/DailyRewardService.luau, src/shared/Utils/DailyReward.luau, tests/<suite>.luau
-DO NOT TOUCH src/shared/Packets.luau, src/server/Data/PlayerData.luau, src/client/Controllers/UIController/**
+OWN         src/*/Features/Daily/**, tests/Features/Daily/**, tests/e2e/Daily/**
+DO NOT TOUCH anything else: core (src/server/Services, src/client/UI, UIController) and other features
 READ FIRST  docs/architecture.md, docs/features.md (Daily reward), docs/testing.md
 SKILL       roblox-code
 TIER        T2; proof: pnpm run check; MCP playtest per docs/testing.md step 3 (claim, counter rises)
-            (pnpm run studio:test --only <id> once ticket 03 lands)
-ACCEPTANCE  a Lune test claims day 1 and asserts Cash rises by GameConfig.DailyRewards[1];
+            and pnpm run studio:test --only daily
+ACCEPTANCE  a Lune test claims day 1 and asserts Cash rises by Rewards[1] (Features/Daily/Config);
             a second claim the same day is refused; Hud capture after the claim shows the new total
 BUDGET      2 attempts per check; 2 capture->edit rounds
-STOP WHEN   the fix needs a packet or saved-key change: report the request, do not edit those files
+STOP WHEN   the fix needs a core or another feature's change: report the request, do not edit those files
 REPORT      as the template
 ```

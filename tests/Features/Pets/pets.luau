@@ -99,7 +99,7 @@ do
 end
 
 -- Follow: slots sit behind the player, spread side to side, rows wrap; smoothing stays in range (the idle bob is
--- tests/pets-living.luau).
+-- tests/Features/Pets/pets-living.luau).
 do
 	local follow = Config.Follow
 	local x1, z1 = Follow.Slot(1, 1, follow)

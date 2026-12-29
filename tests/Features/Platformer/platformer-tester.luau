@@ -33,7 +33,7 @@ for _, stage in Sample.Stages do
 		table.insert(hazards, hazard)
 	end
 end
--- The route also keeps clear of every moving part's swept path (tests/platformer-rhythm.luau).
+-- The route also keeps clear of every moving part's swept path (tests/Features/Platformer/platformer-rhythm.luau).
 local zones = table.clone(hazards)
 for _, part in Reach.Parts(Sample, Config.Movement) do
 	if part.Kind == "Mover" then
@@ -217,7 +217,7 @@ assert(oddVerdict.Ok and #oddVerdict.OwnerTests == 2, table.concat(oddVerdict.Ow
 assert(string.find(table.concat(oddVerdict.OwnerTests, "\n"), "Start -> Edge is tight", 1, true))
 assert(string.find(table.concat(oddVerdict.OwnerTests, "\n"), 'Mover has "Motion"', 1, true))
 
--- level:prove with the fixture's move exits 1 on the moved jump; the sample alone passes (tests/platformer.luau).
+-- level:prove with the fixture's move exits 1 on the moved jump; the sample alone passes (tests/Features/Platformer/platformer.luau).
 local offset = fixture.Offset
 local failing = process.exec("lune", {
 	"run",

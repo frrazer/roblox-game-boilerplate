@@ -1,7 +1,5 @@
 // Platformer module commands, with the pinned toolchain (scripts/toolchain.mjs).
 //   node tools/platformer/cli.mjs prove [level.luau] [out-dir]   offline jump check + Plans
-// The module's removal (`pnpm run platformer:removable`) is the generic feature tool: tools/features/features.json
-// lists its paths and `node tools/features/cli.mjs removable platformer` proves the core passes check without it.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tool, toolchainEnv } from '../../scripts/toolchain.mjs';

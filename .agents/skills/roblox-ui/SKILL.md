@@ -5,6 +5,8 @@ description: Build Roblox game UI headlessly - HUD overlays, shops, inventories,
 
 Read [house integration rules](../../../docs/skills.md) before executing this workflow. They override upstream scaffolding, paths and architecture.
 
+**In this repository, the house kit replaces the generator below.** Runtime UI is `src/client/UI` (docs/design-system.md): menu content is a feature's `Page.luau`, a new visual is a kit component, and `pnpm run ui:check` refuses a ScreenGui, a style or a menu made any other way. Use the rest of this skill for icons and mockups only; never ship its `.model.json` or Luau builder.
+
 
 # Roblox UI, headless
 

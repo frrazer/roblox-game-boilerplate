@@ -1,7 +1,7 @@
 --!strict
 
--- Pure rules for Robux offers (Config/Monetization): which client prompt requests may reach MarketplaceService.
--- No services, no instances; tested in tests/shop.luau.
+-- Pure rules for Robux offers (Features/Robux/Monetization): which client prompt requests may reach MarketplaceService.
+-- No services, no instances; tested in tests/Features/Robux/offers.luau.
 export type Kind = "Product" | "Pass"
 export type Result = "Ok" | "UnknownOffer" | "Soon" | "AlreadyOwned"
 

@@ -1,6 +1,6 @@
 --!strict
 
--- Pure ranking rules of the global top list, tested in tests/leaderboard.luau.
+-- Pure ranking rules of the global top list, tested in tests/Features/Leaderboard/leaderboard.luau.
 local Ranking = {}
 
 export type Entry = { UserId: number, Name: string, Value: number }

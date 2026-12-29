@@ -1,5 +1,5 @@
 --!strict
--- Offline jump check for a course's level data (tools/platformer/prove.luau, tests/platformer.luau).
+-- Offline jump check for a course's level data (tools/platformer/prove.luau, tests/Features/Platformer/platformer.luau).
 -- The route is every platform in order, stage after stage; each step from one platform to the next is
 -- measured edge to edge and judged against the stock character's jump. Pure: no instances.
 --

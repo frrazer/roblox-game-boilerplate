@@ -5,27 +5,28 @@ state and ask to claim.
 
 ## What the player sees
 
-- **Daily reward** (`Screens/DailyReward.luau`, kit Shell, pink band): opens by itself once per session when a
-  reward is waiting, or from the Hud `DailyButton`. A streak row, then the streak calendar: one row per day of
-  `GameConfig.DailyRewards` (`Day1`..`Day7`): claimed days have a check, today has a gift icon and the streak summary holds the `Claim` key, later days a
-  lock. A last row shows today's quest count and the `QuestsButton` key.
-- **Daily quests** (`Screens/Quests.luau`, kit Shell, blue band): the `Reset` row counts down to the next midnight
-  UTC, then one row per quest (`Quest<Id>`): its title, `progress/goal` and reward, and a `Claim` key lit only when
-  the quest is done; a claimed quest's key reads `Done`.
+Both are tabs of the Rewards menu (`Config/Menus`), each a page of rows.
+
+- **Daily** (`src/client/Features/Daily/Page.luau`): the menu opens by itself on this tab once per session when a
+  reward is waiting, and flags `!` on the HUD key and the tab. A `Streak` row holding the `Claim` key when ready, then
+  one row per day of the config (`Day1`..`Day7`): claimed days have a check, today a gift, later days a lock.
+- **Quests** (`src/client/Features/Quests/Page.luau`): the `Reset` row counts down to the next midnight UTC, then one
+  row per quest (`Quest<Id>`): its title, `progress/goal` and reward, and a `Claim` key lit only when the quest is
+  done; a claimed quest's key reads `Done`. The badge counts the rewards waiting.
 
 ## Files
 
 | Part | File |
 | --- | --- |
-| Daily streak rules (pure, shared) | `src/shared/Utils/DailyReward.luau` |
-| Daily reward amounts | `GameConfig.DailyRewards` |
-| Daily reward authority | `src/server/Services/DailyRewardService.luau` (`ClaimDaily`) |
-| Quest rules (pure, shared): day, progress, completion, claim, view | `src/shared/Utils/DailyQuests.luau` |
-| Quest list | `src/shared/Config/Quests.luau` |
-| Quest authority | `src/server/Services/QuestService.luau` (`ClaimQuest`) |
-| Saved state | `PlayerData.Daily` (`LastClaimDay`, `Streak`), `PlayerData.Quests` (`Day`, `Progress`, `Claimed`) |
-| Screens | `Screens/DailyReward.luau`, `Screens/Quests.luau` (ScreenGuis `DailyReward`, `Quests`) |
-| Tests | `tests/daily-reward-service.luau`, `tests/quests.luau`, `tests/quests-service.luau`, `tests/quests-telemetry.luau`; Studio `tests/e2e/daily.luau`, `tests/e2e/quests.luau` |
+| Daily streak rules (pure, shared) | `src/shared/Features/Daily/Rules.luau` |
+| Daily reward amounts | `src/shared/Features/Daily/Config.luau` (`Rewards`) |
+| Daily reward authority | `src/server/Features/Daily/DailyRewardService.luau` (`ClaimDaily`) |
+| Quest rules (pure, shared): day, progress, completion, claim, view | `src/shared/Features/Quests/Rules.luau` |
+| Quest list | `src/shared/Features/Quests/Config.luau` |
+| Quest authority | `src/server/Features/Quests/QuestService.luau` (`ClaimQuest`) |
+| Saved state | each feature's server `Data.luau`: `PlayerData.Daily` (`LastClaimDay`, `Streak`), `PlayerData.Quests` (`Day`, `Progress`, `Claimed`) |
+| Pages | `src/client/Features/Daily/Page.luau`, `src/client/Features/Quests/Page.luau` |
+| Tests | `tests/Features/Daily/*`, `tests/Features/Quests/*`; Studio `tests/e2e/Daily/daily.luau`, `tests/e2e/Quests/quests.luau` |
 
 ## Rules
 
@@ -35,7 +36,7 @@ state and ask to claim.
   unclaimed quest of today, once; the coins and the claim are written in the same frame, with no yield.
 - Quest kinds: `Coins` (any rise of `Cash`, except quest payouts), `Minutes` (QuestService's minute tick for every
   loaded player), `Daily` (`PlayerData.Daily` written with today's `LastClaimDay`, which only DailyRewardService
-  does; `/reset` writes day 0 and does not count). A game adds a kind with a `Config/Quests` entry of that `Kind`
+  does; `/reset` writes day 0 and does not count). A game adds a kind with an entry of that `Kind` in `Features/Quests/Config.luau`
   and a `services.QuestService:Progress(player, "<Kind>", amount)` call in the server system that decides it.
 - Clients send only `ClaimDaily` (no argument, 2/s) and `ClaimQuest(id)` (3/s). The server checks the id is a
   string naming a quest of the config and recomputes everything from saved data and its own clock.
@@ -47,23 +48,21 @@ All through `TelemetryService` (docs/features/analytics.md); Studio prints `[Ana
 
 | Call | Roblox event | Studio print |
 | --- | --- | --- |
-| `:DailyClaimed(player, streak)` | custom `DailyClaimed`, value = streak day | `daily claimed <streak>` |
-| `:QuestCompleted(player, id)` | custom `QuestCompleted`, field 01 = quest id | `quest completed <id>` |
-| `:QuestClaimed(player, id)` | custom `QuestClaimed`, field 01 = quest id | `quest claimed <id>` |
+| `:Custom(player, "DailyClaimed", streak)` | custom `DailyClaimed`, value = streak day | `DailyClaimed <streak>` |
+| `:Custom(player, "QuestCompleted", 1, id)` | custom `QuestCompleted`, field 01 = quest id | `QuestCompleted 1 <id>` |
+| `:Custom(player, "QuestClaimed", 1, id)` | custom `QuestClaimed`, field 01 = quest id | `QuestClaimed 1 <id>` |
 | `:Economy(... "Source", coins, TimedReward, sku)` | economy `Coins` | `economy Source <n> TimedReward DailyDay<n>` / `DailyQuest_<id>` |
 
-`DailyReward` and `Quests` are on the `SCREENS` allowlist, so each opening is reported as `screen <name>`.
+Opening the menu is reported as `screen Rewards`.
 
 ## Tests
 
-- Headless: `tests/daily-reward-service.luau` (claim through the packet, same-day refusal, streak extend and
-  reset, telemetry), `tests/quests.luau` (rules, config, saved field), `tests/quests-service.luau` (QuestService
-  through the harness: coins and daily progress, completion once, claim validated and paid once, next-day reset),
-  `tests/quests-telemetry.luau` (the three reports, live and Studio).
-- Studio (`--@ devices all`): `daily` (window opens by itself, calendar and keys hold on the device, tap Claim,
-  coins rise, reopened it shows day 1 claimed; captures `open`, `claimed`), `quests` (opened from the daily window,
-  rows and keys hold, the Daily quest is completed and claimed with taps; captures `open`, `claimed`). Not yet run
-  live.
+- Headless: `tests/Features/Daily/daily-reward-service.luau` (claim through the packet, same-day refusal, streak extend and
+  reset, telemetry), `tests/Features/Quests/quests.luau` (rules, config, saved field), `tests/Features/Quests/quests-service.luau` (QuestService
+  through the harness: coins and daily progress, completion once, claim validated and paid once, next-day reset).
+- Studio (`--@ devices all`): `daily` (the menu opens by itself, rows and keys hold on the device, tap Claim, coins
+  rise, day 1 shows claimed; captures `open`, `claimed`), `quests` (rows and keys hold, the Daily quest is completed
+  and claimed with taps; captures `open`, `claimed`). Not yet run live.
 - Test states: `/daily` (reward claimable again), `/reset` (streak back to zero; quests keep today's state).
 
 ## Live only

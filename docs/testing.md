@@ -14,7 +14,7 @@ Live run (owner or integrator; macOS):
 2. `pnpm run dev` in this checkout and connect the Studio Rojo plugin to localhost:34873. Do not edit mapped scripts in Studio afterwards.
 3. Check nobody holds the seat: `pnpm run studio:test seat status` prints `null`, or the holder to wait for.
 4. `pnpm run studio:test --only boot-to-menu`. Expect `sync OK: ...`, then one `PASS boot-to-menu@<device> [<preset>] ... captures: qa/runs/<run>/boot-to-menu-<device>-menu.png` per device (phone, android, tablet, pc, in that order), the `device <profile> [<preset>]: <capture>` summary and `PASS run <run>`; the runner stops the Play it started and puts the Device Simulator back as it found it.
-5. Open the four captures: the loading screen is gone and the Hud (coin counter, buttons) is on screen; the daily reward window may be open on top. On phone the notch side is inset and the touch thumbstick and Jump button show; android and tablet show the touch controls; pc shows none. Report the run id and the capture paths from `report.devices`.
+5. Open the four captures: the loading screen is gone and the Hud (coin counter, buttons) is on screen; the Rewards menu may be open on top. On phone the notch side is inset and the touch thumbstick and Jump button show; android and tablet show the touch controls; pc shows none. Report the run id and the capture paths from `report.devices`.
 
 Every Studio Play is silent by default, including manual and automated sessions. To audition sound, set the boolean attribute `Workspace.StudioSound` to `true` in the starter. Clear it or set it to `false` to mute again. A scenario can opt in for its Play clone by setting the attribute in a client step. Saved Music and Effects values remain available to assertions. Published clients use the normal audio path.
 
@@ -30,7 +30,8 @@ A refusal names its cause: `No Roblox Studio is running`, `in Play mode` (stop P
 - A file matched by a `qa/affected.json` entry (`paths` globs, `**` any depth) selects that entry's `scenarios`.
 - The kit and Theme (`src/client/UI/**`), the harness (`tests/e2e/_*`), the runner (`scripts/studio-test.mjs`, `studio-seat`, `qa-*`), the QA policy (`qa/console-allow`, `devices`, `locks`, `perf-budget`), the build mapping and vendored packages select every scenario.
 - Docs, tickets, tools, Lune tests, `assets/source/**`, other scripts and `qa/rounds` select nothing beyond the core.
-- Anything else no entry maps (a new service, a new screen), or whose entry names only scenarios that do not exist yet, selects every scenario: fail safe, more never less. A new screen or feature adds its entry with its scenario id (integrator, from the worker's report).
+- A file of a feature (`src/*/Features/<Name>/**`) selects that feature's scenarios (`tests/e2e/<Name>/*`), with no entry to write; its `_harness.luau` selects them too.
+- Anything else no entry maps (a new core service or screen), or whose entry names only scenarios that do not exist yet, selects every scenario: fail safe, more never less. A new core file adds its entry (integrator, from the worker's report).
 
 ## Visual references and Locked screens
 
@@ -74,9 +75,9 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
    [DebugService] Studio commands ready: cash, daily, notify, pass, pet, reset, unlock
    ```
 
-   With features removed, the commands line lists only the kept ones (`/cash`, `/notify`, `/reset` always). Any `[System.Init]`/`[System.Start]` error, `[UIController] ... screen disabled` or missing line is a failure. `DataStores unavailable ... using mock data` is expected in an unpublished place.
+   With features removed, the commands line lists only the kept ones (`/cash`, `/notify`, `/reset` always). Any `[System.Init]`/`[System.Start]` error, `[UIController]` warning or missing line is a failure. `DataStores unavailable ... using mock data` is expected in an unpublished place.
 3. Feature pass, using the Studio test commands (docs/architecture.md):
-   - The loading screen fades out, then the daily reward window opens by itself. Claim it: a notification shows the coins and the counter rises.
+   - The loading screen fades out, then the Rewards menu opens by itself on its Daily tab. Claim it: a notification shows the coins and the counter rises.
    - Walk into a gold coin with `character_navigation`: the counter rises by one and the coin reappears after ten seconds.
    - Open the player list: `Coins` matches the counter.
    - The Hud Shop key shows a SALE badge until the shop is opened once. The Shop menu shows today's deal with the real time left in the UTC day, then the coin items, the Robux coin packs and the passes (docs/features/shop.md).
@@ -84,12 +85,12 @@ A **Locked screen** (`GLOSSARY.md`) is an owner-approved screen whose references
    - Robux keys show `Soon` while ids are 0 and tapping them notifies; with real ids they show the Roblox price and open the Roblox prompt.
    - `/pass DoubleCoins`, then pick up a coin: plus two.
    - Settings: tap Music's key; it steps to the next level (50% to 75%, 100% wraps to Off) and the music volume follows. Stop and replay: with mock data it resets, which is expected.
-   - Tutorial (a fresh profile, or `/reset` and rejoin): the low card walks move, grab a coin (gold beam), equip a pet in Items (arrow on the Hud key, then its Equip key) and open the shop, then notifies `Tutorial complete` and pays 25 once (docs/features/tutorial.md).
+   - Tutorial (a fresh profile, or `/reset` and rejoin): the card at the top walks move, grab a coin (gold beam), equip a pet in Items (arrow on the Hud key, then its Equip key) and open the shop, then notifies `Tutorial complete` and pays 25 once (docs/features/tutorial.md).
    - Inventory: the starter Pup is listed and equipped and follows you. `/pet <id>` adds another; equip it and it follows too. `/unlock`, equip Speed Boots; its key reads Equipped and `Humanoid.WalkSpeed` is 24.
-   - Rewards: redeem `welcome` (+50), then again (`You already used that code.`).
+   - Rewards, Codes tab: redeem `welcome` (+50), then again (`You already used that code.`).
    - The board beside the spawn lists you with a gold medal (refreshes every minute); its `View all` prompt opens the Leaderboard menu with your rank first.
-   - `/daily`, reopen Daily: day 2 is claimable. Its Quests key opens Daily quests: the `Daily` quest is done after the claim; claim it and the counter rises.
-   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `daily claimed 1`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `onboarding 3 OpenedShop`, `shop 1 Opened`, `economy Sink <price> Shop RedHat`, `purchase Item RedHat <price> Coins`, `shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
+   - `/daily`, reopen Rewards: day 2 is claimable. On its Quests tab the `Daily` quest is done after the claim; claim it and the counter rises.
+   - The console shows `[Analytics]` lines in this order over the pass: `onboarding 1 Joined`, the daily `economy Source ... TimedReward`, `DailyClaimed 1`, `economy Source 1 Gameplay Coin`, `onboarding 2 FirstCoin`, `onboarding 3 OpenedShop`, `funnel Shop 1 Opened`, `economy Sink <price> Shop RedHat`, `Purchase <price> Item RedHat Coins`, `funnel Shop 2 Purchased RedHat`, `onboarding 4 FirstPurchase`.
    Take a `screen_capture` of the Hud, Shop and Settings, including a narrow (mobile) viewport.
 4. Verify spawn, camera, reset and server/client startup. Stop Play afterwards.
 5. Use Studio's multi-client server test for replication, independent player data and disconnect cleanup. A solo test cannot certify multiplayer behavior.

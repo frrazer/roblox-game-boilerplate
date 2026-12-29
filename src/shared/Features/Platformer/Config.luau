@@ -1,7 +1,6 @@
 --!strict
--- Platformer genre module (docs/features/platformer.md). Delete src/shared/Platformer,
--- src/server/Services/PlatformerService, src/client/Controllers/PlatformerController.luau and
--- tools/platformer to remove it; the core game does not depend on it.
+-- Platformer genre module (docs/features/platformer.md). The core does not depend on it:
+-- `pnpm run feature:remove Platformer` takes it out.
 
 return table.freeze({
 	-- The character the offline check proves jumps for. PlatformerService applies JumpPower to every
@@ -62,7 +61,7 @@ return table.freeze({
 	}),
 	-- The Plan angles, in degrees: the overview's three-quarter view from the -X -Z side, looking down. Read by
 	-- tools/platformer/Plans.luau (the overview Plan) and the final-capture scenario's camera
-	-- (tests/e2e/level-final.luau, H.planCamera), so captures and Plans compare like with like.
+	-- (tests/e2e/Platformer/level-final.luau, H.planCamera), so captures and Plans compare like with like.
 	Plans = table.freeze({ Yaw = 20, Pitch = 35 }),
 	-- Moving parts (level data Movers): a root this far outside a part's radius is safe; closer kills.
 	Mover = table.freeze({ HitReach = 1.5 }),

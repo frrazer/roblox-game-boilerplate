@@ -1,6 +1,6 @@
 --!strict
 
--- Pure error grouping for ErrorReportService, tested in tests/run.luau.
+-- Pure error grouping for ErrorReportService, tested in tests/Features/Errors.
 local Errors = {}
 
 -- Turns one error message into a short, stable key: script paths kept to their last part,

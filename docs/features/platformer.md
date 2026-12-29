@@ -14,19 +14,19 @@ An omittable obby module: a course of stages built from level data, death, respa
 
 | Part | File |
 | --- | --- |
-| Config (character profile, comfort margin, `KillY`, respawn height, Tester, `Mover`, `Rhythm` thresholds) | `src/shared/Platformer/Config.luau` |
-| Level data (the single source) | `src/shared/Platformer/Levels/Sample.luau` |
-| Stage rules (pure) | `src/shared/Platformer/Stages.luau` |
-| Jump check (pure) | `src/shared/Platformer/Reach.luau` |
-| Tester route and verdict (pure) | `src/shared/Platformer/Route.luau` |
-| Moving part position (pure) | `src/shared/Platformer/Motion.luau` |
-| Rhythm report (pure) | `src/shared/Platformer/Rhythm.luau` |
-| Server: stages, death, respawn, moving parts, pickups | `src/server/Services/PlatformerService/init.luau` |
-| Server: Greybox builder | `src/server/Services/PlatformerService/Greybox.luau` |
-| Client: current-pad outline | `src/client/Controllers/PlatformerController.luau` |
+| Config (character profile, comfort margin, `KillY`, respawn height, Tester, `Mover`, `Rhythm` thresholds) | `src/shared/Features/Platformer/Config.luau` |
+| Level data (the single source) | `src/shared/Features/Platformer/Levels/Sample.luau` |
+| Stage rules (pure) | `src/shared/Features/Platformer/Stages.luau` |
+| Jump check (pure) | `src/shared/Features/Platformer/Reach.luau` |
+| Tester route and verdict (pure) | `src/shared/Features/Platformer/Route.luau` |
+| Moving part position (pure) | `src/shared/Features/Platformer/Motion.luau` |
+| Rhythm report (pure) | `src/shared/Features/Platformer/Rhythm.luau` |
+| Server: stages, death, respawn, moving parts, pickups | `src/server/Features/Platformer/PlatformerService/init.luau` |
+| Server: Greybox builder | `src/server/Features/Platformer/PlatformerService/Greybox.luau` |
+| Client: current-pad outline | `src/client/Features/Platformer/PlatformerController.luau` |
 | Offline check and Plans | `tools/platformer/prove.luau`, `tools/platformer/Plans.luau`, `tools/platformer/cli.mjs` |
-| Tester driver (Studio) | `tests/e2e/_harness.luau` (`H.playCourse`, `H.testerRun`, `H.rhythmReport`, `H.setTesterSpeed`, `H.moveCoursePlatform`, `H.freezeCourseMover`, `H.disableCoursePickup`), `tests/e2e/stage-play-slow.luau`, `stage-play-fast.luau`, `stage-play-out-of-reach.luau`, `stage-play-frozen-mover.luau`, `stage-play-no-effect-pickup.luau`; final captures `H.planCamera`, `tests/e2e/level-final.luau` |
-| Tests | `tests/platformer.luau` (rules, check, Plans, CLI), `tests/platformer-service.luau` (headless service via `tests/lib/harness.luau`), `tests/platformer-fixture-impossible.luau`, `tests/platformer-tester.luau` (route, verdicts, out-of-reach fixture, inputs-only guard), `tests/platformer-rhythm.luau` (ball, pickup, frozen and no-effect fixtures, live checks, rhythm and alerts) |
+| Tester driver (Studio) | `tests/e2e/Platformer/_harness.luau` (`H.playCourse`, `H.testerRun`, `H.rhythmReport`, `H.setTesterSpeed`, `H.moveCoursePlatform`, `H.freezeCourseMover`, `H.disableCoursePickup`), `tests/e2e/Platformer/stage-play-slow.luau`, `stage-play-fast.luau`, `stage-play-out-of-reach.luau`, `stage-play-frozen-mover.luau`, `stage-play-no-effect-pickup.luau`; final captures `H.planCamera`, `tests/e2e/Platformer/level-final.luau` |
+| Tests | `tests/Features/Platformer/platformer.luau` (rules, check, Plans, CLI), `tests/Features/Platformer/platformer-service.luau` (headless service via `tests/lib/harness.luau`), `tests/Features/Platformer/_impossible.luau`, `tests/Features/Platformer/platformer-tester.luau` (route, verdicts, out-of-reach fixture, inputs-only guard), `tests/Features/Platformer/platformer-rhythm.luau` (ball, pickup, frozen and no-effect fixtures, live checks, rhythm and alerts) |
 
 State: the stage lasts for the session only. It is the `PlatformerStage` player attribute (0 = not started), and `PlatformerFinished` is set at the finish. No `PlayerData` field and no packet: every touch is resolved on the server. Each new stage is reported to analytics with `TelemetryService:StageReached(player, stage, levelName)` ([analytics.md](analytics.md)); the dependency runs platformer to core only.
 
@@ -79,7 +79,7 @@ pnpm run level:prove <level.luau> <out-dir> --move Step3=-20,0,0   # with one pl
 The Tester (`GLOSSARY.md`) plays the sample course in Studio the way a player does and accepts or refuses each stage.
 
 - Route: `Route.Plan` turns the level data and a jump report at the Tester's speed into legs: walk from the spawn to the first start pad, then for each step a run-up point on the takeoff platform and an aim point on the landing one (the centre, or the point farthest from a hazard, at least `HazardClearance` studs away). The leg into a start pad belongs to the stage before it.
-- Inputs only: `H.playCourse` writes `Humanoid:Move` (a partly pushed stick near a target) and `Humanoid.Jump` (at the takeoff edge) in a render step after the PlayerModule's. It never places, pushes or sends the character anywhere, never writes a stage attribute or calls a chat command. `tests/platformer-tester.luau` fails `check` if the driver section or a `stage-play-*` scenario names a pivot, CFrame, MoveTo, teleport, velocity, position, health or stage write.
+- Inputs only: `H.playCourse` writes `Humanoid:Move` (a partly pushed stick near a target) and `Humanoid.Jump` (at the takeoff edge) in a render step after the PlayerModule's. It never places, pushes or sends the character anywhere, never writes a stage attribute or calls a chat command. `tests/Features/Platformer/platformer-tester.luau` fails `check` if the driver section or a `stage-play-*` scenario names a pivot, CFrame, MoveTo, teleport, velocity, position, health or stage write.
 - Speeds (`Config.Tester.Speeds`): Slow 16, the base walk speed; Fast 24, the SpeedBoots speed. The Server step sets `Humanoid.WalkSpeed`, the property `InventoryService` sets for the boots.
 - Moving parts: while a stage plays (at least `MoverSeconds`), the Tester reads each of its movers' positions every `MoverSample` seconds; one that travelled less than `MoverTravel` studs is a `FrozenMover` refusal.
 - Pickups: a pickup is a leg of its own (`Kind = "Pickup"`), walked onto right after landing on its platform, first thing in the stage on a start pad. Standing on it, the humanoid's `JumpPower` must become the pickup's within `PickupSeconds`, or the stage is refused with `NoEffect`.
@@ -87,9 +87,9 @@ The Tester (`GLOSSARY.md`) plays the sample course in Studio the way a player do
 - Refusals: a missed checkpoint (on the next start pad but `PlatformerStage` did not advance, or the finish without `PlatformerFinished`), stuck (no `Progress` studs closer for `StuckSeconds`), a missed jump (landed back `JumpAttempts` times), off route (landed on no route platform), timeout (`StageSeconds`), and an undesigned death: any death no hazard caused, a fall below `KillY` included. A hazard death is designed: the Tester waits for the respawn at the stage start and replays the stage, `HazardRetries` times at most.
 - Report: the step value, or the step error on a refusal, lists `Stage N PASS|FAIL|NOT REACHED at speed S: <reason>` per stage (a pass gives its legs and measured seconds), then `owner test needed: ...` lines; `H.testerRun` adds `rhythm` (the report's lines) and `rhythmAlerts`.
 - Owner test needed: what the Tester does not play. Movers (it steers clear of their whole path, so being hit stays an owner test), a hazard that lies on no platform (it cannot walk onto it), `Tight` jumps at the tested speed (they need a precise takeoff), and any platform field other than `Name`, `Position` and `Size` (a moving or timed part).
-- Out of reach: `Config.Tester.OutOfReach` moves `Step3` by (-20, 0, 0), beyond the fast jump too. Headless, `Route.Moved` plus `Reach.Check` and `Route.Judge` refuse stage 1 at both speeds, and `level:prove --move Step3=-20,0,0` exits 1 (both in `tests/platformer-tester.luau`). Live, `stage-play-out-of-reach` moves that Greybox part, the Tester still follows the designed route, and the scenario passes only when the Tester refuses a stage naming `Step3`; its last step puts the part back.
+- Out of reach: `Config.Tester.OutOfReach` moves `Step3` by (-20, 0, 0), beyond the fast jump too. Headless, `Route.Moved` plus `Reach.Check` and `Route.Judge` refuse stage 1 at both speeds, and `level:prove --move Step3=-20,0,0` exits 1 (both in `tests/Features/Platformer/platformer-tester.luau`). Live, `stage-play-out-of-reach` moves that Greybox part, the Tester still follows the designed route, and the scenario passes only when the Tester refuses a stage naming `Step3`; its last step puts the part back.
 
-- Frozen mover: `stage-play-frozen-mover` swaps `Config.Tester.FrozenMover` (the ball) for a still copy and passes only when the Tester refuses stage 1 with `FrozenMover` naming it. No effect: `stage-play-no-effect-pickup` turns off the touch of `Config.Tester.NoEffectPickup` and passes only on a `NoEffect` refusal naming it. Headless, `Route.Changed` makes the same fixtures in level data (`Speed = 0`, `JumpPower` = base): `Reach.Check` and `Route.Judge` refuse their stage (`tests/platformer-rhythm.luau`). Both scenarios put the part back.
+- Frozen mover: `stage-play-frozen-mover` swaps `Config.Tester.FrozenMover` (the ball) for a still copy and passes only when the Tester refuses stage 1 with `FrozenMover` naming it. No effect: `stage-play-no-effect-pickup` turns off the touch of `Config.Tester.NoEffectPickup` and passes only on a `NoEffect` refusal naming it. Headless, `Route.Changed` makes the same fixtures in level data (`Speed = 0`, `JumpPower` = base): `Reach.Check` and `Route.Judge` refuse their stage (`tests/Features/Platformer/platformer-rhythm.luau`). Both scenarios put the part back.
 
 ```sh
 pnpm run studio:test --only stage-play-slow,stage-play-fast,stage-play-out-of-reach,stage-play-frozen-mover,stage-play-no-effect-pickup
@@ -111,9 +111,9 @@ Final captures: `level-final` (`pnpm run studio:test --only level-final`) holds 
 
 ## Removing it
 
-`pnpm run feature:remove platformer` deletes `src/shared/Platformer`, `src/server/Services/PlatformerService`, `src/client/Controllers/PlatformerController.luau`, `tools/platformer`, `tests/platformer*.luau`, `tests/e2e/stage-play-*.luau`, `tests/e2e/level-final.luau`, this page, the `./platformer` lines in `tests/run.luau`, the marked `platformer` block in `tests/e2e/_harness.luau` and the `level:prove` and `platformer:removable` scripts (`tools/features/features.json`). Both `Registry.luau` files register the module only if its folder exists, so they need no edit.
+`pnpm run feature:remove Platformer` deletes its folders, `tools/platformer`, this page and the `level:prove` command. The core names nothing of it.
 
-`pnpm run platformer:removable` (alias of `pnpm run feature:removable platformer`) proves this: it copies the repository to a temporary folder, removes the module there, checks the core scenarios name nothing removed, and runs the full `check` (format, strict type check, tests, Rojo build).
+`pnpm run feature:removable Platformer` proves this: it copies the repository to a temporary folder, removes the module there and runs the full `check` (format, strict type check, tests, Rojo build).
 
 ## Studio test (T2, pending)
 

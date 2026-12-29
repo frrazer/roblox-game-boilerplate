@@ -4,7 +4,7 @@ Every level Ticket goes through the same steps, in order. A step starts only whe
 
 Two rules hold at every step:
 
-- **Distances come from level data only.** Plans, the Greybox, the Tester's route and the final captures are all generated from `src/shared/Platformer/Levels/<Level>.luau`. A Concept is never measured, scaled or traced for a distance, a size or a position.
+- **Distances come from level data only.** Plans, the Greybox, the Tester's route and the final captures are all generated from `src/shared/Features/Platformer/Levels/<Level>.luau`. A Concept is never measured, scaled or traced for a distance, a size or a position.
 - **Concepts only from Astra; models from CC0 bases** (ADR 0001). Astra paints the Concept. Final meshes and animations start from a rigged CC0 base (Kenney, Quaternius) that agents pick, assemble, reshape and recolour. Nothing is sculpted from scratch or produced by text/image-to-3D.
 
 | # | Step | Produced by | Artefact | Owner approval | Round |
@@ -26,7 +26,7 @@ Three lines of intent (what the player learns or feels, stage by stage), then th
 ## 2. Plans
 
 ```sh
-pnpm run level:prove src/shared/Platformer/Levels/<Level>.luau build/plans/<Level>
+pnpm run level:prove src/shared/Features/Platformer/Levels/<Level>.luau build/plans/<Level>
 pnpm run validation:round page --round plans-<level>-<date> \
   --ask '<Level>:fiche:<fiche text, \n between lines>' \
   --capture <Level>:overview:build/plans/<Level>/overview.svg \
@@ -59,7 +59,7 @@ The orchestrator lists every element the Concept shows (kit modules, props, sign
 
 ## 6. Final captures
 
-The dressed level is captured from the three Plan angles, so the owner compares like with like: overview at the Plans' three-quarter angle (yaw 20 degrees, pitch 35 degrees from the -X -Z side), top straight down with the longer axis left to right, side level and perpendicular to the route. The angles live in one place, `Config.Plans` (`src/shared/Platformer/Config.luau`), read by both `tools/platformer/Plans.luau` and the scenario's camera (`H.planCamera` in `tests/e2e/_harness.luau`). The integrator runs the `level-final` scenario on the Studio seat; it hides the GUI, fits each view to the built course and saves `level-overview`, `level-top` and `level-side` into the run. The round puts the approved Concept first, then the three captures:
+The dressed level is captured from the three Plan angles, so the owner compares like with like: overview at the Plans' three-quarter angle (yaw 20 degrees, pitch 35 degrees from the -X -Z side), top straight down with the longer axis left to right, side level and perpendicular to the route. The angles live in one place, `Config.Plans` (`src/shared/Features/Platformer/Config.luau`), read by both `tools/platformer/Plans.luau` and the scenario's camera (`H.planCamera` in `tests/e2e/_harness.luau`). The integrator runs the `level-final` scenario on the Studio seat; it hides the GUI, fits each view to the built course and saves `level-overview`, `level-top` and `level-side` into the run. The round puts the approved Concept first, then the three captures:
 
 ```sh
 pnpm run studio:test --only level-final
@@ -76,7 +76,7 @@ When the final round approves `<Level>`, the integrator copies its captures into
 
 ## Dry run: the sample stage (2026-12-03)
 
-The sample course (`src/shared/Platformer/Levels/Sample.luau` as of commit `11dd176`) through the pipeline, artefact by artefact. Any later change to that level data makes these Plans stale: rerun `level:prove` and open a new Plans round.
+The sample course (`src/shared/Features/Platformer/Levels/Sample.luau` as of commit `11dd176`) through the pipeline, artefact by artefact. Any later change to that level data makes these Plans stale: rerun `level:prove` and open a new Plans round.
 
 Fiche (as shown on the `fiche` card, in the owner's language):
 
@@ -93,5 +93,5 @@ Fiche (as shown on the `fiche` card, in the owner's language):
 | 3 | `greybox-sample-<date>` round: `fun` card and a `spot-hazard-deck` card ("Où : stage 2, le deck rouge après le pont. Essaie : touche la bande rouge exprès. Question : tu meurs et tu réapparais au début du stage 2 ?") | `pnpm run validation:round page --round greybox-sample-<date> --ask ...` | Pending: test build publish (`places.json` ids are null; owner authorization), then the owner's phone session |
 | 4 | `assets/source/levels/Sample/concept.png` and `concept-sample-<date>` round | Astra, then `validation:round page` | Pending Astra and OK fun |
 | 5 | Asset list in the Sample Ticket (pads, steps, bridge, hazard deck, pillars, finish dressing from CC0 kits) | orchestrator | Pending OK look |
-| 6 | Three captures from the Plan angles and the `final-sample-<date>` round | `pnpm run studio:test --only level-final` (`tests/e2e/level-final.luau`, angles from `Config.Plans`) | Scenario written, not run live: pending the dressed level and the Studio seat |
+| 6 | Three captures from the Plan angles and the `final-sample-<date>` round | `pnpm run studio:test --only level-final` (`tests/e2e/Platformer/level-final.luau`, angles from `Config.Plans`) | Scenario written, not run live: pending the dressed level and the Studio seat |
 | 7 | Reference captures under `qa/` | integrator | Pending OK final |

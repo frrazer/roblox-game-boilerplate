@@ -1,6 +1,6 @@
 --!strict
 
--- Live moderation chat commands for admins (src/server/Config/Admins.luau, plus the place
+-- Live moderation chat commands for admins (src/server/Features/Moderation/Admins.luau, plus the place
 -- owner; in Studio everyone). Unlike DebugService these exist on live servers, hidden from
 -- autocomplete, and every command re-checks the speaker on the server before acting.
 --   /kick <player> [reason]          remove from this server

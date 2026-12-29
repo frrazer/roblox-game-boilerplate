@@ -1,7 +1,7 @@
 --!strict
 
 -- Loading screen. Runs from ReplicatedFirst before anything else replicates, so it builds
--- its GUI in code instead of from assets/ui; its image ids come from the generated LoadingImages. It hides once AppController sets the local
+-- its GUI in code, without the kit; its image ids come from the generated LoadingImages. It hides once AppController sets the local
 -- player's ClientReady attribute (data loaded), or after a timeout so a fault never traps the player.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")

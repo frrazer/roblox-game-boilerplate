@@ -1,7 +1,7 @@
 --!strict
 
 -- Pure curves for code-driven animation (client Components/Motion.luau). Angles in radians,
--- time in seconds, speeds in cycles per second. No instances, tested in tests/run.luau.
+-- time in seconds, speeds in cycles per second. No instances, tested in tests/Features/Animated.
 local Motion = {}
 
 -- Endless back-and-forth: wings, tails, swaying props.

@@ -1,6 +1,6 @@
 --!strict
 
--- Pure pet rules shared by PetService (decides) and Screens/Inventory (displays), tested in tests/pets.luau.
+-- Pure pet rules shared by PetService (decides) and the client Page (displays), tested in tests/Features/Pets/pets.luau.
 -- State is the saved PlayerData.Pets: owned copies per pet id, and the equipped ids in slot order (an id
 -- appears once per equipped copy). Functions that change a state mutate it; callers pass a Copy.
 local Rules = {}

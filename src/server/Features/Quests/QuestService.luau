@@ -1,6 +1,6 @@
 --!strict
 
--- Daily quests (Config/Quests, docs/features/daily-and-quests.md). The server clock decides the day; progress and
+-- Daily quests (Features/Quests/Config, docs/features/daily-and-quests.md). The server clock decides the day; progress and
 -- claims live in PlayerData.Quests and reset on the next UTC day. Progress comes from data changes (coins earned,
 -- the daily reward claimed) and a minute tick, so no other system has to call in; a game reports its own quest
 -- kinds with Progress. The client only asks to claim a quest, by id.

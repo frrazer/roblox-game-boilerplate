@@ -11,8 +11,8 @@ No animation file, no upload, no permissions: the client rotates `Motor6D` joint
 
 | Piece | File | Job |
 | --- | --- | --- |
-| Rig | `src/shared/Utils/Rig.luau`, server `Components/Rig.luau` (tag `Rig`) | Joins every part to the root with a `Motor6D` named after the part. An `Attachment` named `Pivot` in a part is that joint's pivot and axes |
-| Motion | `src/shared/Utils/Motion.luau` (pure: `Wave`, `Spring`, `Stride`), client `Components/Motion.luau` (tag `Rig`) | Sets `Motor6D.Transform` each frame from part attributes |
+| Rig | `src/shared/Features/Animated/Rig.luau`, server `Components/Rig.luau` (tag `Rig`) | Joins every part to the root with a `Motor6D` named after the part. An `Attachment` named `Pivot` in a part is that joint's pivot and axes |
+| Motion | `src/shared/Features/Animated/Motion.luau` (pure: `Wave`, `Spring`, `Stride`), client `Components/Motion.luau` (tag `Rig`) | Sets `Motor6D.Transform` each frame from part attributes |
 | Openable | server `Components/Openable.luau` (tag `Openable`) | Prompt that sets the model attribute `Open` for everyone; example `assets/world/Chest.model.json` |
 
 Part attributes read by `Components/Motion.luau` (degrees):

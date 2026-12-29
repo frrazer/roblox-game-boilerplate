@@ -1,6 +1,6 @@
 --!strict
 -- A course with one jump no stock character can make: 11 studs across and 9 up.
--- Used by tests/platformer.luau to prove the offline check fails.
+-- Used by tests/Features/Platformer/platformer.luau to prove the offline check fails.
 return {
 	Name = "Impossible",
 	Stages = {

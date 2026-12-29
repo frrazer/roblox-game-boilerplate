@@ -1,6 +1,6 @@
 --!strict
 
--- Pure purchase rules: no services, no instances, tested in tests/run.luau.
+-- Pure purchase rules: no services, no instances, tested in tests/Features/Shop.
 export type Result = "Ok" | "UnknownItem" | "AlreadyOwned" | "NotEnoughCash"
 
 local Purchasing = {}
