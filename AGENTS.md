@@ -37,14 +37,14 @@ This file covers how to write the code. What makes the game *good* is in [docs/g
 
 ## Setup and checks
 
-Tools are pinned in `aftman.toml`: Rojo, Wally, StyLua, wally-package-types and luau-lsp. The only prerequisite is [Aftman](https://github.com/LPGhatguy/aftman).
+Tools are pinned in `rokit.toml`: Rojo, Wally, StyLua, wally-package-types and luau-lsp. The only prerequisite is [Rokit](https://github.com/rojo-rbx/rokit). If Aftman is also installed, make sure Rokit's `bin` folder comes first on `PATH`.
 
 ```powershell
 ./scripts/install.ps1
 rojo serve default.project.json --address 127.0.0.1
 ```
 
-- `scripts/install.ps1` installs the tools, downloads the Roblox type definitions (`globalTypes.d.luau`, Git-ignored) if missing, runs `wally install`, then `wally-package-types` so package types (such as `Signal.Signal<T...>`) are visible to strict code. Run it on a fresh clone and after changing `wally.toml`; never run bare `wally install`. On first run Aftman may ask the user to trust each tool.
+- `scripts/install.ps1` installs the tools, downloads the Roblox type definitions (`globalTypes.d.luau`, Git-ignored) if missing, runs `wally install`, then `wally-package-types` so package types (such as `Signal.Signal<T...>`) are visible to strict code. Run it on a fresh clone and after changing `wally.toml`; never run bare `wally install`. On first run Rokit asks the user to trust each tool, and stops if nobody can answer. In that case, show the user the tools in `rokit.toml` and, once they agree, run `rokit trust <owner>/<tool>` for each and rerun the script.
 - Connect the Rojo plugin in Studio to `localhost:34873`. Once the game has a place, add `"servePlaceIds": [<placeId>]` to `default.project.json`.
 - In Studio, enable **Game Settings > Security > Enable Studio Access to API Services** (the place must be published). Without it (or in an unpublished place), `DataService` uses an in-memory Accord mock store: everything works, but data resets when Play stops, and `DataService` warns once. Live servers always have DataStore access.
 - In Play, output shows `[Game Boilerplate] Server services ready`, `Client controllers ready` and a Packet round trip. Both Bootstraps set a `Ready` attribute.
