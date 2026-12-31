@@ -111,9 +111,17 @@ function Primitives.Spoken(text: string): string
 	return speak(text)
 end
 
+-- How much wider than a common letter the wide ones are, measured in the engine; the narrow ones count as common.
+local BROAD = { W = 0.7, M = 0.5, N = 0.3, A = 0.2, C = 0.2, D = 0.2, G = 0.2, O = 0.2, Q = 0.2 }
+
 -- About how wide `text` reads at a text size, before it is on screen.
 function Primitives.Wide(text: string, size: number): number
-	return (utf8.len(speak(text)) or 0) * Theme.Size.Letter * size / Theme.Text.Small
+	local words = speak(text)
+	local letters = utf8.len(words) or 0
+	for letter in string.gmatch(string.upper(words), "%u") do
+		letters += BROAD[letter] or 0
+	end
+	return letters * Theme.Size.Letter * size / Theme.Text.Small
 end
 
 -- THE way to set a label's words. The font has capitals only.

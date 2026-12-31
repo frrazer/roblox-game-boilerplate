@@ -167,12 +167,22 @@ function Card.new(props: Types.CardProps, onSelect: (name: string) -> ()): Types
 		Primitives.Say(title, current.Title or "")
 		title.Size = head.Size
 		title.TextWrapped = current.Wrap == true
+		-- A long line in smaller letters.
+		local function fit(words: string, role: Types.TextRole): Types.TextRole
+			for _, smaller: Types.TextRole in { "Key", "Small" } :: { Types.TextRole } do
+				if current.Width and Primitives.Wide(words, Theme.Text[role]) + space.M > current.Width then
+					role = smaller
+				end
+			end
+			return role
+		end
+		local name: Types.TextRole = if hero
+			then "Head"
+			elseif big and not current.Wrap then "Key"
+			else "Small"
 		Primitives.Size(
 			title,
-			Theme.Text[if hero
-				then "Head"
-				elseif big and not current.Wrap then "Key"
-				else "Small" :: Types.TextRole]
+			Theme.Text[if current.Wrap and not hero then name else fit(current.Title or "", name)]
 		)
 
 		local said = current.Price or current.Text
@@ -182,16 +192,9 @@ function Card.new(props: Types.CardProps, onSelect: (name: string) -> ()): Types
 		foot.Size = UDim2.new(1, -sides, 0, under)
 		line.Size = UDim2.new(1, 0, 0, under)
 		Primitives.Say(text, said or "")
-		-- A long line in smaller letters.
 		local role: Types.TextRole = if hero then "Head" elseif big then "Body" else "Key"
-		for _, smaller: Types.TextRole in { "Key", "Small" } :: { Types.TextRole } do
-			if
-				current.Width
-				and not current.Price
-				and Primitives.Wide(said or "", Theme.Text[role]) + space.M > current.Width
-			then
-				role = smaller
-			end
+		if not current.Price then
+			role = fit(said or "", role)
 		end
 		Primitives.Size(text, Theme.Text[role])
 		Primitives.Size(was, Theme.Text[if hero then "Body" else "Key" :: Types.TextRole])

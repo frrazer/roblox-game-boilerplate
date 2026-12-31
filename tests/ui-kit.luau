@@ -297,6 +297,19 @@ root:Destroy()
 -- the real menus).
 local phone = Client.Devices.phone
 client.MenuFit = Layout.Fit(phone.menu, phone.screen, true, 108)
+-- The big card's name is whole whatever its letters: how wide each reads at 36, measured in the engine.
+for name, wide in { ["Magic Wand"] = 215, ["Golden Crown"] = 260, ["Speed Boots"] = 214, ["Red Hat"] = 133 } do
+	for width = 170, 320, 10 do
+		local card = UI.Card.new(
+			{ Name = "Item", Title = name, Hero = true, Width = width, Height = 320 },
+			function() end
+		)
+		local size = card.Instance:FindFirstChild("Title", true).TextSize
+		assert(wide * size / 36 <= width - 2 * Theme.Look.Frame, `{name} is cut on a card of {width}`)
+		card:Destroy()
+	end
+end
+
 local closed, acted = false, nil
 local shell = UI.Shell.new({
 	Name = "Shop",
